@@ -186,17 +186,17 @@ const Hero = () => {
         >
           <div className="flex flex-col">
             <span className="text-gray-500 text-sm uppercase tracking-widest font-bold mb-1">{t('hero.clients')}</span>
-            <span className="text-gray-900 dark:text-white text-4xl font-black">5+</span>
+            <span className="text-gray-900 dark:text-white text-4xl font-black">{settings.hero_clients || '5+'}</span>
           </div>
           <div className="w-px h-12 bg-gray-200 dark:bg-white/10 hidden md:block" />
           <div className="flex flex-col">
             <span className="text-gray-500 text-sm uppercase tracking-widest font-bold mb-1">{t('hero.realized')}</span>
-            <span className="text-gray-900 dark:text-white text-4xl font-black">5+</span>
+            <span className="text-gray-900 dark:text-white text-4xl font-black">{settings.hero_projects || '5+'}</span>
           </div>
           <div className="w-px h-12 bg-gray-200 dark:bg-white/10 hidden md:block" />
           <div className="flex flex-col">
             <span className="text-gray-500 text-sm uppercase tracking-widest font-bold mb-1">{t('hero.experience')}</span>
-            <span className="text-gray-900 dark:text-white text-4xl font-black">3+</span>
+            <span className="text-gray-900 dark:text-white text-4xl font-black">{settings.hero_experience || '3+'}</span>
           </div>
           <div className="hidden lg:flex items-center space-x-4">
             <div className="flex -space-x-3">

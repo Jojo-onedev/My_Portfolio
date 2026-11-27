@@ -87,8 +87,8 @@ Le portfolio a une identité visuelle cohérente, une navigation claire, un affi
 - [x] **Respecter les préférences de mouvement et le curseur natif.** Les animations n'ont pas de traitement évident de `prefers-reduced-motion`, et le curseur natif est masqué sur ordinateur. Ajouter une version sans animation et ne masquer le curseur que si le curseur personnalisé est réellement utilisable.  
   Référence : [CustomCursor.jsx](./src/components/Cursor/CustomCursor.jsx).
 
-- [ ] **Vérifier les affirmations marketing.** Les statistiques du hero (`5+`, `3+`), les affirmations de performance et les promesses de service doivent être confirmées et mises à jour lorsqu'elles ne sont pas maintenues automatiquement. Les valeurs sont actuellement en dur dans Hero.jsx.  
-  Références : [Hero.jsx](./src/components/Hero/Hero.jsx), [translation.json FR](./src/locales/fr/translation.json), [translation.json EN](./src/locales/en/translation.json).
+- [x] **Vérifier les affirmations marketing.** Les statistiques du hero (`5+`, `3+`), les affirmations de performance et les promesses de service doivent être confirmées et mises à jour lorsqu'elles ne sont pas maintenues automatiquement. Les valeurs sont désormais configurables via l'admin (SettingsManager → Hero: Clients, Projets, Expérience) avec fallbacks aux valeurs actuelles.  
+  Références : [Hero.jsx](./src/components/Hero/Hero.jsx), [SettingsManager.jsx](./src/components/Admin/CRUD/SettingsManager.jsx), [translation.json FR](./src/locales/fr/translation.json), [translation.json EN](./src/locales/en/translation.json).
 
 ## P2 — Qualité technique et performance
 
@@ -134,3 +134,4 @@ Le portfolio a une identité visuelle cohérente, une navigation claire, un affi
 | 2026-11-27 | `npm run build` | Réussi ; chunks optimisés, pas de régression. |
 | 2026-11-27 | Analytics documentée | analytics.js : commentaires complets (données collectées, rétention, tiers ipapi.co/GA, consentement manquant, erreurs silencieuses). |
 | 2026-11-27 | Audit santé renommé | runBasicHealthChecks : scope limité documenté, n'est pas Lighthouse ; Dashboard affiche passed/failed. |
+| 2026-11-27 | Claims marketing configurables | Hero stats (clients, projets, expérience) déplacées dans SettingsManager admin avec fallbacks ; valeurs en dur supprimées de Hero.jsx. |

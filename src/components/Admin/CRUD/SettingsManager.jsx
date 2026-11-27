@@ -82,7 +82,7 @@ const SettingsManager = () => {
              />
           </div>
 
-          <div className="space-y-3">
+<div className="space-y-3">
              <label htmlFor="setting-hero-subtitle" className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">Hero Subtitle</label>
              <textarea 
                id="setting-hero-subtitle"
@@ -91,9 +91,45 @@ const SettingsManager = () => {
                onChange={(e) => handleUpdate('hero_subtitle', e.target.value)}
                className="w-full px-6 py-4 rounded-2xl bg-white dark:bg-[#121212] border border-gray-100 dark:border-white/5 outline-none transition-all"
              />
-          </div>
+           </div>
 
-          <div className="space-y-3">
+           <div className="grid md:grid-cols-3 gap-6">
+             <div className="space-y-3">
+               <label htmlFor="setting-hero-clients" className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">Hero: Clients</label>
+               <input 
+                 id="setting-hero-clients"
+                 type="text" 
+                 value={settings.hero_clients || ''} 
+                 onChange={(e) => handleUpdate('hero_clients', e.target.value)}
+                 placeholder="5+"
+                 className="w-full px-6 py-4 rounded-2xl bg-white dark:bg-[#121212] border border-gray-100 dark:border-white/5 outline-none transition-all"
+               />
+             </div>
+             <div className="space-y-3">
+               <label htmlFor="setting-hero-projects" className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">Hero: Projets réalisés</label>
+               <input 
+                 id="setting-hero-projects"
+                 type="text" 
+                 value={settings.hero_projects || ''} 
+                 onChange={(e) => handleUpdate('hero_projects', e.target.value)}
+                 placeholder="5+"
+                 className="w-full px-6 py-4 rounded-2xl bg-white dark:bg-[#121212] border border-gray-100 dark:border-white/5 outline-none transition-all"
+               />
+             </div>
+             <div className="space-y-3">
+               <label htmlFor="setting-hero-experience" className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">Hero: Années d'expérience</label>
+               <input 
+                 id="setting-hero-experience"
+                 type="text" 
+                 value={settings.hero_experience || ''} 
+                 onChange={(e) => handleUpdate('hero_experience', e.target.value)}
+                 placeholder="3+"
+                 className="w-full px-6 py-4 rounded-2xl bg-white dark:bg-[#121212] border border-gray-100 dark:border-white/5 outline-none transition-all"
+               />
+             </div>
+           </div>
+
+           <div className="space-y-3">
              <label htmlFor="setting-about-title" className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">About Title</label>
              <input 
                id="setting-about-title"
