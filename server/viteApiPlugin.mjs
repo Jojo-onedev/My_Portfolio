@@ -4,9 +4,8 @@ import { pathToFileURL } from 'node:url';
 import dotenv from 'dotenv';
 
 const ALIASES = {
-  TURSO_DATABASE_URL: 'VITE_TURSO_DATABASE_URL',
-  TURSO_AUTH_TOKEN: 'VITE_TURSO_AUTH_TOKEN',
-  ADMIN_PASSWORD_HASH: 'VITE_ADMIN_PASSWORD_HASH',
+  SUPABASE_URL: 'VITE_SUPABASE_URL',
+  SUPABASE_ANON_KEY: 'VITE_SUPABASE_PUBLISHABLE_KEY',
 };
 
 function loadEnv(root) {

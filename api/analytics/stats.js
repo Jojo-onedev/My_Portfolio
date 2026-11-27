@@ -1,104 +1,112 @@
-import { createClient } from '@libsql/client';
+import { supabase, missingConfig, configError, fail } from '../_supabase.js';
 
-const turso = createClient({
-  url: process.env.TURSO_DATABASE_URL || '',
-  authToken: process.env.TURSO_AUTH_TOKEN || '',
-});
+const DAY_NAMES = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
+const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
+
+function countBy(rows, selector) {
+  const counts = new Map();
+  for (const row of rows) {
+    const key = selector(row);
+    if (key === undefined || key === null || key === '') continue;
+    counts.set(key, (counts.get(key) || 0) + 1);
+  }
+  return counts;
+}
+
+function toTopList(counts, limit) {
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, limit)
+    .map(([name, value]) => ({ name, value }));
+}
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  try {
-    // 1. Total Visits & Unique Visitors
-    const resTotal = await turso.execute('SELECT COUNT(*) as total, COUNT(DISTINCT visitor_id) as unique_v FROM analytics');
-    const totalVisits = resTotal.rows[0]?.total || 0;
-    const uniqueVisitors = resTotal.rows[0]?.unique_v || 0;
+  if (missingConfig) return res.status(500).json(configError());
 
-    // 2. Weekly Visits Chart
-    const resWeekly = await turso.execute(`
-      SELECT 
-        strftime('%w', timestamp) as day_index,
-        COUNT(*) as visits
-      FROM analytics 
-      WHERE timestamp >= date('now', '-7 days')
-      GROUP BY day_index
-      ORDER BY timestamp ASC
-    `);
-    
-    const dayNames = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
-    const chartData = resWeekly.rows.map(row => ({
-      name: dayNames[parseInt(row.day_index)],
-      visits: row.visits
+  try {
+    const since = new Date();
+    since.setDate(since.getDate() - 7);
+    since.setHours(0, 0, 0, 0);
+
+    const [visitsCount, visitorsRes, recentRes, pagesRes, geoRes, refRes, projectsCount] =
+      await Promise.all([
+        supabase.from('analytics').select('*', { count: 'exact', head: true }),
+        supabase.from('analytics').select('visitor_id').limit(10000),
+        supabase.from('analytics').select('timestamp').gte('timestamp', since.toISOString()),
+        supabase.from('analytics').select('page_path').limit(10000),
+        supabase
+          .from('analytics')
+          .select('country')
+          .neq('country', 'Local')
+          .limit(10000),
+        supabase.from('analytics').select('referrer').neq('referrer', '').limit(10000),
+        supabase.from('projects').select('*', { count: 'exact', head: true }),
+      ]);
+
+    const firstError =
+      visitsCount.error ||
+      visitorsRes.error ||
+      recentRes.error ||
+      pagesRes.error ||
+      geoRes.error ||
+      refRes.error ||
+      projectsCount.error;
+
+    if (firstError) return fail(res, firstError, 'Stats error');
+
+    const totalVisits = visitsCount.count || 0;
+    const uniqueVisitors = new Set(
+      (visitorsRes.data || []).map((row) => row.visitor_id).filter(Boolean)
+    ).size;
+
+    const weekdayCounts = new Map();
+    for (const row of recentRes.data || []) {
+      const day = new Date(row.timestamp).getDay();
+      weekdayCounts.set(day, (weekdayCounts.get(day) || 0) + 1);
+    }
+
+    const visitData = WEEK_ORDER.map((dayIndex) => ({
+      name: DAY_NAMES[dayIndex],
+      visits: weekdayCounts.get(dayIndex) || 0,
     }));
 
-    // 3. Top Pages
-    const resPages = await turso.execute(`
-      SELECT page_path as name, COUNT(*) as value 
-      FROM analytics 
-      GROUP BY page_path 
-      ORDER BY value DESC 
-      LIMIT 4
-    `);
+    const pageViews = toTopList(
+      countBy(pagesRes.data || [], (row) => row.page_path),
+      4
+    ).map((item) => ({
+      name: item.name === '/' ? 'Accueil' : String(item.name).replace(/^\//, ''),
+      value: item.value,
+    }));
 
-    // 4. Top Countries
-    const resGeo = await turso.execute(`
-      SELECT country as name, COUNT(*) as value
-      FROM analytics
-      WHERE country IS NOT NULL AND country != 'Local'
-      GROUP BY country
-      ORDER BY value DESC
-      LIMIT 5
-    `);
+    const topCountries = toTopList(
+      countBy(geoRes.data || [], (row) => row.country),
+      5
+    );
 
-    // 5. Top Referrers
-    const resReferrers = await turso.execute(`
-      SELECT referrer as name, COUNT(*) as value
-      FROM analytics
-      WHERE referrer IS NOT NULL AND referrer != ''
-      GROUP BY referrer
-      ORDER BY value DESC
-      LIMIT 5
-    `);
-
-    // 6. Projects count
-    const resProjects = await turso.execute('SELECT COUNT(*) as total FROM projects');
+    const referrers = toTopList(
+      countBy(refRes.data || [], (row) => {
+        try {
+          return new URL(row.referrer).hostname.replace('www.', '');
+        } catch {
+          return row.referrer || null;
+        }
+      }),
+      5
+    );
 
     const stats = [
-      { label: 'Visites Totales', value: totalVisits.toLocaleString(), change: '+100%', color: 'text-blue-500' },
-      { label: 'Visiteurs Uniques', value: uniqueVisitors.toLocaleString(), change: '+100%', color: 'text-green-500' },
-      { label: 'Projets Actifs', value: resProjects.rows[0].total.toString(), change: 'Live', color: 'text-primary' },
-      { label: 'Uptime', value: '99.9%', change: 'Stable', color: 'text-purple-500' },
+      { label: 'Visites Totales', value: totalVisits.toLocaleString(), change: 'Live', color: 'text-blue-500' },
+      { label: 'Visiteurs Uniques', value: uniqueVisitors.toLocaleString(), change: 'Live', color: 'text-green-500' },
+      { label: 'Projets Actifs', value: String(projectsCount.count || 0), change: 'Live', color: 'text-primary' },
+      { label: 'Rétention 7j', value: `${visitData.reduce((sum, d) => sum + d.visits, 0)}`, change: '7 jours', color: 'text-purple-500' },
     ];
 
-    const pageViews = resPages.rows.map(row => ({
-      name: row.name === '/' ? 'Accueil' : row.name.replace('/', ''),
-      value: row.value
-    }));
-
-    const topCountries = resGeo.rows;
-
-    const referrers = resReferrers.rows.map(r => {
-      let domain = r.name;
-      try {
-        domain = new URL(r.name).hostname.replace('www.', '');
-      } catch { /* ignore */ }
-      return { name: domain, value: r.value };
-    });
-
-    res.status(200).json({
-      stats,
-      visitData: chartData.length > 0 ? chartData : [
-        { name: 'Lun', visits: 0 }, { name: 'Mar', visits: 0 }, { name: 'Mer', visits: 0 }, 
-        { name: 'Jeu', visits: 0 }, { name: 'Ven', visits: 0 }, { name: 'Sam', visits: 0 }, { name: 'Dim', visits: 0 }
-      ],
-      pageViews,
-      topCountries,
-      referrers
-    });
+    res.status(200).json({ stats, visitData, pageViews, topCountries, referrers });
   } catch (error) {
-    console.error('Stats error:', error);
-    res.status(500).json({ error: 'Failed to fetch stats' });
+    fail(res, error, 'Stats error');
   }
 }

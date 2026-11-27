@@ -1,52 +1,81 @@
-import { createClient } from '@libsql/client';
-
-const turso = createClient({
-  url: process.env.TURSO_DATABASE_URL || '',
-  authToken: process.env.TURSO_AUTH_TOKEN || '',
-});
+import {
+  supabase,
+  missingConfig,
+  configError,
+  hasServiceKey,
+  writeKeyError,
+  fail,
+  mapTestimonial,
+  testimonialColumns,
+} from '../../_supabase.js';
 
 export default async function handler(req, res) {
   const { method, query, body } = req;
-  const id = query.id;
+  const id = query?.id;
+
+  if (missingConfig) return res.status(500).json(configError());
+  if (method !== 'GET' && !hasServiceKey) return res.status(500).json(writeKeyError());
 
   try {
     switch (method) {
       case 'GET': {
         if (id) {
-          const resTestimonial = await turso.execute('SELECT * FROM testimonials WHERE id = ?', [id]);
-          if (resTestimonial.rows.length === 0) return res.status(404).json({ error: 'Testimonial not found' });
-          return res.status(200).json({ testimonial: resTestimonial.rows[0] });
-        } else {
-          const resTestimonials = await turso.execute('SELECT * FROM testimonials ORDER BY created_at DESC');
-          return res.status(200).json({ testimonials: resTestimonials.rows });
+          const { data, error } = await supabase
+            .from('testimonials')
+            .select('*')
+            .eq('id', id)
+            .maybeSingle();
+
+          if (error) return fail(res, error, 'Admin testimonials error');
+          if (!data) return res.status(404).json({ error: 'Testimonial not found' });
+          return res.status(200).json({ testimonial: mapTestimonial(data) });
         }
+
+        const { data, error } = await supabase
+          .from('testimonials')
+          .select('*')
+          .order('created_at', { ascending: false });
+
+        if (error) return fail(res, error, 'Admin testimonials error');
+        return res.status(200).json({ testimonials: (data || []).map(mapTestimonial) });
       }
 
       case 'POST': {
-        const { name, role, quote, avatar } = body;
-        if (!name || !role || !quote) return res.status(400).json({ error: 'Missing required fields' });
-        const resInsert = await turso.execute({
-          sql: 'INSERT INTO testimonials (name, role, quote, avatar) VALUES (?, ?, ?, ?)',
-          args: [name, role, quote, avatar || '']
-        });
-        const newTestimonial = await turso.execute('SELECT * FROM testimonials WHERE id = ?', [resInsert.lastInsertRowid]);
-        return res.status(201).json({ testimonial: newTestimonial.rows[0] });
+        const columns = testimonialColumns(body);
+        if (!columns.name || !columns.role || !columns.quote) {
+          return res.status(400).json({ error: 'Missing required fields' });
+        }
+
+        const { data, error } = await supabase
+          .from('testimonials')
+          .insert([columns])
+          .select()
+          .single();
+
+        if (error) return fail(res, error, 'Admin testimonials error');
+        return res.status(201).json({ testimonial: mapTestimonial(data) });
       }
 
       case 'PUT': {
         if (!id) return res.status(400).json({ error: 'Missing ID' });
-        const { name: uName, role: uRole, quote: uQuote, avatar: uAvatar } = body;
-        await turso.execute({
-          sql: 'UPDATE testimonials SET name = ?, role = ?, quote = ?, avatar = ? WHERE id = ?',
-          args: [uName, uRole, uQuote, uAvatar || '', id]
-        });
-        const updated = await turso.execute('SELECT * FROM testimonials WHERE id = ?', [id]);
-        return res.status(200).json({ testimonial: updated.rows[0] });
+        const columns = testimonialColumns(body);
+
+        const { data, error } = await supabase
+          .from('testimonials')
+          .update(columns)
+          .eq('id', id)
+          .select()
+          .maybeSingle();
+
+        if (error) return fail(res, error, 'Admin testimonials error');
+        if (!data) return res.status(404).json({ error: 'Testimonial not found' });
+        return res.status(200).json({ testimonial: mapTestimonial(data) });
       }
 
       case 'DELETE': {
         if (!id) return res.status(400).json({ error: 'Missing ID' });
-        await turso.execute({ sql: 'DELETE FROM testimonials WHERE id = ?', args: [id] });
+        const { error } = await supabase.from('testimonials').delete().eq('id', id);
+        if (error) return fail(res, error, 'Admin testimonials error');
         return res.status(200).json({ success: true });
       }
 
@@ -55,7 +84,6 @@ export default async function handler(req, res) {
         return res.status(405).json({ error: 'Method not allowed' });
     }
   } catch (error) {
-    console.error('Admin testimonials error:', error);
-    res.status(500).json({ error: 'Server error' });
+    fail(res, error, 'Admin testimonials error');
   }
 }

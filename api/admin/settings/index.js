@@ -1,34 +1,43 @@
-import { createClient } from '@libsql/client';
-
-const turso = createClient({
-  url: process.env.TURSO_DATABASE_URL || '',
-  authToken: process.env.TURSO_AUTH_TOKEN || '',
-});
+import { supabase, missingConfig, configError, hasServiceKey, writeKeyError, fail } from '../../_supabase.js';
 
 export default async function handler(req, res) {
   const { method, body } = req;
 
+  if (missingConfig) return res.status(500).json(configError());
+  if (method !== 'GET' && !hasServiceKey) return res.status(500).json(writeKeyError());
+
   try {
     switch (method) {
       case 'GET': {
-        const resSettings = await turso.execute('SELECT * FROM settings');
+        const { data, error } = await supabase.from('settings').select('key, value');
+
+        if (error) return fail(res, error, 'Admin settings error');
+
         const settingsMap = {};
-        resSettings.rows.forEach(row => {
+        (data || []).forEach((row) => {
           settingsMap[row.key] = row.value;
         });
         return res.status(200).json({ settings: settingsMap });
       }
 
       case 'POST': {
-        const { settings } = body;
-        if (!settings || typeof settings !== 'object') return res.status(400).json({ error: 'Invalid settings' });
-        
-        for (const [_key, value] of Object.entries(settings)) {
-          await turso.execute({
-            sql: 'INSERT INTO settings (key, value) ON CONFLICT(key) DO UPDATE SET value = ?',
-            args: [value]
-          });
+        const { settings } = body || {};
+        if (!settings || typeof settings !== 'object') {
+          return res.status(400).json({ error: 'Invalid settings' });
         }
+
+        const rows = Object.entries(settings).map(([key, value]) => ({
+          key,
+          value: value === null || value === undefined ? '' : String(value),
+        }));
+
+        if (rows.length === 0) return res.status(200).json({ success: true });
+
+        const { error } = await supabase
+          .from('settings')
+          .upsert(rows, { onConflict: 'key' });
+
+        if (error) return fail(res, error, 'Admin settings error');
         return res.status(200).json({ success: true });
       }
 
@@ -37,7 +46,6 @@ export default async function handler(req, res) {
         return res.status(405).json({ error: 'Method not allowed' });
     }
   } catch (error) {
-    console.error('Admin settings error:', error);
-    res.status(500).json({ error: 'Server error' });
+    fail(res, error, 'Admin settings error');
   }
 }

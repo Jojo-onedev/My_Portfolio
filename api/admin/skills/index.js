@@ -1,52 +1,82 @@
-import { createClient } from '@libsql/client';
-
-const turso = createClient({
-  url: process.env.TURSO_DATABASE_URL || '',
-  authToken: process.env.TURSO_AUTH_TOKEN || '',
-});
+import { supabase, missingConfig, configError, hasServiceKey, writeKeyError, fail } from '../../_supabase.js';
 
 export default async function handler(req, res) {
   const { method, query, body } = req;
-  const id = query.id;
+  const id = query?.id;
+
+  if (missingConfig) return res.status(500).json(configError());
+  if (method !== 'GET' && !hasServiceKey) return res.status(500).json(writeKeyError());
 
   try {
     switch (method) {
       case 'GET': {
         if (id) {
-          const resSkill = await turso.execute('SELECT * FROM skills WHERE id = ?', [id]);
-          if (resSkill.rows.length === 0) return res.status(404).json({ error: 'Skill not found' });
-          return res.status(200).json({ skill: resSkill.rows[0] });
-        } else {
-          const resSkills = await turso.execute('SELECT * FROM skills ORDER BY created_at DESC');
-          return res.status(200).json({ skills: resSkills.rows });
+          const { data, error } = await supabase
+            .from('skills')
+            .select('*')
+            .eq('id', id)
+            .maybeSingle();
+
+          if (error) return fail(res, error, 'Admin skills error');
+          if (!data) return res.status(404).json({ error: 'Skill not found' });
+          return res.status(200).json({ skill: data });
         }
+
+        const { data, error } = await supabase
+          .from('skills')
+          .select('*')
+          .order('sort_order', { ascending: true })
+          .order('created_at', { ascending: true });
+
+        if (error) return fail(res, error, 'Admin skills error');
+        return res.status(200).json({ skills: data || [] });
       }
 
       case 'POST': {
-        const { name, level, category, color, bg, border } = body;
-        if (!name || !level || !category) return res.status(400).json({ error: 'Missing required fields' });
-        const resInsert = await turso.execute({
-          sql: 'INSERT INTO skills (name, level, category, color, bg, border) VALUES (?, ?, ?, ?, ?, ?)',
-          args: [name, level, category, color || 'text-primary', bg || 'bg-primary/5', border || 'hover:border-primary/40']
-        });
-        const newSkill = await turso.execute('SELECT * FROM skills WHERE id = ?', [resInsert.lastInsertRowid]);
-        return res.status(201).json({ skill: newSkill.rows[0] });
+        const { name, level, category, color, bg, border } = body || {};
+        if (!name || !level || !category) {
+          return res.status(400).json({ error: 'Missing required fields' });
+        }
+
+        const { data, error } = await supabase
+          .from('skills')
+          .insert([
+            {
+              name,
+              level,
+              category,
+              color: color || 'text-primary',
+              bg: bg || 'bg-primary/5',
+              border: border || 'hover:border-primary/40',
+            },
+          ])
+          .select()
+          .single();
+
+        if (error) return fail(res, error, 'Admin skills error');
+        return res.status(201).json({ skill: data });
       }
 
       case 'PUT': {
         if (!id) return res.status(400).json({ error: 'Missing ID' });
-        const { name: uName, level: uLevel, category: uCat, color: uColor, bg: uBg, border: uBorder } = body;
-        await turso.execute({
-          sql: 'UPDATE skills SET name = ?, level = ?, category = ?, color = ?, bg = ?, border = ? WHERE id = ?',
-          args: [uName, uLevel, uCat, uColor, uBg, uBorder, id]
-        });
-        const updated = await turso.execute('SELECT * FROM skills WHERE id = ?', [id]);
-        return res.status(200).json({ skill: updated.rows[0] });
+        const { name, level, category, color, bg, border } = body || {};
+
+        const { data, error } = await supabase
+          .from('skills')
+          .update({ name, level, category, color, bg, border })
+          .eq('id', id)
+          .select()
+          .maybeSingle();
+
+        if (error) return fail(res, error, 'Admin skills error');
+        if (!data) return res.status(404).json({ error: 'Skill not found' });
+        return res.status(200).json({ skill: data });
       }
 
       case 'DELETE': {
         if (!id) return res.status(400).json({ error: 'Missing ID' });
-        await turso.execute({ sql: 'DELETE FROM skills WHERE id = ?', args: [id] });
+        const { error } = await supabase.from('skills').delete().eq('id', id);
+        if (error) return fail(res, error, 'Admin skills error');
         return res.status(200).json({ success: true });
       }
 
@@ -55,7 +85,6 @@ export default async function handler(req, res) {
         return res.status(405).json({ error: 'Method not allowed' });
     }
   } catch (error) {
-    console.error('Admin skills error:', error);
-    res.status(500).json({ error: 'Server error' });
+    fail(res, error, 'Admin skills error');
   }
 }

@@ -1,20 +1,23 @@
-import { createClient } from '@libsql/client';
-
-const turso = createClient({
-  url: process.env.TURSO_DATABASE_URL || '',
-  authToken: process.env.TURSO_AUTH_TOKEN || '',
-});
+import { supabase, missingConfig, configError, fail } from '../_supabase.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
+  if (missingConfig) return res.status(500).json(configError());
+
   try {
-    const resSkills = await turso.execute('SELECT * FROM skills ORDER BY id ASC');
-    res.status(200).json({ skills: resSkills.rows });
+    const { data, error } = await supabase
+      .from('skills')
+      .select('*')
+      .order('sort_order', { ascending: true })
+      .order('created_at', { ascending: true });
+
+    if (error) return fail(res, error, 'Skills fetch error');
+
+    res.status(200).json({ skills: data || [] });
   } catch (error) {
-    console.error('Skills fetch error:', error);
-    res.status(500).json({ error: 'Failed to fetch skills' });
+    fail(res, error, 'Skills fetch error');
   }
 }

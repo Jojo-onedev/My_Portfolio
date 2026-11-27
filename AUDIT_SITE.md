@@ -37,16 +37,18 @@ Le portfolio a une identité visuelle cohérente, une navigation claire, un affi
 ## Architecture réelle constatée (correction)
 
 - **Authentification admin** : pas Supabase Auth. `AdminAuthContext.jsx` compare `SHA-256(clé)` à `VITE_ADMIN_PASSWORD_HASH` puis stocke un jeton `sk_admin_*` dans `localStorage`. Régénérer la clé : `npm run admin:set-key -- "votre-cle"`.
-- **Données** : lues/écrites via les fonctions Vercel du dossier `api/` qui interrogent **Turso** (`@libsql/client`). Supabase est configuré dans `.env` mais n'est pas utilisé par le CRUD actuel.
-- **Développement local** : les routes `api/` ne sont pas servies par `vite dev`. Un middleware de développement (`server/viteApiPlugin.mjs`) les monte désormais sous `/api/*` et mappe `VITE_TURSO_*` vers `TURSO_*`, ce qui supprime les erreurs `404` et `Unexpected token 'i', "import { c"...`.
+- **Données** : 100 % **Supabase** (PostgreSQL). Plus aucune dépendance Turso : `@libsql/client` désinstallé, `src/lib/turso.js` et les scripts SQLite supprimés. Les routes `api/*` utilisent `@supabase/supabase-js` via [api/_supabase.js](./api/_supabase.js).
+- **Clés** : les lectures publiques passent par la clé `sb_publishable_*` + politiques RLS `select`. Les écritures exigent `SUPABASE_SERVICE_ROLE_KEY` (secret serveur) et sont refusées par une erreur explicite s'il manque.
+- **Schéma** : aligné sur les tables existantes — `projects(image_url, image_path)`, `skills(sort_order)`, `testimonials(avatar_url, avatar_path)`, `settings(key,value)`, `analytics`. Les API normalisent `image_url ↔ image` et `avatar_url ↔ image/avatar` pour les composants. DDL : [supabase/schema.sql](./supabase/schema.sql).
+- **Développement local** : middleware `server/viteApiPlugin.mjs` qui monte `api/*` sous `/api/*` et alias `VITE_SUPABASE_*` → `SUPABASE_*`.
 
 ## P0 — Sécurité et accès aux données
 
 - [x] **Remplacer l'authentification locale de l'admin.** État réel : authentification par clé unique hachée en SHA-256 côté client (`VITE_ADMIN_PASSWORD_HASH`) avec jeton `sk_admin_*` en `localStorage`, honeypot anti-bot et verrouillage 30 s après 3 échecs. La migration vers Supabase Auth n'a pas été réalisée ; la clé se régénère avec `npm run admin:set-key`.
   Références : [AdminAuthContext.jsx](./src/context/AdminAuthContext.jsx), [AdminLogin.jsx](./src/components/Admin/Login/AdminLogin.jsx).
 
-- [x] **Retirer le jeton Turso du bundle client.** Les contenus administrables passent désormais par Supabase et RLS, mais Turso reste utilisé par les écritures d'analytics depuis le navigateur et par le tableau de bord. Vérifier et renouveler le jeton Turso si nécessaire, puis déplacer ou remplacer l'analytics avant de supprimer la configuration Turso du frontend.  
-  Références : [turso.js](./src/lib/turso.js), [analytics.js](./src/utils/analytics.js), [Dashboard.jsx](./src/components/Admin/Dashboard/Dashboard.jsx).
+- [x] **Retirer le jeton Turso du bundle client.** Turso entièrement supprimé (client, dépendance, scripts, variables `.env`). Toutes les lectures/écritures passent par Supabase côté serveur ; aucun secret de base n'est exposé au navigateur.
+  Références : [api/_supabase.js](./api/_supabase.js), [analytics.js](./src/utils/analytics.js), [Dashboard.jsx](./src/components/Admin/Dashboard/Dashboard.jsx).
 
 ## P1 — Bugs fonctionnels et fiabilité
 
@@ -146,4 +148,4 @@ Le portfolio a une identité visuelle cohérente, une navigation claire, un affi
 | 2026-11-27 | Tests unitaires ajoutés | Vitest + RTL configurés ; 17 tests passent (Contact form, analytics, health checks) ; commande `npm run test`. |
 | 2026-11-27 | Contenus admin Supabase | Supabase configuré, migration exécutée, admin user créé, contenus ajoutés via l'interface admin. |
 | 2026-11-27 | Dev local — routes API | Middleware `server/viteApiPlugin.mjs` ajouté : `/api/projects`, `/api/skills`, `/api/testimonials`, `/api/hero`, `/api/about`, `/api/admin/*`, `POST /api/analytics/visit` répondent 200 en JSON sous `vite dev`. Alias automatique `VITE_TURSO_*` → `TURSO_*`. |
-| 2026-11-27 | Dev local — clé admin | Script `npm run admin:set-key -- "cle"` ajouté pour régénérer `VITE_ADMIN_PASSWORD_HASH` (le hash présent ne correspondait pas à la clé saisie). |
+| 2026-11-27 | Dev local — clé admin | Script `npm run admin:set-key -- "cle"` ajouté pour régénérer `VITE_ADMIN_PASSWORD_HASH` (le hash présent ne correspondait pas à la clé saisie). || 2026-11-27 | Migration Turso -> Supabase | `@libsql/client` desinstalle, `src/lib/turso.js` et scripts SQLite supprimes, variables `VITE_TURSO_*` retirees de `.env`. Les 12 routes `api/*` reecrites avec `@supabase/supabase-js` (helper `api/_supabase.js`). Normalisation `image_url <-> image` et `avatar_url <-> image/avatar`. Schema aligne sur les tables existantes (uuid, image_path, avatar_path, sort_order) + table `analytics` manquante documentee dans `supabase/schema.sql`. |

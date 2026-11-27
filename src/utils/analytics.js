@@ -11,7 +11,7 @@
  * 
  * STORAGE & RETENTION:
  * - visitorId: localStorage (client-side only), no automatic expiration
- * - Server-side: Stored in Turso database via /api/analytics/visit
+ * - Server-side: Stored in Supabase (table `analytics`) via /api/analytics/visit
  * - No automatic deletion policy implemented
  * 
  * THIRD PARTIES:
