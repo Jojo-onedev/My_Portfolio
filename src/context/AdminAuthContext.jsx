@@ -1,48 +1,90 @@
-import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { supabase } from '../lib/supabaseClient';
+import { adminFetch } from '../lib/api';
 
 const AdminAuthContext = createContext();
 
-async function sha256(message) {
-  const msgBuffer = new TextEncoder().encode(message);
-  const hashBuffer = await window.crypto.subtle.digest('SHA-256', msgBuffer);
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
-  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+async function checkIsAdmin() {
+  try {
+    const res = await adminFetch('/api/admin/session');
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data.admin ? data : null;
+  } catch {
+    return null;
+  }
 }
 
 export const AdminAuthProvider = ({ children }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
-  const isMounted = useRef(true);
 
   useEffect(() => {
-    const adminSession = localStorage.getItem('admin_token');
-    if (adminSession && adminSession.startsWith('sk_admin_')) {
-      if (isMounted.current) setIsAuthenticated(true);
-    }
-    if (isMounted.current) setLoading(false);
-    return () => { isMounted.current = false; };
+    let active = true;
+
+    const bootstrap = async () => {
+      const { data } = await supabase.auth.getSession();
+      if (!active) return;
+
+      if (!data.session) {
+        setLoading(false);
+        return;
+      }
+
+      setUser(data.session.user);
+      const adminSession = await checkIsAdmin();
+      if (!active) return;
+
+      if (adminSession) {
+        setIsAuthenticated(true);
+      } else {
+        await supabase.auth.signOut();
+        setIsAuthenticated(false);
+      }
+
+      setLoading(false);
+    };
+
+    bootstrap();
+
+    const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user || null);
+      if (!session) setIsAuthenticated(false);
+    });
+
+    return () => {
+      active = false;
+      subscription?.subscription?.unsubscribe?.();
+    };
   }, []);
 
-  const login = async (password) => {
-    const storedHash = import.meta.env.VITE_ADMIN_PASSWORD_HASH;
-    if (!storedHash) return false;
-    const hashed = await sha256(password);
-    if (hashed === storedHash) {
-      const token = `sk_admin_${Math.random().toString(36).substr(2)}${Date.now().toString(36)}`;
-      localStorage.setItem('admin_token', token);
-      setIsAuthenticated(true);
-      return true;
+  const login = useCallback(async (email, password) => {
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) {
+      return { ok: false, reason: 'invalid_credentials', message: error.message };
     }
-    return false;
-  };
 
-  const logout = () => {
-    localStorage.removeItem('admin_token');
+    const adminSession = await checkIsAdmin();
+    if (!adminSession) {
+      await supabase.auth.signOut();
+      return { ok: false, reason: 'not_admin' };
+    }
+
+    setIsAuthenticated(true);
+    return { ok: true };
+  }, []);
+
+  const logout = useCallback(async () => {
+    await supabase.auth.signOut();
     setIsAuthenticated(false);
-  };
+    setUser(null);
+  }, []);
 
   return (
-    <AdminAuthContext.Provider value={{ isAuthenticated, login, logout, loading }}>
+    <AdminAuthContext.Provider
+      value={{ isAuthenticated, login, logout, loading, user, email: user?.email || null }}
+    >
       {children}
     </AdminAuthContext.Provider>
   );

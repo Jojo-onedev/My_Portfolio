@@ -107,3 +107,23 @@ insert into public.settings (key, value) values
   ('site_title', 'Jonathan BATIONO'),
   ('contact_email', 'bationojonathan5@gmail.com')
 on conflict (key) do nothing;
+
+-- --------------------------------------------------------------- admin users
+-- Login uses Supabase Auth (email + password). Only accounts whose user id
+-- exists in admin_users are allowed to administer the site.
+create table if not exists public.admin_users (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  email text,
+  created_at timestamptz not null default now()
+);
+
+-- The application reads admin_users with the service role only.
+alter table public.admin_users enable row level security;
+
+-- Grant yourself access (replace the values):
+--   1. Supabase > Authentication > Users > Add user (email + password).
+--   2. Copy the new user's id.
+--   3. Run:
+-- insert into public.admin_users (user_id, email)
+-- values ('00000000-0000-0000-0000-000000000000', 'vous@exemple.com')
+-- on conflict (user_id) do nothing;

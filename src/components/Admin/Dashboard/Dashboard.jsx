@@ -12,6 +12,7 @@ import {
   Cell
 } from 'recharts';
 import { motion, AnimatePresence } from 'framer-motion';
+import { adminFetch } from '../../../lib/api';
 
 const Dashboard = () => {
   const [visitData, setVisitData] = useState([]);
@@ -30,7 +31,7 @@ const Dashboard = () => {
 
   const fetchStats = async () => {
     try {
-      const res = await fetch('/api/analytics/stats');
+      const res = await adminFetch('/api/analytics/stats');
       if (!res.ok) throw new Error('Failed to fetch stats');
       const data = await res.json();
 

@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 
 const AdminLogin = () => {
   const [formData, setFormData] = useState({
+    email: '',
     password: '',
     username: '' // Honeypot field (hidden from users)
   });
@@ -12,10 +13,10 @@ const AdminLogin = () => {
   const [lockoutUntil, setLockoutUntil] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
-  
+
   const { login } = useAdminAuth();
   const navigate = useNavigate();
-  
+
   const [isLocked, setIsLocked] = useState(false);
 
   useEffect(() => {
@@ -24,6 +25,11 @@ const AdminLogin = () => {
     const interval = setInterval(checkLockout, 1000);
     return () => clearInterval(interval);
   }, [lockoutUntil]);
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -46,22 +52,33 @@ const AdminLogin = () => {
     setIsLoading(true);
 
     // 3. Request Throttling (Artificial Delay)
-    await new Promise(resolve => setTimeout(resolve, 1500));
+    await new Promise((resolve) => setTimeout(resolve, 1200));
 
-    if (await login(formData.password)) {
+    const result = await login(formData.email, formData.password);
+
+    if (result.ok) {
       navigate('/admin/dashboard');
-    } else {
-      const newAttempts = attempts + 1;
-      setAttempts(newAttempts);
-      
-      if (newAttempts >= 3) {
-        setLockoutUntil(Date.now() + 30000); // 30s lockout
-        setAttempts(0);
-        setError('Accès bloqué pendant 30 secondes (trop d\'erreurs).');
-      } else {
-        setError('Identifiants invalides');
-      }
+      setIsLoading(false);
+      return;
     }
+
+    if (result.reason === 'not_admin') {
+      setError('Ce compte n’est pas autorisé à administrer ce site.');
+      setIsLoading(false);
+      return;
+    }
+
+    const newAttempts = attempts + 1;
+    setAttempts(newAttempts);
+
+    if (newAttempts >= 3) {
+      setLockoutUntil(Date.now() + 30000); // 30s lockout
+      setAttempts(0);
+      setError('Accès bloqué pendant 30 secondes (trop d\'erreurs).');
+    } else {
+      setError('Identifiants invalides');
+    }
+
     setIsLoading(false);
   };
 
@@ -77,7 +94,7 @@ const AdminLogin = () => {
           <p className="text-gray-500 dark:text-gray-400 font-light text-sm uppercase tracking-widest">Maîtrisez votre présence numérique</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-8">
+        <form onSubmit={handleSubmit} className="space-y-6">
           {/* Honeypot field - Catch automated bots */}
           <div className="hidden" aria-hidden="true">
             <input 
@@ -86,19 +103,38 @@ const AdminLogin = () => {
               tabIndex="-1" 
               autoComplete="off"
               value={formData.username}
-              onChange={(e) => setFormData({...formData, username: e.target.value})}
+              onChange={handleChange}
             />
           </div>
 
           <div>
-            <label className="block text-[10px] font-bold text-primary uppercase tracking-[0.2em] mb-3 ml-1">Clé d'accès unique</label>
+            <label htmlFor="admin-email" className="block text-[10px] font-bold text-primary uppercase tracking-[0.2em] mb-3 ml-1">Email</label>
             <input 
+              id="admin-email"
+              type="email"
+              name="email"
+              autoComplete="username"
+              value={formData.email}
+              onChange={handleChange}
+              className="w-full px-6 py-4 rounded-2xl bg-[#f1f3f6] dark:bg-[#121212] border border-gray-100 dark:border-white/5 focus:border-primary/50 outline-none transition-all text-gray-900 dark:text-white placeholder-gray-400"
+              placeholder="vous@exemple.com"
+              disabled={isLoading || isLocked}
+              required
+            />
+          </div>
+
+          <div>
+            <label htmlFor="admin-password" className="block text-[10px] font-bold text-primary uppercase tracking-[0.2em] mb-3 ml-1">Mot de passe</label>
+            <input 
+              id="admin-password"
               type="password" 
+              name="password"
+              autoComplete="current-password"
               value={formData.password}
-              onChange={(e) => setFormData({...formData, password: e.target.value})}
+              onChange={handleChange}
               className="w-full px-6 py-4 rounded-2xl bg-[#f1f3f6] dark:bg-[#121212] border border-gray-100 dark:border-white/5 focus:border-primary/50 outline-none transition-all text-gray-900 dark:text-white placeholder-gray-400"
               placeholder="••••••••"
-disabled={isLoading || isLocked}
+              disabled={isLoading || isLocked}
               required
             />
           </div>
@@ -107,6 +143,7 @@ disabled={isLoading || isLocked}
             <motion.p 
               initial={{ opacity: 0 }} 
               animate={{ opacity: 1 }} 
+              role="alert"
               className="text-red-500 text-[10px] font-bold text-center uppercase tracking-widest bg-red-500/10 py-3 rounded-xl"
             >
               {error}

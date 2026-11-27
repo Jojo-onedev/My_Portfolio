@@ -1,10 +1,14 @@
 import { supabase, missingConfig, configError, hasServiceKey, writeKeyError, fail } from '../../_supabase.js';
+import { requireAdmin } from '../../_adminAuth.js';
 
 export default async function handler(req, res) {
   const { method, body } = req;
 
   if (missingConfig) return res.status(500).json(configError());
-  if (method !== 'GET' && !hasServiceKey) return res.status(500).json(writeKeyError());
+  if (!hasServiceKey) return res.status(500).json(writeKeyError());
+
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
 
   try {
     switch (method) {

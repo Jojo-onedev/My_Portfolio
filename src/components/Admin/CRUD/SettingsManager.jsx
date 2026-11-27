@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { SaveIcon } from '@heroicons/react/outline';
+import { adminFetch } from '../../../lib/api';
 
 const SettingsManager = () => {
   const [settings, setSettings] = useState({});
@@ -9,7 +10,7 @@ const SettingsManager = () => {
 
   const fetchSettings = async () => {
     try {
-      const res = await fetch('/api/admin/settings');
+      const res = await adminFetch('/api/admin/settings');
       if (!res.ok) throw new Error('Failed to fetch');
       const data = await res.json();
       if (isMounted.current) setSettings(data.settings || {});
@@ -34,7 +35,7 @@ const SettingsManager = () => {
     e.preventDefault();
     setSaving(true);
     try {
-      const res = await fetch('/api/admin/settings', {
+      const res = await adminFetch('/api/admin/settings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ settings })

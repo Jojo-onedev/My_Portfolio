@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { PlusIcon, PencilIcon, TrashIcon } from '@heroicons/react/outline';
+import { adminFetch } from '../../../lib/api';
 
 const SkillManager = () => {
   const [skills, setSkills] = useState([]);
@@ -20,7 +21,7 @@ const SkillManager = () => {
   const fetchSkills = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/admin/skills');
+      const res = await adminFetch('/api/admin/skills');
       if (!res.ok) throw new Error('Failed to fetch');
       const data = await res.json();
       if (isMounted.current) setSkills(data.skills || []);
@@ -41,14 +42,14 @@ const SkillManager = () => {
     e.preventDefault();
     try {
       if (editingSkill) {
-        const res = await fetch(`/api/admin/skills?id=${editingSkill.id}`, {
+        const res = await adminFetch(`/api/admin/skills?id=${editingSkill.id}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(formData)
         });
         if (!res.ok) throw new Error('Failed to update');
       } else {
-        const res = await fetch('/api/admin/skills', {
+        const res = await adminFetch('/api/admin/skills', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(formData)
@@ -67,7 +68,7 @@ const SkillManager = () => {
   const handleDelete = async (id) => {
     if (window.confirm('Supprimer cette compétence ?')) {
       try {
-        const res = await fetch(`/api/admin/skills?id=${id}`, { method: 'DELETE' });
+        const res = await adminFetch(`/api/admin/skills?id=${id}`, { method: 'DELETE' });
         if (!res.ok) throw new Error('Failed to delete');
         fetchSkills();
       } catch (err) { console.error(err); }

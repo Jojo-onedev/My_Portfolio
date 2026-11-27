@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { PlusIcon, PencilIcon, TrashIcon, ExternalLinkIcon } from '@heroicons/react/outline';
+import { adminFetch } from '../../../lib/api';
 
 const ProjectManager = () => {
   const [projects, setProjects] = useState([]);
@@ -19,7 +20,7 @@ const ProjectManager = () => {
   const fetchProjects = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/admin/projects');
+      const res = await adminFetch('/api/admin/projects');
       if (!res.ok) throw new Error('Failed to fetch');
       const data = await res.json();
       if (isMounted.current) setProjects(data.projects || []);
@@ -40,14 +41,14 @@ const ProjectManager = () => {
     e.preventDefault();
     try {
       if (editingProject) {
-        const res = await fetch(`/api/admin/projects?id=${editingProject.id}`, {
+        const res = await adminFetch(`/api/admin/projects?id=${editingProject.id}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(formData)
         });
         if (!res.ok) throw new Error('Failed to update');
       } else {
-        const res = await fetch('/api/admin/projects', {
+        const res = await adminFetch('/api/admin/projects', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(formData)
@@ -66,7 +67,7 @@ const ProjectManager = () => {
   const handleDelete = async (id) => {
     if (window.confirm('Êtes-vous sûr de vouloir supprimer ce projet ?')) {
       try {
-        const res = await fetch(`/api/admin/projects?id=${id}`, { method: 'DELETE' });
+        const res = await adminFetch(`/api/admin/projects?id=${id}`, { method: 'DELETE' });
         if (!res.ok) throw new Error('Failed to delete');
         fetchProjects();
       } catch (err) {

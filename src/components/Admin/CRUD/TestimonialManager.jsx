@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { PlusIcon, PencilIcon, TrashIcon } from '@heroicons/react/outline';
+import { adminFetch } from '../../../lib/api';
 
 const TestimonialManager = () => {
   const [testimonials, setTestimonials] = useState([]);
@@ -18,7 +19,7 @@ const TestimonialManager = () => {
   const fetchTestimonials = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/admin/testimonials');
+      const res = await adminFetch('/api/admin/testimonials');
       if (!res.ok) throw new Error('Failed to fetch');
       const data = await res.json();
       if (isMounted.current) setTestimonials(data.testimonials || []);
@@ -39,14 +40,14 @@ const TestimonialManager = () => {
     e.preventDefault();
     try {
       if (editingTestimonial) {
-        const res = await fetch(`/api/admin/testimonials?id=${editingTestimonial.id}`, {
+        const res = await adminFetch(`/api/admin/testimonials?id=${editingTestimonial.id}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(formData)
         });
         if (!res.ok) throw new Error('Failed to update');
       } else {
-        const res = await fetch('/api/admin/testimonials', {
+        const res = await adminFetch('/api/admin/testimonials', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(formData)
@@ -65,7 +66,7 @@ const TestimonialManager = () => {
   const handleDelete = async (id) => {
     if (window.confirm('Supprimer ce témoignage ?')) {
       try {
-        const res = await fetch(`/api/admin/testimonials?id=${id}`, { method: 'DELETE' });
+        const res = await adminFetch(`/api/admin/testimonials?id=${id}`, { method: 'DELETE' });
         if (!res.ok) throw new Error('Failed to delete');
         fetchTestimonials();
       } catch (err) { console.error(err); }

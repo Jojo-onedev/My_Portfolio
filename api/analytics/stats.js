@@ -1,4 +1,5 @@
-import { supabase, missingConfig, configError, fail } from '../_supabase.js';
+import { supabase, missingConfig, configError, hasServiceKey, fail } from '../_supabase.js';
+import { requireAdmin } from '../_adminAuth.js';
 
 const DAY_NAMES = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
@@ -26,6 +27,15 @@ export default async function handler(req, res) {
   }
 
   if (missingConfig) return res.status(500).json(configError());
+  if (!hasServiceKey) {
+    return res.status(500).json({
+      error: 'Supabase service role key missing',
+      hint: 'Dashboard stats require SUPABASE_SERVICE_ROLE_KEY. Add it to .env and Vercel.',
+    });
+  }
+
+  const admin = await requireAdmin(req, res);
+  if (!admin) return;
 
   try {
     const since = new Date();
