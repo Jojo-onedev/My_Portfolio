@@ -29,9 +29,10 @@ Le portfolio a une identité visuelle cohérente, une navigation claire, un affi
 - [x] Vérification visuelle de la première passe sur aperçu local desktop, mobile et mode sombre ; navigation mobile ouverte et absence de débordement horizontal du document constatées.
 - [x] Contrastes renforcés sur les fonds sombres (témoignages, pied de page, navigation et mode sombre) ; icônes sociales GitHub, LinkedIn et Facebook rendues blanches avec fond contrasté et accent rouge au survol.
 - [x] Pied de page : nom forcé en clair sur fond sombre et adresse e-mail complète rendue visible et cliquable.
-- [x] Galerie complète ajoutée sur `/projects`, avec filtres, fiches modales, lien externe uniquement lorsqu’il existe et bouton « Voir tout » depuis la page d’accueil.
-- [x] Contenus administrables basculés vers Supabase : authentification et politiques RLS, stockage d’images et CRUD. L'utilisateur repart avec des tables vides et recréera les contenus via l’admin ; aucun import Turso n’est prévu.
-- [ ] Vérifier l’ajout réel des contenus par l’admin après configuration des variables Supabase ; les statistiques de visite restent sur Turso.
+- [x] Galerie complète ajoutée sur `/projects`, avec filtres, fiches modales, lien externe uniquement lorsqu'il existe et bouton « Voir tout » depuis la page d'accueil.
+- [x] Contenus administrables basculés vers Supabase : authentification et politiques RLS, stockage d'images et CRUD. L'utilisateur repart avec des tables vides et recréera les contenus via l'admin ; aucun import Turso n'est prévu.
+- [x] **Vérifier l'ajout réel des contenus par l'admin après configuration des variables Supabase ; les statistiques de visite restent sur Turso.** Supabase configuré, migration exécutée, admin user créé, contenus ajoutés via l'interface admin.  
+  Références : [AdminAuthContext.jsx](./src/context/AdminAuthContext.jsx), [AdminLogin.jsx](./src/components/Admin/Login/AdminLogin.jsx), [schema.sql](./supabase/schema.sql), [SETUP.md](./supabase/SETUP.md).
 
 ## P0 — Sécurité et accès aux données
 
@@ -49,7 +50,7 @@ Le portfolio a une identité visuelle cohérente, une navigation claire, un affi
 - [x] **Aligner le champ image des témoignages.** Le contenu public et l'admin utilisent maintenant `avatar_url`; les avatars sont téléversés dans Supabase Storage et un affichage de remplacement existe sans avatar. Vérifier avec les données après migration.
   Références : [schema.sql](./supabase/schema.sql), [TestimonialManager.jsx](./src/components/Admin/CRUD/TestimonialManager.jsx), [Testimonials.jsx](./src/components/Testimonials/Testimonials.jsx).
 
-- [x] **Configurer et valider les contenus Supabase en production.** Projets, compétences, témoignages et réglages lisent désormais Supabase. La page projets affiche une erreur de chargement explicite ; après configuration, vérifier les identifiants de déploiement, recréer les contenus dans l’admin et tester les états vide/erreur des autres sections.  
+- [x] **Configurer et valider les contenus Supabase en production.** Projets, compétences, témoignages et réglages lisent désormais Supabase. La page projets affiche une erreur de chargement explicite ; après configuration, vérifier les identifiants de déploiement, recréer les contenus dans l'admin et tester les états vide/erreur des autres sections.  
   Références : [Projects.jsx](./src/components/Projects/Projects.jsx), [ProjectsPage.jsx](./src/components/Projects/ProjectsPage.jsx), [Skills.jsx](./src/components/Skills/Skills.jsx), [Testimonials.jsx](./src/components/Testimonials/Testimonials.jsx), [SETUP.md](./supabase/SETUP.md).
 
 - [x] **Corriger les blocages CSP et COEP observés en production.** Le code appelle `https://ipapi.co/json/`, mais la CSP autorise `https://api.ipapi.co`. Des requêtes Google Analytics vers `analytics.google.com` et `www.google.com` sont aussi bloquées. Par ailleurs, `Cross-Origin-Embedder-Policy: require-corp` bloque des images externes observées sur le site. Adapter les en-têtes aux dépendances réellement nécessaires, ou héberger les ressources concernées localement ; ne pas élargir les autorisations sans vérifier chaque origine.  
@@ -137,3 +138,4 @@ Le portfolio a une identité visuelle cohérente, une navigation claire, un affi
 | 2026-11-27 | Audit santé renommé | runBasicHealthChecks : scope limité documenté, n'est pas Lighthouse ; Dashboard affiche passed/failed. |
 | 2026-11-27 | Claims marketing configurables | Hero stats (clients, projets, expérience) déplacées dans SettingsManager admin avec fallbacks ; valeurs en dur supprimées de Hero.jsx. |
 | 2026-11-27 | Tests unitaires ajoutés | Vitest + RTL configurés ; 17 tests passent (Contact form, analytics, health checks) ; commande `npm run test`. |
+| 2026-11-27 | Contenus admin Supabase | Supabase configuré, migration exécutée, admin user créé, contenus ajoutés via l'interface admin. |
