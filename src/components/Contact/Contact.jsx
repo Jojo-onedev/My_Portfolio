@@ -179,61 +179,75 @@ const Contact = () => {
                     initial={{ opacity: 0, y: -20 }}
                     animate={{ opacity: 1, y: 0 }}
                     className="mb-8 p-4 bg-green-500/10 border border-green-500/20 text-green-600 dark:text-green-500 rounded-2xl text-center font-bold"
+                    role="alert"
+                    aria-live="polite"
                   >
                     {t('contact.successMsg')}
                   </motion.div>
                 )}
 
                 {error && (
-                  <div className="mb-8 p-4 bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-500 rounded-2xl text-center font-bold">
+                  <div className="mb-8 p-4 bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-500 rounded-2xl text-center font-bold" role="alert" aria-live="assertive">
                     {error}
                   </div>
                 )}
 
-                <form onSubmit={handleSubmit} className="space-y-6">
+                <form onSubmit={handleSubmit} className="space-y-6" noValidate>
                   <div className="grid md:grid-cols-2 gap-6">
                     <div>
+                      <label htmlFor="contact-name" className="sr-only">{t('contact.formName')}</label>
                       <input
+                        id="contact-name"
                         type="text"
                         name="name"
                         value={formData.name}
                         onChange={handleChange}
                         required
                         placeholder={t('contact.formName')}
+                        aria-required="true"
                         className="w-full bg-white dark:bg-white/5 border border-gray-200 dark:border-white/5 rounded-2xl px-6 py-4 text-gray-900 dark:text-white focus:outline-none focus:border-primary/50 transition-all font-light"
                       />
                     </div>
                     <div>
+                      <label htmlFor="contact-email" className="sr-only">{t('contact.formEmail')}</label>
                       <input
+                        id="contact-email"
                         type="email"
                         name="email"
                         value={formData.email}
                         onChange={handleChange}
                         required
                         placeholder={t('contact.formEmail')}
+                        aria-required="true"
                         className="w-full bg-white dark:bg-white/5 border border-gray-200 dark:border-white/5 rounded-2xl px-6 py-4 text-gray-900 dark:text-white focus:outline-none focus:border-primary/50 transition-all font-light"
                       />
                     </div>
                   </div>
                   <div>
+                    <label htmlFor="contact-subject" className="sr-only">{t('contact.formSubject')}</label>
                     <input
+                      id="contact-subject"
                       type="text"
                       name="subject"
                       value={formData.subject}
                       onChange={handleChange}
                       required
                       placeholder={t('contact.formSubject')}
+                      aria-required="true"
                       className="w-full bg-white dark:bg-white/5 border border-gray-200 dark:border-white/5 rounded-2xl px-6 py-4 text-gray-900 dark:text-white focus:outline-none focus:border-primary/50 transition-all font-light"
                     />
                   </div>
                   <div>
+                    <label htmlFor="contact-message" className="sr-only">{t('contact.formMessage')}</label>
                     <textarea
+                      id="contact-message"
                       name="message"
                       value={formData.message}
                       onChange={handleChange}
                       required
                       rows="5"
                       placeholder={t('contact.formMessage')}
+                      aria-required="true"
                       className="w-full bg-white dark:bg-white/5 border border-gray-200 dark:border-white/5 rounded-2xl px-6 py-6 text-gray-900 dark:text-white focus:outline-none focus:border-primary/50 transition-all font-light resize-none"
                     ></textarea>
                   </div>

@@ -91,10 +91,6 @@ const Footer = () => {
           {/* Bottom Bar */}
           <div className="flex flex-col md:flex-row justify-between items-center px-10 text-gray-400 dark:text-gray-500 text-sm font-light">
             <p>&copy; {currentYear} Jonathan Bationo. All rights reserved.</p>
-            <div className="flex space-x-8 mt-4 md:mt-0">
-              <a href="#" className="hover:text-gray-900 dark:hover:text-white transition-colors">Privacy Policy</a>
-              <a href="#" className="hover:text-gray-900 dark:hover:text-white transition-colors">Terms of Service</a>
-            </div>
           </div>
         </motion.div>
       </div>

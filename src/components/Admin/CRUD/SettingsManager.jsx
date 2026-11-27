@@ -61,8 +61,9 @@ const SettingsManager = () => {
       <form onSubmit={handleSave} className="space-y-8 max-w-3xl">
         <div className="neumorph-card p-10 bg-gray-50 dark:bg-[#1a1a1a] space-y-8">
           <div className="space-y-3">
-             <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">Titre du Site</label>
+             <label htmlFor="setting-site-title" className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">Titre du Site</label>
              <input 
+               id="setting-site-title"
                type="text" 
                value={settings.site_title || ''} 
                onChange={(e) => handleUpdate('site_title', e.target.value)}
@@ -71,8 +72,9 @@ const SettingsManager = () => {
           </div>
 
           <div className="space-y-3">
-             <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">Hero Title (HTML supporté)</label>
+             <label htmlFor="setting-hero-title" className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">Hero Title (HTML supporté)</label>
              <textarea 
+               id="setting-hero-title"
                rows="2"
                value={settings.hero_title || ''} 
                onChange={(e) => handleUpdate('hero_title', e.target.value)}
@@ -81,8 +83,9 @@ const SettingsManager = () => {
           </div>
 
           <div className="space-y-3">
-             <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">Hero Subtitle</label>
+             <label htmlFor="setting-hero-subtitle" className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">Hero Subtitle</label>
              <textarea 
+               id="setting-hero-subtitle"
                rows="2"
                value={settings.hero_subtitle || ''} 
                onChange={(e) => handleUpdate('hero_subtitle', e.target.value)}
@@ -91,8 +94,9 @@ const SettingsManager = () => {
           </div>
 
           <div className="space-y-3">
-             <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">About Title</label>
+             <label htmlFor="setting-about-title" className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">About Title</label>
              <input 
+               id="setting-about-title"
                type="text" 
                value={settings.about_title || ''} 
                onChange={(e) => handleUpdate('about_title', e.target.value)}
@@ -101,8 +105,9 @@ const SettingsManager = () => {
           </div>
 
           <div className="space-y-3">
-             <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">About Description</label>
+             <label htmlFor="setting-about-description" className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">About Description</label>
              <textarea 
+               id="setting-about-description"
                rows="3"
                value={settings.about_description || ''} 
                onChange={(e) => handleUpdate('about_description', e.target.value)}

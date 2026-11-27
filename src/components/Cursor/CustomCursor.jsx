@@ -1,11 +1,28 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 
+const getInitialReducedMotion = () => {
+  if (typeof window !== 'undefined') {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+  return false;
+};
+
 const CustomCursor = () => {
   const [mousePosition, setMousePosition] = useState({ x: -100, y: -100 });
   const [isHovering, setIsHovering] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(getInitialReducedMotion);
 
   useEffect(() => {
+    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const handler = (e) => setReducedMotion(e.matches);
+    mediaQuery.addEventListener('change', handler);
+    return () => mediaQuery.removeEventListener('change', handler);
+  }, []);
+
+  useEffect(() => {
+    if (reducedMotion) return;
+    
     const updateMousePosition = (e) => {
       setMousePosition({
         x: e.clientX,
@@ -14,7 +31,6 @@ const CustomCursor = () => {
     };
 
     const handleMouseOver = (e) => {
-      // Check if we are hovering over an interactive element
       const target = e.target;
       const isInteractive = 
         target.tagName.toLowerCase() === 'a' || 
@@ -33,7 +49,7 @@ const CustomCursor = () => {
       window.removeEventListener("mousemove", updateMousePosition);
       window.removeEventListener("mouseover", handleMouseOver);
     };
-  }, []);
+  }, [reducedMotion]);
 
   const variants = {
     default: {
@@ -47,6 +63,8 @@ const CustomCursor = () => {
       scale: 2.5,
     }
   };
+
+  if (reducedMotion) return null;
 
   return (
     <>

@@ -1,6 +1,8 @@
 import React from 'react';
 import { Helmet } from 'react-helmet-async';
 
+const CANONICAL_DOMAIN = 'https://bationojonathan.me';
+
 const SEO = ({ 
   title, 
   description, 
@@ -13,6 +15,9 @@ const SEO = ({
   const siteTitle = "Jonathan BATIONO | Développeur Web & Designer";
   const fullTitle = title ? `${title} | ${siteTitle}` : siteTitle;
 
+  // Ensure canonical URL uses the canonical domain
+  const canonicalUrl = url.startsWith('http') ? url : `${CANONICAL_DOMAIN}${url}`;
+
   return (
     <Helmet>
       {/* Basic Meta Tags */}
@@ -22,18 +27,18 @@ const SEO = ({
       {noindex && <meta name="robots" content="noindex, nofollow" />}
       
       {/* Canonical URL */}
-      <link rel="canonical" href={url} />
+      <link rel="canonical" href={canonicalUrl} />
 
       {/* Open Graph / Facebook */}
       <meta property="og:type" content={type} />
-      <meta property="og:url" content={url} />
+      <meta property="og:url" content={canonicalUrl} />
       <meta property="og:title" content={fullTitle} />
       <meta property="og:description" content={description} />
       <meta property="og:image" content={image} />
 
       {/* Twitter */}
       <meta property="twitter:card" content="summary_large_image" />
-      <meta property="twitter:url" content={url} />
+      <meta property="twitter:url" content={canonicalUrl} />
       <meta property="twitter:title" content={fullTitle} />
       <meta property="twitter:description" content={description} />
       <meta property="twitter:image" content={image} />
@@ -45,7 +50,7 @@ const SEO = ({
           "@type": type === 'website' ? "Person" : "CreativeWork",
           "name": "Jonathan BATIONO",
           "jobTitle": "Développeur Web & Designer",
-          "url": "https://bationojonathan.me", // Replace with real URL if known
+          "url": CANONICAL_DOMAIN,
           "sameAs": [
             "https://www.linkedin.com/in/jonathan-bationo",
             "https://www.facebook.com/jonathanba.bationo",

@@ -106,8 +106,8 @@ const SkillManager = () => {
         ) : skills.map((s) => (
           <div key={s.id} className="neumorph-card p-6 bg-gray-50 dark:bg-[#1a1a1a] flex flex-col items-center text-center relative group">
             <div className="absolute top-2 right-2 flex space-x-1 opacity-0 group-hover:opacity-100 transition-opacity">
-              <button onClick={() => openModal(s)} className="p-2 text-gray-400 hover:text-blue-500"><PencilIcon className="w-4 h-4"/></button>
-              <button onClick={() => handleDelete(s.id)} className="p-2 text-gray-400 hover:text-red-500"><TrashIcon className="w-4 h-4"/></button>
+              <button onClick={() => openModal(s)} aria-label={`Modifier ${s.name}`} className="p-2 text-gray-400 hover:text-blue-500"><PencilIcon className="w-4 h-4"/></button>
+              <button onClick={() => handleDelete(s.id)} aria-label={`Supprimer ${s.name}`} className="p-2 text-gray-400 hover:text-red-500"><TrashIcon className="w-4 h-4"/></button>
             </div>
             <div className={`w-12 h-12 rounded-xl ${s.bg} flex items-center justify-center mb-4`}>
               <span className={`text-2xl font-black ${s.color}`}>{s.name.charAt(0)}</span>
@@ -127,18 +127,30 @@ const SkillManager = () => {
             <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} className="relative w-full max-w-lg neumorph-card p-12 bg-white dark:bg-[#1a1a1a]">
               <h2 className="text-2xl font-black text-gray-900 dark:text-white mb-8 tracking-tighter uppercase">{editingSkill ? 'Modifier' : 'Ajouter'}</h2>
               <form onSubmit={handleSubmit} className="space-y-4">
-                <input type="text" placeholder="Nom de la compétence" required value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} className="w-full px-5 py-3 rounded-xl bg-gray-50 dark:bg-[#121212] border border-gray-100 dark:border-white/5 outline-none text-sm"/>
+                <div className="space-y-2">
+                  <label htmlFor="skill-name" className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">Nom de la compétence</label>
+                  <input id="skill-name" type="text" required value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} className="w-full px-5 py-3 rounded-xl bg-gray-50 dark:bg-[#121212] border border-gray-100 dark:border-white/5 outline-none text-sm"/>
+                </div>
                 
-                <select value={formData.level} onChange={(e) => setFormData({...formData, level: e.target.value})} className="w-full px-5 py-3 rounded-xl bg-gray-50 dark:bg-[#121212] border border-gray-100 dark:border-white/5 outline-none text-sm">
-                  <option value="Expert">Expert</option>
-                  <option value="Avancé">Avancé</option>
-                  <option value="Intermédiaire">Intermédiaire</option>
-                  <option value="Débutant">Débutant</option>
-                </select>
+                <div className="space-y-2">
+                  <label htmlFor="skill-level" className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">Niveau</label>
+                  <select id="skill-level" value={formData.level} onChange={(e) => setFormData({...formData, level: e.target.value})} className="w-full px-5 py-3 rounded-xl bg-gray-50 dark:bg-[#121212] border border-gray-100 dark:border-white/5 outline-none text-sm">
+                    <option value="Expert">Expert</option>
+                    <option value="Avancé">Avancé</option>
+                    <option value="Intermédiaire">Intermédiaire</option>
+                    <option value="Débutant">Débutant</option>
+                  </select>
+                </div>
 
                 <div className="grid grid-cols-2 gap-4">
-                  <input type="text" placeholder="Couleur Texte (Tailwind)" value={formData.color} onChange={(e) => setFormData({...formData, color: e.target.value})} className="w-full px-5 py-3 rounded-xl bg-gray-50 dark:bg-[#121212] border border-gray-100 dark:border-white/5 outline-none text-[10px]"/>
-                  <input type="text" placeholder="Couleur BG (Tailwind)" value={formData.bg} onChange={(e) => setFormData({...formData, bg: e.target.value})} className="w-full px-5 py-3 rounded-xl bg-gray-50 dark:bg-[#121212] border border-gray-100 dark:border-white/5 outline-none text-[10px]"/>
+                  <div className="space-y-2">
+                    <label htmlFor="skill-color" className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">Couleur Texte (Tailwind)</label>
+                    <input id="skill-color" type="text" value={formData.color} onChange={(e) => setFormData({...formData, color: e.target.value})} className="w-full px-5 py-3 rounded-xl bg-gray-50 dark:bg-[#121212] border border-gray-100 dark:border-white/5 outline-none text-[10px]"/>
+                  </div>
+                  <div className="space-y-2">
+                    <label htmlFor="skill-bg" className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">Couleur BG (Tailwind)</label>
+                    <input id="skill-bg" type="text" value={formData.bg} onChange={(e) => setFormData({...formData, bg: e.target.value})} className="w-full px-5 py-3 rounded-xl bg-gray-50 dark:bg-[#121212] border border-gray-100 dark:border-white/5 outline-none text-[10px]"/>
+                  </div>
                 </div>
 
                 <div className="flex space-x-4 pt-4">

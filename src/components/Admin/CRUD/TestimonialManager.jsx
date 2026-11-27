@@ -104,12 +104,12 @@ const TestimonialManager = () => {
         ) : testimonials.map((t) => (
           <div key={t.id} className="neumorph-card p-8 bg-gray-50 dark:bg-[#1a1a1a] flex flex-col relative group">
             <div className="absolute top-4 right-4 flex space-x-2 opacity-0 group-hover:opacity-100 transition-opacity">
-              <button onClick={() => openModal(t)} className="p-2 glass rounded-lg text-gray-400 hover:text-blue-500"><PencilIcon className="w-4 h-4"/></button>
-              <button onClick={() => handleDelete(t.id)} className="p-2 glass rounded-lg text-gray-400 hover:text-red-500"><TrashIcon className="w-4 h-4"/></button>
+              <button onClick={() => openModal(t)} aria-label={`Modifier le témoignage de ${t.name}`} className="p-2 glass rounded-lg text-gray-400 hover:text-blue-500"><PencilIcon className="w-4 h-4"/></button>
+              <button onClick={() => handleDelete(t.id)} aria-label={`Supprimer le témoignage de ${t.name}`} className="p-2 glass rounded-lg text-gray-400 hover:text-red-500"><TrashIcon className="w-4 h-4"/></button>
             </div>
             <p className="text-gray-500 dark:text-gray-400 italic font-light mb-6">"{t.quote}"</p>
             <div className="flex items-center space-x-4">
-               {t.avatar && <img src={t.avatar} className="w-10 h-10 rounded-full bg-gray-200" alt=""/>}
+               {t.avatar && <img src={t.avatar} className="w-10 h-10 rounded-full bg-gray-200" alt={`${t.name} avatar`}/>}
                <div>
                  <div className="font-black text-gray-900 dark:text-white uppercase text-sm tracking-tight">{t.name}</div>
                  <div className="text-[10px] text-primary font-bold uppercase tracking-widest">{t.role}</div>
@@ -126,10 +126,22 @@ const TestimonialManager = () => {
             <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} className="relative w-full max-w-xl neumorph-card p-12 bg-white dark:bg-[#1a1a1a]">
               <h2 className="text-2xl font-black text-gray-900 dark:text-white mb-8 tracking-tighter uppercase">{editingTestimonial ? 'Modifier' : 'Ajouter'}</h2>
               <form onSubmit={handleSubmit} className="space-y-6">
-                <input type="text" placeholder="Nom" required value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} className="w-full px-5 py-3 rounded-xl bg-gray-50 dark:bg-[#121212] border border-gray-100 dark:border-white/5 outline-none text-sm"/>
-                <input type="text" placeholder="Rôle (ex: CEO @ Startup)" required value={formData.role} onChange={(e) => setFormData({...formData, role: e.target.value})} className="w-full px-5 py-3 rounded-xl bg-gray-50 dark:bg-[#121212] border border-gray-100 dark:border-white/5 outline-none text-sm"/>
-                <textarea placeholder="Témoignage" required rows="4" value={formData.quote} onChange={(e) => setFormData({...formData, quote: e.target.value})} className="w-full px-5 py-3 rounded-xl bg-gray-50 dark:bg-[#121212] border border-gray-100 dark:border-white/5 outline-none text-sm"/>
-                <input type="text" placeholder="Avatar URL (Optionnel)" value={formData.avatar} onChange={(e) => setFormData({...formData, avatar: e.target.value})} className="w-full px-5 py-3 rounded-xl bg-gray-50 dark:bg-[#121212] border border-gray-100 dark:border-white/5 outline-none text-sm"/>
+                <div className="space-y-2">
+                  <label htmlFor="testimonial-name" className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">Nom</label>
+                  <input id="testimonial-name" type="text" required value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} className="w-full px-5 py-3 rounded-xl bg-gray-50 dark:bg-[#121212] border border-gray-100 dark:border-white/5 outline-none text-sm"/>
+                </div>
+                <div className="space-y-2">
+                  <label htmlFor="testimonial-role" className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">Rôle (ex: CEO @ Startup)</label>
+                  <input id="testimonial-role" type="text" required value={formData.role} onChange={(e) => setFormData({...formData, role: e.target.value})} className="w-full px-5 py-3 rounded-xl bg-gray-50 dark:bg-[#121212] border border-gray-100 dark:border-white/5 outline-none text-sm"/>
+                </div>
+                <div className="space-y-2">
+                  <label htmlFor="testimonial-quote" className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">Témoignage</label>
+                  <textarea id="testimonial-quote" required rows="4" value={formData.quote} onChange={(e) => setFormData({...formData, quote: e.target.value})} className="w-full px-5 py-3 rounded-xl bg-gray-50 dark:bg-[#121212] border border-gray-100 dark:border-white/5 outline-none text-sm"/>
+                </div>
+                <div className="space-y-2">
+                  <label htmlFor="testimonial-avatar" className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">Avatar URL (Optionnel)</label>
+                  <input id="testimonial-avatar" type="text" value={formData.avatar} onChange={(e) => setFormData({...formData, avatar: e.target.value})} className="w-full px-5 py-3 rounded-xl bg-gray-50 dark:bg-[#121212] border border-gray-100 dark:border-white/5 outline-none text-sm"/>
+                </div>
                 <div className="flex space-x-4 pt-4">
                   <button type="button" onClick={() => setIsModalOpen(false)} className="flex-1 py-4 font-bold uppercase text-[10px] tracking-widest border border-gray-100 dark:border-white/5 rounded-xl">Annuler</button>
                   <button type="submit" className="flex-1 py-4 bg-primary text-white font-black uppercase text-[10px] tracking-widest shadow-xl shadow-primary/20 rounded-xl">Enregistrer</button>

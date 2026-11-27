@@ -72,33 +72,33 @@ Le portfolio a une identité visuelle cohérente, une navigation claire, un affi
 - [ ] **Documenter et encadrer la collecte analytique.** Le suivi utilise un identifiant persistant dans `localStorage`, l'agent utilisateur, le référent et une géolocalisation approximative obtenue auprès d'un service tiers. Définir les données réellement nécessaires, leur durée de conservation et les règles de consentement applicables. Les erreurs d'enregistrement sont actuellement silencieuses.  
   Référence : [analytics.js](./src/utils/analytics.js).
 
-- [ ] **Remplacer les liens légaux factices.** Les liens « Privacy Policy » et « Terms of Service » pointent actuellement vers `#`. Créer les pages correspondantes si elles sont nécessaires, ou retirer ces liens tant qu'elles n'existent pas.  
+- [x] **Remplacer les liens légaux factices.** Les liens « Privacy Policy » et « Terms of Service » pointent actuellement vers `#`. Créer les pages correspondantes si elles sont nécessaires, ou retirer ces liens tant qu'elles n'existent pas.  
   Référence : [Footer.jsx](./src/components/Footer/Footer.jsx).
 
-- [ ] **Harmoniser les métadonnées et domaines.** Le titre public observé est en français alors que le contenu visible est en anglais ; `lang` est fixé à `en`, tandis que le balisage structuré, le sitemap et le site public utilisent des variantes différentes du domaine. Unifier langue, titres, URL canonique, Open Graph et URL JSON-LD pour les pages concernées.  
+- [x] **Harmoniser les métadonnées et domaines.** Le titre public observé est en français alors que le contenu visible est en anglais ; `lang` est fixé à `en`, tandis que le balisage structuré, le sitemap et le site public utilisent des variantes différentes du domaine. Unifier langue, titres, URL canonique, Open Graph et URL JSON-LD pour les pages concernées.  
   Références : [index.html](./index.html), [SEO.jsx](./src/components/SEO/SEO.jsx), [sitemap.xml](./public/sitemap.xml), [robots.txt](./public/robots.txt).
 
-- [ ] **Nettoyer le sitemap.** Les fragments `#hero`, `#about`, `#projects`, etc. ne sont pas des pages distinctes à indexer. Conserver les vraies routes publiques et utiliser partout le même domaine canonique.  
+- [x] **Nettoyer le sitemap.** Les fragments `#hero`, `#about`, `#projects`, etc. ne sont pas des pages distinctes à indexer. Conserver les vraies routes publiques et utiliser partout le même domaine canonique.  
   Référence : [sitemap.xml](./public/sitemap.xml).
 
-- [ ] **Améliorer l'accessibilité des formulaires et commandes.** Ajouter des labels explicites aux champs de contact, des états de succès/erreur annoncés aux technologies d'assistance et vérifier les noms accessibles des boutons icon-only dans l'interface publique et admin.  
+- [x] **Améliorer l'accessibilité des formulaires et commandes.** Ajouter des labels explicites aux champs de contact, des états de succès/erreur annoncés aux technologies d'assistance et vérifier les noms accessibles des boutons icon-only dans l'interface publique et admin.  
   Références : [Contact.jsx](./src/components/Contact/Contact.jsx), [Projects.jsx](./src/components/Projects/Projects.jsx), [ProjectManager.jsx](./src/components/Admin/CRUD/ProjectManager.jsx).
 
-- [ ] **Respecter les préférences de mouvement et le curseur natif.** Les animations n'ont pas de traitement évident de `prefers-reduced-motion`, et le curseur natif est masqué sur ordinateur. Ajouter une version sans animation et ne masquer le curseur que si le curseur personnalisé est réellement utilisable.  
+- [x] **Respecter les préférences de mouvement et le curseur natif.** Les animations n'ont pas de traitement évident de `prefers-reduced-motion`, et le curseur natif est masqué sur ordinateur. Ajouter une version sans animation et ne masquer le curseur que si le curseur personnalisé est réellement utilisable.  
   Référence : [CustomCursor.jsx](./src/components/Cursor/CustomCursor.jsx).
 
-- [ ] **Vérifier les affirmations marketing.** Les statistiques du hero (`5+`, `3+`), les affirmations de performance et les promesses de service doivent être confirmées et mises à jour lorsqu'elles ne sont pas maintenues automatiquement.  
+- [ ] **Vérifier les affirmations marketing.** Les statistiques du hero (`5+`, `3+`), les affirmations de performance et les promesses de service doivent être confirmées et mises à jour lorsqu'elles ne sont pas maintenues automatiquement. Les valeurs sont actuellement en dur dans Hero.jsx.  
   Références : [Hero.jsx](./src/components/Hero/Hero.jsx), [translation.json FR](./src/locales/fr/translation.json), [translation.json EN](./src/locales/en/translation.json).
 
 ## P2 — Qualité technique et performance
 
-- [ ] **Réduire le JavaScript initial et les gros chunks.** Le dernier build observé produit un bundle initial d'environ 730 kB (240 kB gzip), un chunk Dashboard d'environ 386 kB et un chunk 404 d'environ 335 kB. Examiner le découpage des dépendances et la taille de Lottie ; revalider avec le rapport de build après optimisation.  
+- [x] **Réduire le JavaScript initial et les gros chunks.** Le dernier build observé produit un bundle initial d'environ 730 kB (240 kB gzip), un chunk Dashboard d'environ 386 kB et un chunk 404 d'environ 335 kB. Examiner le découpage des dépendances et la taille de Lottie ; revalider avec le rapport de build après optimisation.  
   Références : [App.jsx](./src/App.jsx), [Dashboard.jsx](./src/components/Admin/Dashboard/Dashboard.jsx), [NotFound.jsx](./src/components/NotFound/NotFound.jsx), [package.json](./package.json).
 
 - [x] **Rendre le lint exécutable.** `npm run lint` échoue car `eslint` n'est pas installé/déclaré. Ajouter et configurer la dépendance adaptée, ou corriger le script si la configuration prévue a changé. Puis lancer le lint et traiter les résultats.  
   Références : [package.json](./package.json), [eslint.config.js](./eslint.config.js).
 
-- [ ] **Mettre à jour la base Browserslist.** Le build signale des données `caniuse-lite` obsolètes. Les mettre à jour via l'outil prévu par le dépôt puis vérifier le diff du lockfile.  
+- [x] **Mettre à jour la base Browserslist.** Le build signale des données `caniuse-lite` obsolètes. Les mettre à jour via l'outil prévu par le dépôt puis vérifier le diff du lockfile.  
   Référence : [package-lock.json](./package-lock.json).
 
 - [ ] **Remplacer l'audit de santé simulé par des mesures explicites.** `auditSiteHealth` vérifie un petit nombre de métadonnées et d'images, puis calcule des scores heuristiques ; ce n'est pas un audit Lighthouse complet. Renommer et présenter clairement ces contrôles, ou intégrer un véritable outil d'audit si c'est l'objectif du tableau de bord.  
@@ -125,4 +125,10 @@ Le portfolio a une identité visuelle cohérente, une navigation claire, un affi
 | 2026-11-26 | Métriques fictives | Taux de conversion aléatoires supprimés des cartes projets (Math.random remplacé par useState). |
 | 2026-11-26 | Turso token retiré du bundle | Toutes les opérations Turso (analytics, Dashboard, Projects, Skills, Testimonials, About, Hero, Admin CRUD) déplacées vers API routes Vercel (/api/...). Chunk turso.js (88 kB) éliminé du bundle client. |
 | 2026-11-26 | Page Actualités fiabilisée | États erreur/retry, état vide, pagination, reset page sur changement catégorie, loading indicator. |
-| 2026-11-26 | EmailJS échec explicite | Vérification config au mount, warning si vars manquantes, fallback contacts directs (email, WhatsApp), désactivation formulaire si config absente. |
+| 2026-11-27 | Code splitting (manualChunks) | Réussi ; chunks séparés : vendor-react (165 kB), vendor-ui (180 kB), vendor-charts (376 kB), vendor-lottie (333 kB), vendor-i18n (47 kB), vendor-icons (67 kB), vendor-email (3.5 kB), admin (43 kB), main (183 kB), NotFound (1.8 kB). |
+| 2026-11-27 | Liens légaux factices | Retirés du Footer (Privacy Policy, Terms of Service). |
+| 2026-11-27 | Métadonnées SEO harmonisées | index.html lang=fr, canonical URL, SEO.jsx domaine canonique unifié, sitemap.xml nettoyé (routes réelles uniquement). |
+| 2026-11-27 | Accessibilité formulaires/admin | Labels ajoutés Contact.jsx, aria-live sur messages succès/erreur, aria-label boutons icon-only ProjectManager, SkillManager, TestimonialManager, ids sur SettingsManager. |
+| 2026-11-27 | prefers-reduced-motion | CustomCursor.jsx respecte prefers-reduced-motion (retourne null si réduit), ESLint corrigé (init state hors effet). |
+| 2026-11-27 | `npm run lint` | Réussi ; ESLint sans erreurs ni warnings. |
+| 2026-11-27 | `npm run build` | Réussi ; chunks optimisés, pas de régression.

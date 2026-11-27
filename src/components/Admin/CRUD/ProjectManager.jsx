@@ -129,7 +129,7 @@ const ProjectManager = () => {
               ) : projects.map((project) => (
                 <tr key={project.id} className="border-b border-gray-100 dark:border-white/5 hover:bg-gray-100/50 dark:hover:bg-white/5 transition-colors">
                   <td className="p-6">
-                    <img src={project.image} alt="" className="w-20 aspect-video object-cover rounded-lg bg-gray-200" />
+                    <img src={project.image} alt={project.title} className="w-20 aspect-video object-cover rounded-lg bg-gray-200" />
                   </td>
                   <td className="p-6">
                     <div className="font-bold text-gray-900 dark:text-white">{project.title}</div>
@@ -142,10 +142,10 @@ const ProjectManager = () => {
                   </td>
                   <td className="p-6 text-right">
                     <div className="flex justify-end space-x-4">
-                      <button onClick={() => openModal(project)} className="p-2 text-gray-400 hover:text-blue-500 transition-colors">
+                      <button onClick={() => openModal(project)} aria-label={`Modifier ${project.title}`} className="p-2 text-gray-400 hover:text-blue-500 transition-colors">
                         <PencilIcon className="w-5 h-5" />
                       </button>
-                      <button onClick={() => handleDelete(project.id)} className="p-2 text-gray-400 hover:text-red-500 transition-colors">
+                      <button onClick={() => handleDelete(project.id)} aria-label={`Supprimer ${project.title}`} className="p-2 text-gray-400 hover:text-red-500 transition-colors">
                         <TrashIcon className="w-5 h-5" />
                       </button>
                     </div>
@@ -179,16 +179,18 @@ const ProjectManager = () => {
               <form onSubmit={handleSubmit} className="space-y-6">
                 <div className="grid md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">Titre</label>
+                    <label htmlFor="project-title" className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">Titre</label>
                     <input 
+                      id="project-title"
                       type="text" required
                       value={formData.title} onChange={(e) => setFormData({...formData, title: e.target.value})}
                       className="w-full px-5 py-3 rounded-xl bg-gray-50 dark:bg-[#121212] border border-gray-100 dark:border-white/5 focus:border-primary/50 outline-none transition-all text-sm"
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">Catégorie</label>
+                    <label htmlFor="project-category" className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">Catégorie</label>
                     <select 
+                      id="project-category"
                       value={formData.category} onChange={(e) => setFormData({...formData, category: e.target.value})}
                       className="w-full px-5 py-3 rounded-xl bg-gray-50 dark:bg-[#121212] border border-gray-100 dark:border-white/5 outline-none transition-all text-sm"
                     >
@@ -200,8 +202,9 @@ const ProjectManager = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">Description</label>
+                  <label htmlFor="project-description" className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">Description</label>
                   <textarea 
+                    id="project-description"
                     rows="3" required
                     value={formData.description} onChange={(e) => setFormData({...formData, description: e.target.value})}
                     className="w-full px-5 py-3 rounded-xl bg-gray-50 dark:bg-[#121212] border border-gray-100 dark:border-white/5 focus:border-primary/50 outline-none transition-all text-sm"
@@ -209,8 +212,9 @@ const ProjectManager = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">Image URL</label>
+                  <label htmlFor="project-image" className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">Image URL</label>
                   <input 
+                    id="project-image"
                     type="text" required
                     value={formData.image} onChange={(e) => setFormData({...formData, image: e.target.value})}
                     className="w-full px-5 py-3 rounded-xl bg-gray-50 dark:bg-[#121212] border border-gray-100 dark:border-white/5 focus:border-primary/50 outline-none transition-all text-sm"
@@ -218,8 +222,9 @@ const ProjectManager = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">Lien du projet</label>
+                  <label htmlFor="project-link" className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">Lien du projet</label>
                   <input 
+                    id="project-link"
                     type="text"
                     value={formData.link} onChange={(e) => setFormData({...formData, link: e.target.value})}
                     className="w-full px-5 py-3 rounded-xl bg-gray-50 dark:bg-[#121212] border border-gray-100 dark:border-white/5 focus:border-primary/50 outline-none transition-all text-sm"
