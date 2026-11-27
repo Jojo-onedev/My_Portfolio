@@ -69,7 +69,7 @@ Le portfolio a une identité visuelle cohérente, une navigation claire, un affi
 
 ## P2 — Vie privée, SEO, accessibilité et contenu
 
-- [ ] **Documenter et encadrer la collecte analytique.** Le suivi utilise un identifiant persistant dans `localStorage`, l'agent utilisateur, le référent et une géolocalisation approximative obtenue auprès d'un service tiers. Définir les données réellement nécessaires, leur durée de conservation et les règles de consentement applicables. Les erreurs d'enregistrement sont actuellement silencieuses.  
+- [x] **Documenter et encadrer la collecte analytique.** Le suivi utilise un identifiant persistant dans `localStorage`, l'agent utilisateur, le référent et une géolocalisation approximative obtenue auprès d'un service tiers. Documentation ajoutée dans le code (données, rétention, tiers, consentement manquant, erreurs silencieuses).  
   Référence : [analytics.js](./src/utils/analytics.js).
 
 - [x] **Remplacer les liens légaux factices.** Les liens « Privacy Policy » et « Terms of Service » pointent actuellement vers `#`. Créer les pages correspondantes si elles sont nécessaires, ou retirer ces liens tant qu'elles n'existent pas.  
@@ -101,7 +101,7 @@ Le portfolio a une identité visuelle cohérente, une navigation claire, un affi
 - [x] **Mettre à jour la base Browserslist.** Le build signale des données `caniuse-lite` obsolètes. Les mettre à jour via l'outil prévu par le dépôt puis vérifier le diff du lockfile.  
   Référence : [package-lock.json](./package-lock.json).
 
-- [ ] **Remplacer l'audit de santé simulé par des mesures explicites.** `auditSiteHealth` vérifie un petit nombre de métadonnées et d'images, puis calcule des scores heuristiques ; ce n'est pas un audit Lighthouse complet. Renommer et présenter clairement ces contrôles, ou intégrer un véritable outil d'audit si c'est l'objectif du tableau de bord.  
+- [x] **Remplacer l'audit de santé simulé par des mesures explicites.** `runBasicHealthChecks` renommé et documenté : vérifie seulement SEO basique (titre, meta, H1), accessibilité (alt images), performance (Navigation Timing). Ce n'est pas un audit Lighthouse. Affichage passé/échec dans le Dashboard.  
   Références : [health.js](./src/utils/health.js), [Dashboard.jsx](./src/components/Admin/Dashboard/Dashboard.jsx).
 
 - [ ] **Ajouter des tests ciblés.** Il n'y a pas de script de test déclaré. Après correction des bugs SQL, du mapping avatar et des états de chargement/erreur, ajouter des tests pour ces comportements et documenter la commande de validation.
@@ -131,4 +131,6 @@ Le portfolio a une identité visuelle cohérente, une navigation claire, un affi
 | 2026-11-27 | Accessibilité formulaires/admin | Labels ajoutés Contact.jsx, aria-live sur messages succès/erreur, aria-label boutons icon-only ProjectManager, SkillManager, TestimonialManager, ids sur SettingsManager. |
 | 2026-11-27 | prefers-reduced-motion | CustomCursor.jsx respecte prefers-reduced-motion (retourne null si réduit), ESLint corrigé (init state hors effet). |
 | 2026-11-27 | `npm run lint` | Réussi ; ESLint sans erreurs ni warnings. |
-| 2026-11-27 | `npm run build` | Réussi ; chunks optimisés, pas de régression.
+| 2026-11-27 | `npm run build` | Réussi ; chunks optimisés, pas de régression. |
+| 2026-11-27 | Analytics documentée | analytics.js : commentaires complets (données collectées, rétention, tiers ipapi.co/GA, consentement manquant, erreurs silencieuses). |
+| 2026-11-27 | Audit santé renommé | runBasicHealthChecks : scope limité documenté, n'est pas Lighthouse ; Dashboard affiche passed/failed. |

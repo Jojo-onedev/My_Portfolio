@@ -76,7 +76,7 @@ const Dashboard = () => {
             disabled={isAuditing}
             className="px-6 py-2 glass rounded-xl text-[10px] font-bold uppercase tracking-widest border border-primary/20 text-primary hover:bg-primary/5 transition-all disabled:opacity-50"
           >
-            {isAuditing ? 'Audit en cours...' : 'Audit Santé Site'}
+            {isAuditing ? 'Vérification en cours...' : 'Vérifications de Base'}
           </button>
           <button 
             onClick={fetchStats}
@@ -118,8 +118,17 @@ const Dashboard = () => {
                       </p>
                     )) : (
                       <p className="text-[10px] text-green-500 bg-green-500/5 px-3 py-1.5 rounded-lg flex items-center">
-                        <span className="mr-2">✔</span> Optimisé
+                        <span className="mr-2">✔</span> Aucun problème détecté
                       </p>
+                    )}
+                    {data.passed && data.passed.length > 0 && (
+                      <div className="space-y-1 mt-2 pt-2 border-t border-green-500/10">
+                        {data.passed.map((pass, idx) => (
+                          <p key={idx} className="text-[10px] text-green-600 dark:text-green-400 bg-green-500/5 px-3 py-1 rounded-lg flex items-center">
+                            <span className="mr-2">✓</span> {pass}
+                          </p>
+                        ))}
+                      </div>
                     )}
                   </div>
                 </div>

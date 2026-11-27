@@ -1,3 +1,41 @@
+/**
+ * Analytics Collection - Data Processing Documentation
+ * ====================================================
+ * 
+ * DATA COLLECTED:
+ * - visitorId: Persistent UUID stored in localStorage (no expiration, survives browser restart)
+ * - path: Current page path (e.g., "/", "/news", "/projects")
+ * - userAgent: Full navigator.userAgent string (browser, OS, device info)
+ * - referrer: document.referrer (previous page URL, may be empty)
+ * - country/city: Approximate geolocation from ipapi.co (IP-based, ~city accuracy)
+ * 
+ * STORAGE & RETENTION:
+ * - visitorId: localStorage (client-side only), no automatic expiration
+ * - Server-side: Stored in Turso database via /api/analytics/visit
+ * - No automatic deletion policy implemented
+ * 
+ * THIRD PARTIES:
+ * - ipapi.co: Called on each visit for geolocation (1.5s timeout, failures silent)
+ * - Google Analytics: Separate integration via GoogleAnalytics.jsx (VITE_GA_MEASUREMENT_ID)
+ * 
+ * CONSENT:
+ * - Currently: No consent mechanism implemented (collection starts immediately)
+ * - TODO: Add consent banner/check before collecting personal data (visitorId, IP, userAgent)
+ * - GDPR/CCPA: IP address + userAgent may constitute personal data
+ * 
+ * ERROR HANDLING:
+ * - Geolocation failures: Silent (geo defaults to 'Local'/'Local')
+ * - Analytics POST failures: Silent (no retry, no user notification)
+ * - Network errors: Caught and ignored
+ * 
+ * RECOMMENDED IMPROVEMENTS:
+ * 1. Add consent management (cookie banner or localStorage flag)
+ * 2. Implement data retention policy (auto-delete after X days)
+ * 3. Add user-facing privacy policy page
+ * 4. Allow visitorId reset / opt-out
+ * 5. Log analytics errors server-side for monitoring
+ */
+
 export const logVisit = async (path) => {
   try {
     const visitorId = localStorage.getItem('visitor_id') || Math.random().toString(36).substring(2, 15);
