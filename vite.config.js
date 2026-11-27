@@ -1,8 +1,9 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { devApiRoutes } from './server/viteApiPlugin.mjs'
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), devApiRoutes()],
   base: '/',
   server: {
     historyApiFallback: true,
