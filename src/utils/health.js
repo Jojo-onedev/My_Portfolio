@@ -64,7 +64,7 @@ export const runBasicHealthChecks = async () => {
   const images = document.querySelectorAll('img');
   let missingAlt = 0;
   images.forEach(img => {
-    if (!img.alt && img.alt !== '') missingAlt++;
+    if (!img.alt || img.alt.trim() === '') missingAlt++;
   });
   if (missingAlt > 0) {
     checks.accessibility.issues.push(`${missingAlt} image(s) sans texte alternatif (alt)`);

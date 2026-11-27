@@ -104,7 +104,8 @@ Le portfolio a une identité visuelle cohérente, une navigation claire, un affi
 - [x] **Remplacer l'audit de santé simulé par des mesures explicites.** `runBasicHealthChecks` renommé et documenté : vérifie seulement SEO basique (titre, meta, H1), accessibilité (alt images), performance (Navigation Timing). Ce n'est pas un audit Lighthouse. Affichage passé/échec dans le Dashboard.  
   Références : [health.js](./src/utils/health.js), [Dashboard.jsx](./src/components/Admin/Dashboard/Dashboard.jsx).
 
-- [ ] **Ajouter des tests ciblés.** Il n'y a pas de script de test déclaré. Après correction des bugs SQL, du mapping avatar et des états de chargement/erreur, ajouter des tests pour ces comportements et documenter la commande de validation.
+- [x] **Ajouter des tests ciblés.** Configuration Vitest + React Testing Library ajoutée. Tests unitaires pour Contact (formulaire, EmailJS success/error), analytics (visitorId, géolocalisation, payload), health checks (SEO, accessibilité, performance). Commande: `npm run test`.  
+  Références : [vitest.config.js](./vitest.config.js), [src/test/setup.js](./src/test/setup.js), [src/components/Contact/Contact.test.jsx](./src/components/Contact/Contact.test.jsx), [src/utils/analytics.test.js](./src/utils/analytics.test.js), [src/utils/health.test.js](./src/utils/health.test.js).
 
 ## Journal des validations
 
@@ -135,3 +136,4 @@ Le portfolio a une identité visuelle cohérente, une navigation claire, un affi
 | 2026-11-27 | Analytics documentée | analytics.js : commentaires complets (données collectées, rétention, tiers ipapi.co/GA, consentement manquant, erreurs silencieuses). |
 | 2026-11-27 | Audit santé renommé | runBasicHealthChecks : scope limité documenté, n'est pas Lighthouse ; Dashboard affiche passed/failed. |
 | 2026-11-27 | Claims marketing configurables | Hero stats (clients, projets, expérience) déplacées dans SettingsManager admin avec fallbacks ; valeurs en dur supprimées de Hero.jsx. |
+| 2026-11-27 | Tests unitaires ajoutés | Vitest + RTL configurés ; 17 tests passent (Contact form, analytics, health checks) ; commande `npm run test`. |
