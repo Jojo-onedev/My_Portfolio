@@ -58,6 +58,7 @@ const Dashboard = () => {
   };
 
   useEffect(() => {
+    isMounted.current = true;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchStats();
     return () => { isMounted.current = false; };

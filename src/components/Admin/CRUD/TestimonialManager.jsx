@@ -31,6 +31,7 @@ const TestimonialManager = () => {
   };
 
   useEffect(() => {
+    isMounted.current = true;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchTestimonials();
     return () => { isMounted.current = false; };

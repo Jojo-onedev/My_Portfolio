@@ -32,6 +32,7 @@ const ProjectManager = () => {
   };
 
   useEffect(() => {
+    isMounted.current = true;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchProjects();
     return () => { isMounted.current = false; };

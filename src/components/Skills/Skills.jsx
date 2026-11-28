@@ -49,6 +49,7 @@ const Skills = () => {
   })) : [];
 
   useEffect(() => {
+    isMounted.current = true;
     const ctx = gsap.context(() => {
       // Timeline items animation
       gsap.from(".process-step", {

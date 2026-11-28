@@ -33,6 +33,7 @@ const SkillManager = () => {
   };
 
   useEffect(() => {
+    isMounted.current = true;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchSkills();
     return () => { isMounted.current = false; };

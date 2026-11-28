@@ -22,6 +22,7 @@ const SettingsManager = () => {
   };
 
   useEffect(() => {
+    isMounted.current = true;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchSettings();
     return () => { isMounted.current = false; };
