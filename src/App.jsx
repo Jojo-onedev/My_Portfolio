@@ -14,7 +14,6 @@ import Testimonials from './components/Testimonials/Testimonials';
 import { AdminAuthProvider } from './context/AdminAuthContext';
 import { Helmet } from 'react-helmet-async';
 import { useTranslation } from 'react-i18next';
-import CustomCursor from './components/Cursor/CustomCursor';
 import { Analytics } from '@vercel/analytics/react';
 import { SpeedInsights } from '@vercel/speed-insights/react';
 import GoogleAnalytics from './components/Analytics/GoogleAnalytics';
@@ -85,7 +84,6 @@ function App() {
         <title>{t('seo.title')}</title>
         <meta name="description" content={t('seo.description')} />
       </Helmet>
-      <CustomCursor />
       <ScrollToTop />
       <Suspense fallback={<Loader />}>
         <Routes>
