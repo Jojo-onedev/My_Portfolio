@@ -132,7 +132,10 @@
       "subtitle": "I design clear, useful digital experiences aligned with your goals.",
       "availability": "Available for new projects",
       "projects": "View my work",
-      "contact": "Start a project"
+      "contact": "Start a project",
+      "clientsLabel": "Clients",
+      "projectsLabel": "Projects",
+      "experienceLabel": "Years"
     },
     "friction": {
       "title": "What could be holding your website back?",

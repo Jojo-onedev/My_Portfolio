@@ -13,7 +13,7 @@ const ProjectManager = () => {
     description: '',
     image: '',
     link: '',
-    category: 'web'
+    category: 'web',
   });
   const isMounted = useRef(true);
 
@@ -33,9 +33,10 @@ const ProjectManager = () => {
 
   useEffect(() => {
     isMounted.current = true;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchProjects();
-    return () => { isMounted.current = false; };
+    return () => {
+      isMounted.current = false;
+    };
   }, []);
 
   const handleSubmit = async (e) => {
@@ -45,14 +46,14 @@ const ProjectManager = () => {
         const res = await adminFetch(`/api/admin/projects?id=${editingProject.id}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(formData)
+          body: JSON.stringify(formData),
         });
         if (!res.ok) throw new Error('Failed to update');
       } else {
         const res = await adminFetch('/api/admin/projects', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(formData)
+          body: JSON.stringify(formData),
         });
         if (!res.ok) throw new Error('Failed to create');
       }
@@ -85,7 +86,7 @@ const ProjectManager = () => {
         description: project.description,
         image: project.image,
         link: project.link,
-        category: project.category
+        category: project.category,
       });
     } else {
       setEditingProject(null);
@@ -97,14 +98,14 @@ const ProjectManager = () => {
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <div>
-          <h1 className="text-3xl font-black text-gray-900 dark:text-white tracking-tighter uppercase">Gestion des Projets</h1>
-          <p className="text-gray-500 dark:text-gray-400 font-light mt-1">Ajoutez ou modifiez vos réalisations en temps réel</p>
+          <h1 className="text-3xl font-black [font-family:var(--pf-font-display)] tracking-tighter text-[var(--pf-text)] uppercase">Gestion des Projets</h1>
+          <p className="text-[var(--pf-text-soft)] font-light mt-1 [font-family:var(--pf-font-body)]">Ajoutez ou modifiez vos réalisations en temps réel</p>
         </div>
-        <button 
+        <button
           onClick={() => openModal()}
-          className="flex items-center space-x-3 bg-primary text-white px-8 py-4 rounded-2xl font-black uppercase tracking-widest text-xs shadow-2xl shadow-primary/20 hover:scale-105 transition-all"
+          className="flex items-center space-x-3 bg-[var(--pf-red)] text-[var(--pf-paper)] px-8 py-4 rounded-[28px] font-black uppercase tracking-widest text-xs shadow-xl shadow-[var(--pf-red)]/20 hover:bg-[var(--pf-coral)] hover:text-[var(--pf-ink)] transition-all"
         >
           <PlusIcon className="w-5 h-5" />
           <span>Nouveau Projet</span>
@@ -112,48 +113,69 @@ const ProjectManager = () => {
       </div>
 
       {/* Projects Table/List */}
-      <div className="neumorph-card overflow-hidden bg-gray-50 dark:bg-[#1a1a1a]">
+      <div className="border border-[var(--pf-line)] bg-[var(--pf-panel)] rounded-[28px] overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-gray-100 dark:border-white/5">
-                <th className="p-6 text-[10px] font-bold text-gray-400 uppercase tracking-widest">Image</th>
-                <th className="p-6 text-[10px] font-bold text-gray-400 uppercase tracking-widest">Détails</th>
-                <th className="p-6 text-[10px] font-bold text-gray-400 uppercase tracking-widest">Catégorie</th>
-                <th className="p-6 text-[10px] font-bold text-gray-400 uppercase tracking-widest text-right">Actions</th>
+              <tr className="border-b border-[var(--pf-line)]">
+                <th className="p-6 text-[10px] font-bold [font-family:var(--pf-font-body)] uppercase tracking-widest text-[var(--pf-text-soft)]">Image</th>
+                <th className="p-6 text-[10px] font-bold [font-family:var(--pf-font-body)] uppercase tracking-widest text-[var(--pf-text-soft)]">Détails</th>
+                <th className="p-6 text-[10px] font-bold [font-family:var(--pf-font-body)] uppercase tracking-widest text-[var(--pf-text-soft)]">Catégorie</th>
+                <th className="p-6 text-[10px] font-bold [font-family:var(--pf-font-body)] uppercase tracking-widest text-[var(--pf-text-soft)] text-right">Actions</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan="4" className="p-12 text-center text-gray-500">Chargement...</td></tr>
-              ) : projects.length === 0 ? (
-                <tr><td colSpan="4" className="p-12 text-center text-gray-500">Aucun projet trouvé</td></tr>
-              ) : projects.map((project) => (
-                <tr key={project.id} className="border-b border-gray-100 dark:border-white/5 hover:bg-gray-100/50 dark:hover:bg-white/5 transition-colors">
-                  <td className="p-6">
-                    <img src={project.image} alt={project.title} className="w-20 aspect-video object-cover rounded-lg bg-gray-200" />
-                  </td>
-                  <td className="p-6">
-                    <div className="font-bold text-gray-900 dark:text-white">{project.title}</div>
-                    <div className="text-xs text-gray-500 line-clamp-1">{project.description}</div>
-                  </td>
-                  <td className="p-6">
-                    <span className="px-3 py-1 bg-primary/10 text-primary text-[10px] font-black rounded-full uppercase tracking-widest">
-                      {project.category}
-                    </span>
-                  </td>
-                  <td className="p-6 text-right">
-                    <div className="flex justify-end space-x-4">
-                      <button onClick={() => openModal(project)} aria-label={`Modifier ${project.title}`} className="p-2 text-gray-400 hover:text-blue-500 transition-colors">
-                        <PencilIcon className="w-5 h-5" />
-                      </button>
-                      <button onClick={() => handleDelete(project.id)} aria-label={`Supprimer ${project.title}`} className="p-2 text-gray-400 hover:text-red-500 transition-colors">
-                        <TrashIcon className="w-5 h-5" />
-                      </button>
-                    </div>
-                  </td>
+                <tr>
+                  <td colSpan="4" className="p-12 text-center text-[var(--pf-text-soft)] [font-family:var(--pf-font-body)]">Chargement...</td>
                 </tr>
-              ))}
+              ) : projects.length === 0 ? (
+                <tr>
+                  <td colSpan="4" className="p-12 text-center text-[var(--pf-text-soft)] [font-family:var(--pf-font-body)]">Aucun projet trouvé</td>
+                </tr>
+              ) : (
+                projects.map((project) => (
+                  <tr
+                    key={project.id}
+                    className="border-b border-[var(--pf-line)] hover:bg-[var(--pf-line)] transition-colors"
+                  >
+                    <td className="p-6">
+                      <img
+                        src={project.image}
+                        alt={project.title}
+                        className="w-20 aspect-video object-cover rounded-lg bg-[var(--pf-ink)]"
+                      />
+                    </td>
+                    <td className="p-6">
+                      <div className="font-bold text-[var(--pf-text)] [font-family:var(--pf-font-body)]">{project.title}</div>
+                      <div className="text-xs text-[var(--pf-text-soft)] line-clamp-1 [font-family:var(--pf-font-body)]">{project.description}</div>
+                    </td>
+                    <td className="p-6">
+                      <span className="px-3 py-1 bg-[var(--pf-red)]/10 text-[var(--pf-red)] text-[10px] font-black rounded-full uppercase tracking-widest [font-family:var(--pf-font-body)]">
+                        {project.category}
+                      </span>
+                    </td>
+                    <td className="p-6 text-right">
+                      <div className="flex justify-end space-x-4">
+                        <button
+                          onClick={() => openModal(project)}
+                          aria-label={`Modifier ${project.title}`}
+                          className="p-2 text-[var(--pf-text-soft)] hover:text-[var(--pf-red)] transition-colors"
+                        >
+                          <PencilIcon className="w-5 h-5" />
+                        </button>
+                        <button
+                          onClick={() => handleDelete(project.id)}
+                          aria-label={`Supprimer ${project.title}`}
+                          className="p-2 text-[var(--pf-text-soft)] hover:text-red-400 transition-colors"
+                        >
+                          <TrashIcon className="w-5 h-5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
@@ -163,38 +185,53 @@ const ProjectManager = () => {
       <AnimatePresence>
         {isModalOpen && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-6 sm:p-12">
-            <motion.div 
-              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
               onClick={() => setIsModalOpen(false)}
               className="absolute inset-0 bg-black/60 backdrop-blur-md"
             />
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0, scale: 0.9, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.9, y: 20 }}
-              className="relative w-full max-w-2xl neumorph-card p-12 bg-white dark:bg-[#1a1a1a] max-h-screen overflow-y-auto"
+              className="relative w-full max-w-2xl border border-[var(--pf-line)] bg-[var(--pf-panel)] rounded-[28px] p-12 max-h-screen overflow-y-auto"
             >
-              <h2 className="text-2xl font-black text-gray-900 dark:text-white mb-8 tracking-tighter uppercase">
+              <h2 className="text-2xl font-black [font-family:var(--pf-font-display)] tracking-tighter text-[var(--pf-text)] mb-8 uppercase">
                 {editingProject ? 'Modifier le Projet' : 'Nouveau Projet'}
               </h2>
-              
+
               <form onSubmit={handleSubmit} className="space-y-6">
                 <div className="grid md:grid-cols-2 gap-6">
                   <div className="space-y-2">
-                    <label htmlFor="project-title" className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">Titre</label>
-                    <input 
+                    <label
+                      htmlFor="project-title"
+                      className="text-[10px] font-bold [font-family:var(--pf-font-body)] uppercase tracking-widest ml-1 text-[var(--pf-text-soft)]"
+                    >
+                      Titre
+                    </label>
+                    <input
                       id="project-title"
-                      type="text" required
-                      value={formData.title} onChange={(e) => setFormData({...formData, title: e.target.value})}
-                      className="w-full px-5 py-3 rounded-xl bg-gray-50 dark:bg-[#121212] border border-gray-100 dark:border-white/5 focus:border-primary/50 outline-none transition-all text-sm"
+                      type="text"
+                      required
+                      value={formData.title}
+                      onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                      className="w-full px-5 py-3 rounded-lg bg-[var(--pf-ink)] border border-[var(--pf-line)] text-[var(--pf-text)] focus:border-[var(--pf-red)] outline-none transition-all text-sm [font-family:var(--pf-font-body)]"
                     />
                   </div>
                   <div className="space-y-2">
-                    <label htmlFor="project-category" className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">Catégorie</label>
-                    <select 
+                    <label
+                      htmlFor="project-category"
+                      className="text-[10px] font-bold [font-family:var(--pf-font-body)] uppercase tracking-widest ml-1 text-[var(--pf-text-soft)]"
+                    >
+                      Catégorie
+                    </label>
+                    <select
                       id="project-category"
-                      value={formData.category} onChange={(e) => setFormData({...formData, category: e.target.value})}
-                      className="w-full px-5 py-3 rounded-xl bg-gray-50 dark:bg-[#121212] border border-gray-100 dark:border-white/5 outline-none transition-all text-sm"
+                      value={formData.category}
+                      onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                      className="w-full px-5 py-3 rounded-lg bg-[var(--pf-ink)] border border-[var(--pf-line)] text-[var(--pf-text)] outline-none transition-all text-sm [font-family:var(--pf-font-body)]"
                     >
                       <option value="web">Web Development</option>
                       <option value="ui">UI/UX Design</option>
@@ -204,38 +241,69 @@ const ProjectManager = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <label htmlFor="project-description" className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">Description</label>
-                  <textarea 
+                  <label
+                    htmlFor="project-description"
+                    className="text-[10px] font-bold [font-family:var(--pf-font-body)] uppercase tracking-widest ml-1 text-[var(--pf-text-soft)]"
+                  >
+                    Description
+                  </label>
+                  <textarea
                     id="project-description"
-                    rows="3" required
-                    value={formData.description} onChange={(e) => setFormData({...formData, description: e.target.value})}
-                    className="w-full px-5 py-3 rounded-xl bg-gray-50 dark:bg-[#121212] border border-gray-100 dark:border-white/5 focus:border-primary/50 outline-none transition-all text-sm"
+                    rows="3"
+                    required
+                    value={formData.description}
+                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                    className="w-full px-5 py-3 rounded-lg bg-[var(--pf-ink)] border border-[var(--pf-line)] text-[var(--pf-text)] focus:border-[var(--pf-red)] outline-none transition-all text-sm [font-family:var(--pf-font-body)]"
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <label htmlFor="project-image" className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">Image URL</label>
-                  <input 
+                  <label
+                    htmlFor="project-image"
+                    className="text-[10px] font-bold [font-family:var(--pf-font-body)] uppercase tracking-widest ml-1 text-[var(--pf-text-soft)]"
+                  >
+                    Image URL
+                  </label>
+                  <input
                     id="project-image"
-                    type="text" required
-                    value={formData.image} onChange={(e) => setFormData({...formData, image: e.target.value})}
-                    className="w-full px-5 py-3 rounded-xl bg-gray-50 dark:bg-[#121212] border border-gray-100 dark:border-white/5 focus:border-primary/50 outline-none transition-all text-sm"
+                    type="text"
+                    required
+                    value={formData.image}
+                    onChange={(e) => setFormData({ ...formData, image: e.target.value })}
+                    className="w-full px-5 py-3 rounded-lg bg-[var(--pf-ink)] border border-[var(--pf-line)] text-[var(--pf-text)] focus:border-[var(--pf-red)] outline-none transition-all text-sm [font-family:var(--pf-font-body)]"
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <label htmlFor="project-link" className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">Lien du projet</label>
-                  <input 
+                  <label
+                    htmlFor="project-link"
+                    className="text-[10px] font-bold [font-family:var(--pf-font-body)] uppercase tracking-widest ml-1 text-[var(--pf-text-soft)]"
+                  >
+                    Lien du projet
+                  </label>
+                  <input
                     id="project-link"
                     type="text"
-                    value={formData.link} onChange={(e) => setFormData({...formData, link: e.target.value})}
-                    className="w-full px-5 py-3 rounded-xl bg-gray-50 dark:bg-[#121212] border border-gray-100 dark:border-white/5 focus:border-primary/50 outline-none transition-all text-sm"
+                    value={formData.link}
+                    onChange={(e) => setFormData({ ...formData, link: e.target.value })}
+                    className="w-full px-5 py-3 rounded-lg bg-[var(--pf-ink)] border border-[var(--pf-line)] text-[var(--pf-text)] focus:border-[var(--pf-red)] outline-none transition-all text-sm [font-family:var(--pf-font-body)]"
                   />
                 </div>
 
                 <div className="flex space-x-4 pt-6">
-                  <button type="button" onClick={() => setIsModalOpen(false)} className="flex-1 py-4 rounded-xl border border-gray-200 dark:border-white/5 font-bold uppercase tracking-widest text-[10px] hover:bg-gray-100 dark:hover:bg-white/5 transition-all">Annuler</button>
-                  <button type="submit" className="flex-1 py-4 rounded-xl bg-primary text-white font-black uppercase tracking-widest text-[10px] shadow-xl shadow-primary/20 hover:scale-105 transition-all">Enregistrer</button>
+                  <button
+                    type="button"
+                    onClick={() => setIsModalOpen(false)}
+                    className="flex-1 py-4 rounded-lg border border-[var(--pf-line)] font-bold uppercase tracking-widest text-[10px] text-[var(--pf-text-soft)] hover:bg-[var(--pf-line)] transition-all [font-family:var(--pf-font-body)]"
+                  >
+                    Annuler
+                  </button>
+                  <button
+                    type="submit"
+                    className="flex-1 py-4 rounded-lg bg-[var(--pf-red)] text-[var(--pf-paper)] font-black uppercase tracking-widest text-[10px] shadow-xl shadow-[var(--pf-red)]/20 hover:bg-[var(--pf-coral)] hover:text-[var(--pf-ink)] transition-all [font-family:var(--pf-font-body)]"
+                  >
+                    Enregistrer
+                  </button>
                 </div>
               </form>
             </motion.div>

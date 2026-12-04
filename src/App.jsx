@@ -41,12 +41,30 @@ import { logVisit } from './utils/analytics';
 
 function App() {
   const [isReady, setIsReady] = useState(false);
+  const [settings, setSettings] = useState({});
+  const [settingsLoading, setSettingsLoading] = useState(true);
   const location = useLocation();
   const { t } = useTranslation();
 
   useEffect(() => {
     const timer = setTimeout(() => setIsReady(true), 400);
     return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    const loadSettings = async () => {
+      try {
+        const res = await fetch('/api/settings');
+        if (!res.ok) throw new Error('Failed to load settings');
+        const data = await res.json();
+        setSettings(data.settings || {});
+      } catch {
+        // Silent fallback: tous les toggles restent à true (afficher tout)
+      } finally {
+        setSettingsLoading(false);
+      }
+    };
+    loadSettings();
   }, []);
 
   useEffect(() => {
@@ -90,12 +108,12 @@ function App() {
           <Route path="/" element={
             <>
               <Header />
-              <Hero />
-              <About />
-              <Skills />
-              <Projects />
-              <Testimonials />
-              <Contact />
+              {settingsLoading || settings.show_hero !== false ? <Hero /> : null}
+              {settingsLoading || settings.show_about !== false ? <About /> : null}
+              {settingsLoading || settings.show_skills !== false ? <Skills /> : null}
+              {settingsLoading || settings.show_projects !== false ? <Projects /> : null}
+              {settingsLoading || settings.show_testimonials !== false ? <Testimonials /> : null}
+              {settingsLoading || settings.show_contact !== false ? <Contact /> : null}
               <Footer />
             </>
           } />

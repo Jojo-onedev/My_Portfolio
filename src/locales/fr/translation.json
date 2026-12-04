@@ -132,7 +132,10 @@
         "subtitle": "Je conçois des expériences numériques claires, utiles et alignées sur vos objectifs.",
         "availability": "Disponible pour de nouveaux projets",
         "projects": "Voir mes projets",
-        "contact": "Lancer mon projet"
+        "contact": "Lancer mon projet",
+        "clientsLabel": "Clients",
+        "projectsLabel": "Projets",
+        "experienceLabel": "Ans d'expérience"
     },
     "friction": {
       "title": "Ce qui freine vos ventes aujourd’hui",

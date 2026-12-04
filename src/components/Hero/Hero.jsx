@@ -33,6 +33,10 @@ const Hero = () => {
     return () => { active = false; };
   }, []);
 
+  const clients = settings.hero_clients || '—';
+  const projects = settings.hero_projects || '—';
+  const experience = settings.hero_experience || '—';
+
   return (
     <section id="hero" className="portfolio-hero">
       <SEO
@@ -61,6 +65,22 @@ const Hero = () => {
 
         <div className="portfolio-hero-bottom">
           <p>{subtitle}</p>
+
+          <div className="portfolio-hero-stats">
+            <span className="portfolio-hero-stat">
+              <span className="portfolio-hero-stat-value">{clients}</span>
+              <span className="portfolio-hero-stat-label">{t('home.hero.clientsLabel')}</span>
+            </span>
+            <span className="portfolio-hero-stat">
+              <span className="portfolio-hero-stat-value">{projects}</span>
+              <span className="portfolio-hero-stat-label">{t('home.hero.projectsLabel')}</span>
+            </span>
+            <span className="portfolio-hero-stat">
+              <span className="portfolio-hero-stat-value">{experience}</span>
+              <span className="portfolio-hero-stat-label">{t('home.hero.experienceLabel')}</span>
+            </span>
+          </div>
+
           <div className="portfolio-hero-actions">
             <a className="portfolio-button portfolio-button--solid" href="#contact">
               {t('home.hero.contact')}

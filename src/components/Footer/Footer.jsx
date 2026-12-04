@@ -2,10 +2,36 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEnvelope, faPhone, faMapMarkerAlt } from '@fortawesome/free-solid-svg-icons';
 import { faGithub, faLinkedin, faFacebook } from '@fortawesome/free-brands-svg-icons';
 import { useTranslation } from 'react-i18next';
+import { useState, useEffect } from 'react';
+
+const DEFAULT_EMAIL = 'bationojonathan5@gmail.com';
+const DEFAULT_WHATSAPP = '22664740266';
+const DEFAULT_PHONE = '+226 64 74 02 66';
 
 const Footer = () => {
   const { t } = useTranslation();
   const currentYear = new Date().getFullYear();
+  const [settings, setSettings] = useState({});
+
+  useEffect(() => {
+    const loadSettings = async () => {
+      try {
+        const res = await fetch('/api/settings');
+        if (!res.ok) throw new Error('Failed to load settings');
+        const data = await res.json();
+        setSettings(data.settings || {});
+      } catch {
+        // Silent fallback: valeurs par défaut en dur
+      }
+    };
+    loadSettings();
+  }, []);
+
+  const contactEmail = settings.contact_email || DEFAULT_EMAIL;
+  const contactWhatsApp = settings.contact_whatsapp || DEFAULT_WHATSAPP;
+  const contactPhone = settings.contact_phone || DEFAULT_PHONE;
+  const footerCopyright = settings.footer_copyright || `© ${currentYear} Jonathan Bationo. ${t('footer.copyright')}`;
+
   const socialLinks = [
     { name: 'GitHub', url: 'https://github.com/Jojo-onedev', icon: faGithub },
     { name: 'LinkedIn', url: 'https://www.linkedin.com/in/jonathan-bationo-7908b3348', icon: faLinkedin },
@@ -38,13 +64,13 @@ const Footer = () => {
 
           <div className="portfolio-footer-column portfolio-footer-contact">
             <h2>{t('footer.contact')}</h2>
-            <a href="mailto:bationojonathan5@gmail.com">
+            <a href={`mailto:${contactEmail}`}>
               <FontAwesomeIcon icon={faEnvelope} aria-hidden="true" />
-              <span>bationojonathan5@gmail.com</span>
+              <span>{contactEmail}</span>
             </a>
-            <a href="https://wa.me/22664740266" target="_blank" rel="noopener noreferrer">
+            <a href={`https://wa.me/${contactWhatsApp}`} target="_blank" rel="noopener noreferrer">
               <FontAwesomeIcon icon={faPhone} aria-hidden="true" />
-              <span>+226 64 74 02 66</span>
+              <span>{contactPhone}</span>
             </a>
             <p>
               <FontAwesomeIcon icon={faMapMarkerAlt} aria-hidden="true" />
@@ -53,7 +79,7 @@ const Footer = () => {
           </div>
         </div>
         <div className="portfolio-footer-bottom">
-          <p>© {currentYear} Jonathan Bationo. {t('footer.copyright')}</p>
+          <p>{footerCopyright}</p>
         </div>
       </div>
     </footer>

@@ -23,13 +23,18 @@ const SettingsManager = () => {
 
   useEffect(() => {
     isMounted.current = true;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchSettings();
-    return () => { isMounted.current = false; };
+    return () => {
+      isMounted.current = false;
+    };
   }, []);
 
   const handleUpdate = (_key, value) => {
-    setSettings(prev => ({ ...prev, [_key]: value }));
+    setSettings((prev) => ({ ...prev, [_key]: value }));
+  };
+
+  const handleToggle = (_key) => {
+    setSettings((prev) => ({ ...prev, [_key]: !prev[_key] }));
   };
 
   const handleSave = async (e) => {
@@ -39,7 +44,7 @@ const SettingsManager = () => {
       const res = await adminFetch('/api/admin/settings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ settings })
+        body: JSON.stringify({ settings }),
       });
       if (!res.ok) throw new Error('Failed to save');
       alert('Paramètres enregistrés avec succès !');
@@ -51,116 +56,138 @@ const SettingsManager = () => {
     }
   };
 
-  if (loading) return <div className="p-12 text-center text-gray-400 font-bold uppercase tracking-widest text-xs">Chargement des réglages...</div>;
+  if (loading) {
+    return (
+      <div className="p-12 text-center text-[var(--pf-text-soft)] font-bold uppercase tracking-widest text-xs [font-family:var(--pf-font-body)]">
+        Chargement des réglages…
+      </div>
+    );
+  }
+
+  const section = (title, children) => (
+    <div className="space-y-6">
+      <h3 className="text-lg font-black [font-family:var(--pf-font-display)] tracking-tighter text-[var(--pf-text)] uppercase border-b border-[var(--pf-line)] pb-2">
+        {title}
+      </h3>
+      {children}
+    </div>
+  );
+
+  const field = (label, key, type = 'text', placeholder = '', rows = 1) => (
+    <div className="space-y-2">
+      <label htmlFor={`setting-${key}`} className="text-[10px] font-bold [font-family:var(--pf-font-body)] uppercase tracking-widest ml-1 text-[var(--pf-text-soft)]">
+        {label}
+      </label>
+      {type === 'textarea' ? (
+        <textarea
+          id={`setting-${key}`}
+          rows={rows}
+          value={settings[key] || ''}
+          onChange={(e) => handleUpdate(key, e.target.value)}
+          placeholder={placeholder}
+          className="w-full px-6 py-4 rounded-lg bg-[var(--pf-ink)] border border-[var(--pf-line)] text-[var(--pf-text)] outline-none transition-all [font-family:var(--pf-font-body)]"
+        />
+      ) : (
+        <input
+          id={`setting-${key}`}
+          type={type}
+          value={settings[key] || ''}
+          onChange={(e) => handleUpdate(key, e.target.value)}
+          placeholder={placeholder}
+          className="w-full px-6 py-4 rounded-lg bg-[var(--pf-ink)] border border-[var(--pf-line)] text-[var(--pf-text)] outline-none transition-all [font-family:var(--pf-font-body)]"
+        />
+      )}
+    </div>
+  );
+
+  const toggle = (label, key) => (
+    <div className="flex items-center justify-between p-4 rounded-lg border border-[var(--pf-line)] bg-[var(--pf-ink)]">
+      <span className="text-[var(--pf-text)] [font-family:var(--pf-font-body)] text-sm">{label}</span>
+      <button
+        onClick={() => handleToggle(key)}
+        className={`w-14 h-7 rounded-full relative transition-colors duration-300 ${
+          settings[key]
+          ? 'bg-[var(--pf-red)]'
+          : 'bg-[var(--pf-line)]'
+        }`}
+      >
+        <span
+          className={`block w-5 h-5 rounded-full bg-[var(--pf-paper)] absolute top-1 transition-transform duration-300 ${
+            settings[key] ? 'translate-x-7' : 'translate-x-1'
+          }`}
+        />
+      </button>
+    </div>
+  );
 
   return (
     <div className="space-y-12">
       <div>
-        <h1 className="text-3xl font-black text-gray-900 dark:text-white tracking-tighter uppercase">Configuration Générale</h1>
-        <p className="text-gray-500 dark:text-gray-400 font-light mt-1">Personnalisez les informations globales du site</p>
+        <h1 className="text-3xl font-black [font-family:var(--pf-font-display)] tracking-tighter text-[var(--pf-text)] uppercase">Configuration Générale</h1>
+        <p className="text-[var(--pf-text-soft)] font-light mt-1 [font-family:var(--pf-font-body)]">Personnalisez les informations globales du site</p>
       </div>
 
-      <form onSubmit={handleSave} className="space-y-8 max-w-3xl">
-        <div className="neumorph-card p-10 bg-gray-50 dark:bg-[#1a1a1a] space-y-8">
-          <div className="space-y-3">
-             <label htmlFor="setting-site-title" className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">Titre du Site</label>
-             <input 
-               id="setting-site-title"
-               type="text" 
-               value={settings.site_title || ''} 
-               onChange={(e) => handleUpdate('site_title', e.target.value)}
-               className="w-full px-6 py-4 rounded-2xl bg-white dark:bg-[#121212] border border-gray-100 dark:border-white/5 outline-none transition-all"
-             />
+      <form onSubmit={handleSave} className="space-y-8 max-w-4xl">
+
+        {/* Identité du site */}
+        {section('Identité du site', (
+          <div className="grid md:grid-cols-2 gap-6">
+            {field('Titre du site', 'site_title')}
+            {field('Sous-titre Hero', 'hero_subtitle')}
           </div>
+        ))}
 
-          <div className="space-y-3">
-             <label htmlFor="setting-hero-title" className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">Hero Title (HTML supporté)</label>
-             <textarea 
-               id="setting-hero-title"
-               rows="2"
-               value={settings.hero_title || ''} 
-               onChange={(e) => handleUpdate('hero_title', e.target.value)}
-               className="w-full px-6 py-4 rounded-2xl bg-white dark:bg-[#121212] border border-gray-100 dark:border-white/5 outline-none transition-all"
-             />
+        {/* Statistiques Hero */}
+        {section('Statistiques Hero', (
+          <div className="grid md:grid-cols-3 gap-6">
+            {field('Clients', 'hero_clients', 'text', '5+')}
+            {field('Projets réalisés', 'hero_projects', 'text', '5+')}
+            {field('Années d\'expérience', 'hero_experience', 'text', '3+')}
           </div>
+        ))}
 
-<div className="space-y-3">
-             <label htmlFor="setting-hero-subtitle" className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">Hero Subtitle</label>
-             <textarea 
-               id="setting-hero-subtitle"
-               rows="2"
-               value={settings.hero_subtitle || ''} 
-               onChange={(e) => handleUpdate('hero_subtitle', e.target.value)}
-               className="w-full px-6 py-4 rounded-2xl bg-white dark:bg-[#121212] border border-gray-100 dark:border-white/5 outline-none transition-all"
-             />
-           </div>
-
-           <div className="grid md:grid-cols-3 gap-6">
-             <div className="space-y-3">
-               <label htmlFor="setting-hero-clients" className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">Hero: Clients</label>
-               <input 
-                 id="setting-hero-clients"
-                 type="text" 
-                 value={settings.hero_clients || ''} 
-                 onChange={(e) => handleUpdate('hero_clients', e.target.value)}
-                 placeholder="5+"
-                 className="w-full px-6 py-4 rounded-2xl bg-white dark:bg-[#121212] border border-gray-100 dark:border-white/5 outline-none transition-all"
-               />
-             </div>
-             <div className="space-y-3">
-               <label htmlFor="setting-hero-projects" className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">Hero: Projets réalisés</label>
-               <input 
-                 id="setting-hero-projects"
-                 type="text" 
-                 value={settings.hero_projects || ''} 
-                 onChange={(e) => handleUpdate('hero_projects', e.target.value)}
-                 placeholder="5+"
-                 className="w-full px-6 py-4 rounded-2xl bg-white dark:bg-[#121212] border border-gray-100 dark:border-white/5 outline-none transition-all"
-               />
-             </div>
-             <div className="space-y-3">
-               <label htmlFor="setting-hero-experience" className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">Hero: Années d'expérience</label>
-               <input 
-                 id="setting-hero-experience"
-                 type="text" 
-                 value={settings.hero_experience || ''} 
-                 onChange={(e) => handleUpdate('hero_experience', e.target.value)}
-                 placeholder="3+"
-                 className="w-full px-6 py-4 rounded-2xl bg-white dark:bg-[#121212] border border-gray-100 dark:border-white/5 outline-none transition-all"
-               />
-             </div>
-           </div>
-
-           <div className="space-y-3">
-             <label htmlFor="setting-about-title" className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">About Title</label>
-             <input 
-               id="setting-about-title"
-               type="text" 
-               value={settings.about_title || ''} 
-               onChange={(e) => handleUpdate('about_title', e.target.value)}
-               className="w-full px-6 py-4 rounded-2xl bg-white dark:bg-[#121212] border border-gray-100 dark:border-white/5 outline-none transition-all"
-             />
+        {/* Contact */}
+        {section('Contact', (
+          <div className="grid md:grid-cols-3 gap-6">
+            {field('Email de contact', 'contact_email', 'email', 'vous@exemple.com')}
+            {field('WhatsApp', 'contact_whatsapp', 'tel', '+226 XX XX XX XX')}
+            {field('Téléphone', 'contact_phone', 'tel', '+226 XX XX XX XX')}
           </div>
+        ))}
 
-          <div className="space-y-3">
-             <label htmlFor="setting-about-description" className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-1">About Description</label>
-             <textarea 
-               id="setting-about-description"
-               rows="3"
-               value={settings.about_description || ''} 
-               onChange={(e) => handleUpdate('about_description', e.target.value)}
-               className="w-full px-6 py-4 rounded-2xl bg-white dark:bg-[#121212] border border-gray-100 dark:border-white/5 outline-none transition-all"
-             />
+        {/* Footer */}
+        {section('Pied de page', (
+          <div className="space-y-6">
+            {field('Copyright / Texte footer', 'footer_copyright', 'text', '© 2026 Jonathan BATIONO')}
           </div>
-        </div>
+        ))}
 
-        <button 
-          type="submit" 
+        {/* SEO */}
+        {section('Référencement (SEO)', (
+          <div className="space-y-6">
+            {field('Méta description', 'seo_description', 'textarea', 'Décrivez votre activité pour les moteurs de recherche', 3)}
+          </div>
+        ))}
+
+        {/* Affichage des sections */}
+        {section('Affichage des sections (site public)', (
+          <div className="space-y-4">
+            {toggle('Afficher la section Hero', 'show_hero')}
+            {toggle('Afficher la section À propos', 'show_about')}
+            {toggle('Afficher la section Compétences', 'show_skills')}
+            {toggle('Afficher la section Projets', 'show_projects')}
+            {toggle('Afficher la section Témoignages', 'show_testimonials')}
+            {toggle('Afficher la section Contact', 'show_contact')}
+          </div>
+        ))}
+
+        <button
+          type="submit"
           disabled={saving}
-          className="flex items-center space-x-4 bg-primary text-white px-10 py-5 rounded-2xl font-black uppercase tracking-widest text-sm shadow-2xl shadow-primary/40 hover:scale-105 transition-all disabled:opacity-50"
+          className="flex items-center space-x-4 bg-[var(--pf-red)] text-[var(--pf-paper)] px-10 py-5 rounded-[28px] font-black uppercase tracking-widest text-sm shadow-xl shadow-[var(--pf-red)]/40 hover:bg-[var(--pf-coral)] hover:text-[var(--pf-ink)] transition-all disabled:opacity-50 [font-family:var(--pf-font-body)]"
         >
           <SaveIcon className="w-5 h-5" />
-          <span>{saving ? 'Enregistrement...' : 'Sauvegarder les modifications'}</span>
+          <span>{saving ? 'Enregistrement…' : 'Sauvegarder les modifications'}</span>
         </button>
       </form>
     </div>

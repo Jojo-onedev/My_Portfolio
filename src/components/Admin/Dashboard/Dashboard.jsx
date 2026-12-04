@@ -1,15 +1,15 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { 
-  AreaChart, 
-  Area, 
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  Tooltip, 
+import {
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
   ResponsiveContainer,
   BarChart,
   Bar,
-  Cell
+  Cell,
 } from 'recharts';
 import { motion, AnimatePresence } from 'framer-motion';
 import { adminFetch } from '../../../lib/api';
@@ -18,10 +18,10 @@ const Dashboard = () => {
   const [visitData, setVisitData] = useState([]);
   const [pageViews, setPageViews] = useState([]);
   const [stats, setStats] = useState([
-    { label: 'Visites Totales', value: '0', change: '0%', color: 'text-blue-500' },
-    { label: 'Visiteurs Uniques', value: '0', change: '0%', color: 'text-green-500' },
-    { label: 'Projets Actifs', value: '0', change: 'Live', color: 'text-primary' },
-    { label: 'Uptime', value: '99.9%', change: 'Stable', color: 'text-purple-500' },
+    { label: 'Visites Totales', value: '0', change: '0%', color: 'text-coral' },
+    { label: 'Visiteurs Uniques', value: '0', change: '0%', color: 'text-green-400' },
+    { label: 'Projets Actifs', value: '0', change: 'Live', color: 'text-red-400' },
+    { label: 'Uptime', value: '99.9%', change: 'Stable', color: 'text-purple-400' },
   ]);
   const [topCountries, setTopCountries] = useState([]);
   const [referrers, setReferrers] = useState([]);
@@ -42,7 +42,6 @@ const Dashboard = () => {
         setTopCountries(data.topCountries);
         setReferrers(data.referrers);
       }
-
     } catch (err) {
       console.error('Error fetching dashboard stats:', err);
     }
@@ -51,7 +50,7 @@ const Dashboard = () => {
   const runAudit = async () => {
     setIsAuditing(true);
     const { auditSiteHealth } = await import('../../../utils/health');
-    await new Promise(r => setTimeout(r, 1500));
+    await new Promise((r) => setTimeout(r, 1500));
     const results = await auditSiteHealth();
     setHealthAudit(results);
     setIsAuditing(false);
@@ -59,30 +58,31 @@ const Dashboard = () => {
 
   useEffect(() => {
     isMounted.current = true;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchStats();
-    return () => { isMounted.current = false; };
+    return () => {
+      isMounted.current = false;
+    };
   }, []);
 
   return (
     <div className="space-y-12 pb-20">
       {/* Header */}
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <div>
-          <h1 className="text-4xl font-black text-gray-900 dark:text-white tracking-tighter uppercase">Statistiques</h1>
-          <p className="text-gray-500 dark:text-gray-400 font-light mt-1">Vue d'ensemble des performances de votre portfolio</p>
+          <h1 className="text-4xl font-black [font-family:var(--pf-font-display)] tracking-tighter text-[var(--pf-text)] uppercase">Statistiques</h1>
+          <p className="text-[var(--pf-text-soft)] font-light mt-1 [font-family:var(--pf-font-body)]">Vue d'ensemble des performances de votre portfolio</p>
         </div>
         <div className="flex space-x-4">
-          <button 
+          <button
             onClick={runAudit}
             disabled={isAuditing}
-            className="px-6 py-2 glass rounded-xl text-[10px] font-bold uppercase tracking-widest border border-primary/20 text-primary hover:bg-primary/5 transition-all disabled:opacity-50"
+            className="px-6 py-3 rounded-[28px] border border-[var(--pf-line)] text-[var(--pf-red)] [font-family:var(--pf-font-body)] text-[10px] font-bold uppercase tracking-widest hover:bg-[var(--pf-red)]/10 transition-all disabled:opacity-50"
           >
             {isAuditing ? 'Vérification en cours...' : 'Vérifications de Base'}
           </button>
-          <button 
+          <button
             onClick={fetchStats}
-            className="px-6 py-2 bg-primary text-white rounded-xl text-[10px] font-bold uppercase tracking-widest shadow-lg shadow-primary/20 hover:scale-105 transition-all"
+            className="px-6 py-3 bg-[var(--pf-red)] text-[var(--pf-paper)] rounded-[28px] [font-family:var(--pf-font-body)] text-[10px] font-bold uppercase tracking-widest shadow-xl shadow-[var(--pf-red)]/20 hover:bg-[var(--pf-coral)] hover:text-[var(--pf-ink)] transition-all"
           >
             Rafraîchir
           </button>
@@ -92,41 +92,55 @@ const Dashboard = () => {
       {/* Health Audit Results */}
       <AnimatePresence>
         {healthAudit && (
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
-            className="neumorph-card p-10 bg-primary/5 border border-primary/10 overflow-hidden"
+            className="border border-[var(--pf-line)] bg-[var(--pf-panel)] rounded-[28px] p-10 overflow-hidden"
           >
             <div className="flex items-center justify-between mb-8">
-               <h3 className="text-xl font-black text-gray-900 dark:text-white uppercase tracking-tighter">Diagnostic de Santé SEO & Performance</h3>
-               <button onClick={() => setHealthAudit(null)} className="text-gray-400 hover:text-primary">&times;</button>
+              <h3 className="text-xl font-black [font-family:var(--pf-font-display)] tracking-tighter text-[var(--pf-text)] uppercase">Diagnostic de Santé SEO & Performance</h3>
+              <button onClick={() => setHealthAudit(null)} className="text-[var(--pf-text-soft)] hover:text-[var(--pf-red)]">&times;</button>
             </div>
-            
+
             <div className="grid md:grid-cols-3 gap-8">
               {Object.entries(healthAudit).map(([key, data], i) => (
                 <div key={i} className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-gray-500">{key}</span>
-                    <span className={`text-xl font-black ${data.score > 80 ? 'text-green-500' : data.score > 50 ? 'text-yellow-500' : 'text-red-500'}`}>{data.score}%</span>
+                    <span className="text-[10px] font-bold [font-family:var(--pf-font-body)] uppercase tracking-widest text-[var(--pf-text-soft)]">{key}</span>
+                    <span
+                      className={`text-xl font-black [font-family:var(--pf-font-display)] ${
+                        data.score > 80 ? 'text-green-400' : data.score > 50 ? 'text-yellow-400' : 'text-red-400'
+                      }`}
+                    >
+                      {data.score}%
+                    </span>
                   </div>
-                  <div className="h-1 w-full bg-gray-200 dark:bg-white/5 rounded-full overflow-hidden">
-                    <motion.div initial={{ width: 0 }} animate={{ width: `${data.score}%` }} className={`h-full ${data.score > 80 ? 'bg-green-500' : data.score > 50 ? 'bg-yellow-500' : 'bg-red-500'}`} />
+                  <div className="h-1 w-full bg-[var(--pf-line)] rounded-full overflow-hidden">
+                    <motion.div
+                      initial={{ width: 0 }}
+                      animate={{ width: `${data.score}%` }}
+                      className={`h-full ${
+                        data.score > 80 ? 'bg-green-400' : data.score > 50 ? 'bg-yellow-400' : 'bg-red-400'
+                      }`}
+                    />
                   </div>
                   <div className="space-y-2">
-                    {data.issues.length > 0 ? data.issues.map((issue, idx) => (
-                      <p key={idx} className="text-[10px] text-red-400 bg-red-400/5 px-3 py-1.5 rounded-lg flex items-center">
-                        <span className="mr-2">⚠</span> {issue}
-                      </p>
-                    )) : (
-                      <p className="text-[10px] text-green-500 bg-green-500/5 px-3 py-1.5 rounded-lg flex items-center">
+                    {data.issues.length > 0 ? (
+                      data.issues.map((issue, idx) => (
+                        <p key={idx} className="text-[10px] text-red-400 bg-red-400/10 px-3 py-1.5 rounded-lg flex items-center [font-family:var(--pf-font-body)]">
+                          <span className="mr-2">⚠</span> {issue}
+                        </p>
+                      ))
+                    ) : (
+                      <p className="text-[10px] text-green-400 bg-green-400/10 px-3 py-1.5 rounded-lg flex items-center [font-family:var(--pf-font-body)]">
                         <span className="mr-2">✔</span> Aucun problème détecté
                       </p>
                     )}
                     {data.passed && data.passed.length > 0 && (
-                      <div className="space-y-1 mt-2 pt-2 border-t border-green-500/10">
+                      <div className="space-y-1 mt-2 pt-2 border-t border-green-400/10">
                         {data.passed.map((pass, idx) => (
-                          <p key={idx} className="text-[10px] text-green-600 dark:text-green-400 bg-green-500/5 px-3 py-1 rounded-lg flex items-center">
+                          <p key={idx} className="text-[10px] text-green-400 bg-green-400/10 px-3 py-1 rounded-lg flex items-center [font-family:var(--pf-font-body)]">
                             <span className="mr-2">✓</span> {pass}
                           </p>
                         ))}
@@ -143,17 +157,17 @@ const Dashboard = () => {
       {/* Quick Stats Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
         {stats.map((stat, i) => (
-          <motion.div 
+          <motion.div
             key={i}
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.1 }}
-            className="neumorph-card p-8 bg-gray-50 dark:bg-[#1a1a1a]"
+            className="border border-[var(--pf-line)] bg-[var(--pf-panel)] rounded-[28px] p-8"
           >
-            <p className="text-[10px] text-gray-500 uppercase tracking-widest font-bold mb-2">{stat.label}</p>
+            <p className="text-[10px] text-[var(--pf-text-soft)] uppercase tracking-widest font-bold mb-2 [font-family:var(--pf-font-body)]">{stat.label}</p>
             <div className="flex items-end justify-between">
-              <span className="text-3xl font-black text-gray-900 dark:text-white">{stat.value}</span>
-              <span className={`text-xs font-bold ${stat.change.startsWith('+') ? 'text-green-500' : 'text-red-500'}`}>
+              <span className="text-3xl font-black [font-family:var(--pf-font-display)] text-[var(--pf-text)]">{stat.value}</span>
+              <span className={`text-xs font-bold [font-family:var(--pf-font-body)] ${stat.change.startsWith('+') ? 'text-green-400' : 'text-red-400'}`}>
                 {stat.change}
               </span>
             </div>
@@ -164,22 +178,22 @@ const Dashboard = () => {
       {/* Main Charts */}
       <div className="grid lg:grid-cols-2 gap-12">
         {/* Visit Chart */}
-        <div className="neumorph-card p-10 bg-gray-50 dark:bg-[#1a1a1a]">
-          <h3 className="text-lg font-black text-gray-900 dark:text-white mb-8 uppercase tracking-tighter">Volume de Visites (Hebdomadaire)</h3>
+        <div className="border border-[var(--pf-line)] bg-[var(--pf-panel)] rounded-[28px] p-10">
+          <h3 className="text-lg font-black [font-family:var(--pf-font-display)] tracking-tighter text-[var(--pf-text)] mb-8 uppercase">Volume de Visites (Hebdomadaire)</h3>
           <div className="h-[300px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={visitData}>
                 <defs>
                   <linearGradient id="colorVisits" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#871A1A" stopOpacity={0.3}/>
-                    <stop offset="95%" stopColor="#871A1A" stopOpacity={0}/>
+                    <stop offset="5%" stopColor="#871A1A" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="#871A1A" stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
-                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#9ca3af' }} />
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(252,165,165,0.18)" />
+                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#cdb4b8' }} />
                 <YAxis hide />
-                <Tooltip 
-                  contentStyle={{ backgroundColor: '#1a1a1a', border: 'none', borderRadius: '12px', color: '#fff' }}
+                <Tooltip
+                  contentStyle={{ backgroundColor: '#19050a', border: 'none', borderRadius: '12px', color: '#fff' }}
                   itemStyle={{ color: '#871A1A' }}
                 />
                 <Area type="monotone" dataKey="visits" stroke="#871A1A" strokeWidth={4} fillOpacity={1} fill="url(#colorVisits)" />
@@ -189,39 +203,43 @@ const Dashboard = () => {
         </div>
 
         {/* Geolocation Section */}
-        <div className="neumorph-card p-10 bg-gray-50 dark:bg-[#1a1a1a]">
-          <h3 className="text-lg font-black text-gray-900 dark:text-white mb-8 uppercase tracking-tighter">Provenance des Visiteurs</h3>
+        <div className="border border-[var(--pf-line)] bg-[var(--pf-panel)] rounded-[28px] p-10">
+          <h3 className="text-lg font-black [font-family:var(--pf-font-display)] tracking-tighter text-[var(--pf-text)] mb-8 uppercase">Provenance des Visiteurs</h3>
           <div className="space-y-6">
-            {topCountries.length > 0 ? topCountries.map((c, i) => (
-              <div key={i} className="space-y-2">
-                <div className="flex justify-between text-xs font-bold uppercase tracking-widest">
-                  <span className="text-gray-900 dark:text-white">{c.name}</span>
-                  <span className="text-primary">{c.value} visites</span>
+            {topCountries.length > 0 ? (
+              topCountries.map((c, i) => (
+                <div key={i} className="space-y-2">
+                  <div className="flex justify-between text-xs font-bold uppercase tracking-widest [font-family:var(--pf-font-body)]">
+                    <span className="text-[var(--pf-text)]">{c.name}</span>
+                    <span className="text-[var(--pf-red)]">{c.value} visites</span>
+                  </div>
+                  <div className="h-1.5 w-full bg-[var(--pf-line)] rounded-full overflow-hidden">
+                    <motion.div
+                      initial={{ width: 0 }}
+                      animate={{ width: `${Math.min(100, (c.value / (parseInt(stats[0].value.replace(/\D/g, '')) || 1)) * 100)}%` }}
+                      className="h-full bg-[var(--pf-red)]"
+                    />
+                  </div>
                 </div>
-                <div className="h-1.5 w-full bg-gray-200 dark:bg-white/5 rounded-full overflow-hidden">
-                  <motion.div 
-                    initial={{ width: 0 }}
-                    animate={{ width: `${Math.min(100, (c.value / (parseInt(stats[0].value.replace(/\D/g,'')) || 1)) * 100)}%` }}
-                    className="h-full bg-primary"
-                  />
-                </div>
-              </div>
-            )) : (
-              <p className="text-center text-gray-500 py-12 text-xs uppercase tracking-widest font-bold">En attente de données...</p>
+              ))
+            ) : (
+              <p className="text-center text-[var(--pf-text-soft)] py-12 text-xs uppercase tracking-widest font-bold [font-family:var(--pf-font-body)]">
+                En attente de données...
+              </p>
             )}
           </div>
         </div>
 
         {/* Page Views Chart */}
-        <div className="neumorph-card p-10 bg-gray-50 dark:bg-[#1a1a1a]">
-          <h3 className="text-lg font-black text-gray-900 dark:text-white mb-8 uppercase tracking-tighter">Pages les plus vues</h3>
+        <div className="border border-[var(--pf-line)] bg-[var(--pf-panel)] rounded-[28px] p-10">
+          <h3 className="text-lg font-black [font-family:var(--pf-font-display)] tracking-tighter text-[var(--pf-text)] mb-8 uppercase">Pages les plus vues</h3>
           <div className="h-[300px] w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={pageViews.length > 0 ? pageViews : [{name: 'Vide', value: 0}]}>
-                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#9ca3af' }} />
+              <BarChart data={pageViews.length > 0 ? pageViews : [{ name: 'Vide', value: 0 }]}>
+                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#cdb4b8' }} />
                 <Bar dataKey="value" radius={[10, 10, 0, 0]}>
                   {pageViews.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={index === 0 ? '#871A1A' : '#cbd5e1'} />
+                    <Cell key={`cell-${index}`} fill={index === 0 ? '#871A1A' : '#cdb4b8'} />
                   ))}
                 </Bar>
               </BarChart>
@@ -230,25 +248,29 @@ const Dashboard = () => {
         </div>
 
         {/* Referrers Section */}
-        <div className="neumorph-card p-10 bg-gray-50 dark:bg-[#1a1a1a]">
-          <h3 className="text-lg font-black text-gray-900 dark:text-white mb-8 uppercase tracking-tighter">Top Référents</h3>
+        <div className="border border-[var(--pf-line)] bg-[var(--pf-panel)] rounded-[28px] p-10">
+          <h3 className="text-lg font-black [font-family:var(--pf-font-display)] tracking-tighter text-[var(--pf-text)] mb-8 uppercase">Top Référents</h3>
           <div className="space-y-6">
-            {referrers.length > 0 ? referrers.map((c, i) => (
-              <div key={i} className="space-y-2">
-                <div className="flex justify-between text-xs font-bold uppercase tracking-widest">
-                  <span className="text-gray-900 dark:text-white">{c.name}</span>
-                  <span className="text-purple-500">{c.value} clics</span>
+            {referrers.length > 0 ? (
+              referrers.map((c, i) => (
+                <div key={i} className="space-y-2">
+                  <div className="flex justify-between text-xs font-bold uppercase tracking-widest [font-family:var(--pf-font-body)]">
+                    <span className="text-[var(--pf-text)]">{c.name}</span>
+                    <span className="text-purple-400">{c.value} clics</span>
+                  </div>
+                  <div className="h-1.5 w-full bg-[var(--pf-line)] rounded-full overflow-hidden">
+                    <motion.div
+                      initial={{ width: 0 }}
+                      animate={{ width: `${Math.min(100, (c.value / (parseInt(stats[0].value.replace(/\D/g, '')) || 1)) * 100)}%` }}
+                      className="h-full bg-purple-400"
+                    />
+                  </div>
                 </div>
-                <div className="h-1.5 w-full bg-gray-200 dark:bg-white/5 rounded-full overflow-hidden">
-                  <motion.div 
-                    initial={{ width: 0 }}
-                    animate={{ width: `${Math.min(100, (c.value / (parseInt(stats[0].value.replace(/\D/g,'')) || 1)) * 100)}%` }}
-                    className="h-full bg-purple-500"
-                  />
-                </div>
-              </div>
-            )) : (
-              <p className="text-center text-gray-500 py-12 text-xs uppercase tracking-widest font-bold">Trafic direct uniquement</p>
+              ))
+            ) : (
+              <p className="text-center text-[var(--pf-text-soft)] py-12 text-xs uppercase tracking-widest font-bold [font-family:var(--pf-font-body)]">
+                Trafic direct uniquement
+              </p>
             )}
           </div>
         </div>

@@ -7,7 +7,7 @@ const AdminLogin = () => {
   const [formData, setFormData] = useState({
     email: '',
     password: '',
-    username: '' // Honeypot field (hidden from users)
+    username: '', // Honeypot field (hidden from users)
   });
   const [attempts, setAttempts] = useState(0);
   const [lockoutUntil, setLockoutUntil] = useState(0);
@@ -83,24 +83,24 @@ const AdminLogin = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#f1f3f6] dark:bg-[#121212] flex items-center justify-center p-6 transition-colors duration-500">
-      <motion.div 
+    <div className="min-h-screen bg-[var(--pf-ink)] text-[var(--pf-text)] flex items-center justify-center p-6 transition-colors duration-500 [font-family:var(--pf-font-body)]">
+      <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="w-full max-w-md neumorph-card p-12 bg-gray-50 dark:bg-[#1a1a1a] border border-gray-100 dark:border-white/5"
+        className="w-full max-w-md border border-[var(--pf-line)] bg-[var(--pf-panel)] rounded-[28px] p-12"
       >
         <div className="text-center mb-10">
-          <h1 className="text-3xl font-black text-gray-900 dark:text-white mb-2 tracking-tighter uppercase">Admin Access</h1>
-          <p className="text-gray-500 dark:text-gray-400 font-light text-sm uppercase tracking-widest">Maîtrisez votre présence numérique</p>
+          <h1 className="text-3xl font-black [font-family:var(--pf-font-display)] tracking-tighter text-[var(--pf-text)] mb-2 uppercase">Admin Access</h1>
+          <p className="text-[var(--pf-text-soft)] font-light text-sm uppercase tracking-widest">Maîtrisez votre présence numérique</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Honeypot field - Catch automated bots */}
           <div className="hidden" aria-hidden="true">
-            <input 
-              type="text" 
-              name="username" 
-              tabIndex="-1" 
+            <input
+              type="text"
+              name="username"
+              tabIndex="-1"
               autoComplete="off"
               value={formData.username}
               onChange={handleChange}
@@ -108,15 +108,17 @@ const AdminLogin = () => {
           </div>
 
           <div>
-            <label htmlFor="admin-email" className="block text-[10px] font-bold text-primary uppercase tracking-[0.2em] mb-3 ml-1">Email</label>
-            <input 
+            <label htmlFor="admin-email" className="block text-[10px] font-bold [font-family:var(--pf-font-body)] uppercase tracking-[0.2em] mb-3 ml-1 text-[var(--pf-red)]">
+              Email
+            </label>
+            <input
               id="admin-email"
               type="email"
               name="email"
               autoComplete="username"
               value={formData.email}
               onChange={handleChange}
-              className="w-full px-6 py-4 rounded-2xl bg-[#f1f3f6] dark:bg-[#121212] border border-gray-100 dark:border-white/5 focus:border-primary/50 outline-none transition-all text-gray-900 dark:text-white placeholder-gray-400"
+              className="w-full px-6 py-4 rounded-lg bg-[var(--pf-ink)] border border-[var(--pf-line)] text-[var(--pf-text)] focus:border-[var(--pf-red)] outline-none transition-all placeholder-[var(--pf-text-soft)]"
               placeholder="vous@exemple.com"
               disabled={isLoading || isLocked}
               required
@@ -124,15 +126,17 @@ const AdminLogin = () => {
           </div>
 
           <div>
-            <label htmlFor="admin-password" className="block text-[10px] font-bold text-primary uppercase tracking-[0.2em] mb-3 ml-1">Mot de passe</label>
-            <input 
+            <label htmlFor="admin-password" className="block text-[10px] font-bold [font-family:var(--pf-font-body)] uppercase tracking-[0.2em] mb-3 ml-1 text-[var(--pf-red)]">
+              Mot de passe
+            </label>
+            <input
               id="admin-password"
-              type="password" 
+              type="password"
               name="password"
               autoComplete="current-password"
               value={formData.password}
               onChange={handleChange}
-              className="w-full px-6 py-4 rounded-2xl bg-[#f1f3f6] dark:bg-[#121212] border border-gray-100 dark:border-white/5 focus:border-primary/50 outline-none transition-all text-gray-900 dark:text-white placeholder-gray-400"
+              className="w-full px-6 py-4 rounded-lg bg-[var(--pf-ink)] border border-[var(--pf-line)] text-[var(--pf-text)] focus:border-[var(--pf-red)] outline-none transition-all placeholder-[var(--pf-text-soft)]"
               placeholder="••••••••"
               disabled={isLoading || isLocked}
               required
@@ -140,27 +144,27 @@ const AdminLogin = () => {
           </div>
 
           {error && (
-            <motion.p 
-              initial={{ opacity: 0 }} 
-              animate={{ opacity: 1 }} 
+            <motion.p
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
               role="alert"
-              className="text-red-500 text-[10px] font-bold text-center uppercase tracking-widest bg-red-500/10 py-3 rounded-xl"
+              className="text-red-400 text-[10px] font-bold text-center uppercase tracking-widest bg-red-400/10 py-3 rounded-lg [font-family:var(--pf-font-body)]"
             >
               {error}
             </motion.p>
           )}
 
-          <button 
+          <button
             type="submit"
             disabled={isLoading || isLocked}
-            className="w-full py-5 rounded-2xl bg-primary text-white font-black uppercase tracking-widest text-sm shadow-2xl shadow-primary/30 hover:scale-[1.02] transition-all active:scale-95 disabled:opacity-50 disabled:grayscale disabled:cursor-not-allowed"
+            className="w-full py-5 rounded-[28px] bg-[var(--pf-red)] text-[var(--pf-paper)] font-black uppercase tracking-widest text-sm shadow-xl shadow-[var(--pf-red)]/30 hover:bg-[var(--pf-coral)] hover:text-[var(--pf-ink)] transition-all active:scale-95 disabled:opacity-50 disabled:grayscale disabled:cursor-not-allowed [font-family:var(--pf-font-body)]"
           >
-            {isLoading ? 'Vérification...' : 'S\'authentifier'}
+            {isLoading ? 'Vérification…' : "S'authentifier"}
           </button>
         </form>
 
-        <div className="mt-12 pt-8 border-t border-gray-100 dark:border-white/5 text-center">
-          <a href="/" className="text-[10px] font-bold text-gray-400 hover:text-primary transition-colors uppercase tracking-[0.3em]">
+        <div className="mt-12 pt-8 border-t border-[var(--pf-line)] text-center">
+          <a href="/" className="text-[10px] font-bold text-[var(--pf-text-soft)] hover:text-[var(--pf-red)] transition-colors uppercase tracking-[0.3em] [font-family:var(--pf-font-body)]">
             &larr; Retour au portfolio
           </a>
         </div>

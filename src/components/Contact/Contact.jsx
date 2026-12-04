@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import ParticleWord from '../ParticleWord/ParticleWord';
 
 const WHATSAPP_NUMBER = '22664740266';
+const DEFAULT_EMAIL = 'bationojonathan5@gmail.com';
 
 const Contact = () => {
   const { t } = useTranslation();
@@ -17,8 +18,27 @@ const Contact = () => {
   const [statusMessage, setStatusMessage] = useState('');
   const [copyError, setCopyError] = useState('');
   const [copiedValue, setCopiedValue] = useState('');
+  const [settings, setSettings] = useState({});
   const projectTypes = t('home.contact.projectTypes', { returnObjects: true });
   const faqs = t('home.contact.faqs', { returnObjects: true });
+
+  useEffect(() => {
+    const loadSettings = async () => {
+      try {
+        const res = await fetch('/api/settings');
+        if (!res.ok) throw new Error('Failed to load settings');
+        const data = await res.json();
+        setSettings(data.settings || {});
+      } catch {
+        // Silent fallback: valeurs par défaut en dur
+      }
+    };
+    loadSettings();
+  }, []);
+
+  const contactEmail = settings.contact_email || DEFAULT_EMAIL;
+  const contactWhatsApp = settings.contact_whatsapp || WHATSAPP_NUMBER;
+  const contactPhone = settings.contact_phone || WHATSAPP_NUMBER;
 
   const updateFormData = (event) => {
     const { name, value } = event.target;
@@ -39,7 +59,7 @@ const Contact = () => {
       '',
       `${t('home.contact.formMessage')}: ${formData.message}`
     ].filter((line) => line !== '').join('\n');
-    const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+    const url = `https://wa.me/${contactWhatsApp}?text=${encodeURIComponent(message)}`;
 
     setWhatsAppUrl(url);
     setStatusMessage(t('home.contact.prepared'));
@@ -74,18 +94,18 @@ const Contact = () => {
             <div className="portfolio-contact-details">
               <div>
                 <span>{t('home.contact.emailLabel')}</span>
-                <a href="mailto:bationojonathan5@gmail.com">bationojonathan5@gmail.com</a>
-                <button type="button" onClick={() => copyToClipboard('bationojonathan5@gmail.com')}>
-                  {copiedValue === 'bationojonathan5@gmail.com' ? t('home.contact.copied') : t('home.contact.copy')}
+                <a href={`mailto:${contactEmail}`}>{contactEmail}</a>
+                <button type="button" onClick={() => copyToClipboard(contactEmail)}>
+                  {copiedValue === contactEmail ? t('home.contact.copied') : t('home.contact.copy')}
                 </button>
               </div>
               <div>
                 <span>{t('home.contact.whatsappLabel')}</span>
-                <a href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noopener noreferrer">
-                  +226 64 74 02 66
+                <a href={`https://wa.me/${contactWhatsApp}`} target="_blank" rel="noopener noreferrer">
+                  {contactPhone.replace(/\s/g, '') === contactWhatsApp ? `+226 64 74 02 66` : contactPhone}
                 </a>
-                <button type="button" onClick={() => copyToClipboard('+226 64 74 02 66')}>
-                  {copiedValue === '+226 64 74 02 66' ? t('home.contact.copied') : t('home.contact.copy')}
+                <button type="button" onClick={() => copyToClipboard(contactPhone)}>
+                  {copiedValue === contactPhone ? t('home.contact.copied') : t('home.contact.copy')}
                 </button>
               </div>
               <p className="portfolio-contact-location">{t('home.contact.location')}</p>
