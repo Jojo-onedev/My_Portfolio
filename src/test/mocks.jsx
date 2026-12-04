@@ -71,12 +71,13 @@ vi.mock('framer-motion', () => ({
     a: ({ children, ...props }) => <a {...props}>{children}</a>,
   },
   AnimatePresence: ({ children }) => children,
+  useReducedMotion: () => false,
 }));
 
 // Mock react-i18next
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
-    t: (key) => {
+    t: (key, options) => {
       const translations = {
         'contact.configMissing': "Service d'email non configuré. Utilisez les liens directs ci-contre.",
         'contact.sendError': 'Erreur lors de l\'envoi. Veuillez utiliser les contacts directs.',
@@ -93,7 +94,36 @@ vi.mock('react-i18next', () => ({
         'hero.clients': 'Clients Satisfaits',
         'hero.realized': 'Projets Réalisés',
         'hero.experience': 'Experience',
+        'home.contact.emailLabel': 'E-mail',
+        'home.contact.whatsappLabel': 'WhatsApp',
+        'home.contact.copy': 'Copier',
+        'home.contact.location': 'Ouagadougou, Burkina Faso',
+        'home.contact.formName': 'Votre nom',
+        'home.contact.formEmail': 'Adresse e-mail',
+        'home.contact.formType': 'Type de projet',
+        'home.contact.formBudget': 'Budget envisagé',
+        'home.contact.formMessage': 'Parlez-moi de votre projet',
+        'home.contact.typePlaceholder': 'Choisir un type de projet',
+        'home.contact.budgetPlaceholder': 'À préciser',
+        'home.contact.submit': 'Continuer sur WhatsApp',
+        'home.contact.hint': 'WhatsApp s’ouvrira avec votre message prérempli.',
+        'home.contact.prepared': 'Votre message est prêt. Finalisez son envoi dans WhatsApp.',
+        'home.contact.whatsappGreeting': 'Bonjour Jonathan,',
+        'home.contact.openWhatsApp': 'Ouvrir WhatsApp',
+        'home.contact.faqTitle': 'Questions fréquentes',
+        'home.contact.faqs': [
+          { question: 'Comment se déroule un projet ?', answer: 'Nous définissons ensemble les étapes.' },
+          { question: 'Puis-je demander une refonte ?', answer: 'Oui, partagez vos besoins.' },
+          { question: 'Comment définir le budget ?', answer: 'Le budget dépend du périmètre.' },
+        ],
+        'home.contact.projectTypes': [
+          { value: 'site-vitrine', label: 'Site vitrine' },
+          { value: 'application-web', label: 'Application web' },
+          { value: 'e-commerce', label: 'Site e-commerce' },
+          { value: 'autre', label: 'Autre' },
+        ],
       };
+      if (options?.returnObjects && translations[key] !== undefined) return translations[key];
       return translations[key] || key;
     },
     i18n: { language: 'fr' },

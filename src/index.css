@@ -12,14 +12,14 @@
 
 html {
   scroll-behavior: smooth;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 body {
   @apply bg-[#f1f3f6] dark:bg-[#121212] text-gray-800 dark:text-gray-200 antialiased transition-colors duration-500;
   min-height: 100vh;
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  overflow-x: hidden;
+  font-family: var(--pf-font-body), system-ui, -apple-system, sans-serif;
+  overflow-x: clip;
 }
 
 /* Glassmorphism utility */

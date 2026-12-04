@@ -79,7 +79,7 @@ function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f1f3f6] dark:bg-[#121212] transition-colors duration-500">
+    <div className="portfolio-app">
       <Helmet>
         <title>{t('seo.title')}</title>
         <meta name="description" content={t('seo.description')} />
@@ -92,14 +92,15 @@ function App() {
               <Header />
               <Hero />
               <About />
-              <Projects />
               <Skills />
+              <Projects />
               <Testimonials />
               <Contact />
               <Footer />
             </>
           } />
           <Route path="/news" element={<><Header /><News /><Footer /></>} />
+          <Route path="/projects" element={<><Header /><Projects archive /><Footer /></>} />
 
           <Route path="/admin/login" element={<AdminLogin />} />
           <Route path="/admin" element={<ProtectedRoute />}>

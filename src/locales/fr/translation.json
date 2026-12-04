@@ -6,7 +6,11 @@
     "skills": "Compétences",
     "news": "Actualités",
     "contact": "Contact",
-    "cta": "Me Contacter"
+    "cta": "Devis gratuit",
+    "navigation": "Navigation principale",
+    "openMenu": "Ouvrir le menu",
+    "closeMenu": "Fermer le menu",
+    "language": "Changer de langue"
   },
   "hero": {
     "role": "Developpeur web & Designer",
@@ -115,9 +119,128 @@
     "sending": "Envoi en cours..."
   },
   "footer": {
-    "desc": "Ingénieur de solutions web haute performance. Je transforme la complexité technique en croissance business.",
+    "desc": "Je conçois des sites et des expériences numériques adaptés aux besoins de votre activité.",
     "nav": "Navigation",
-    "contact": "Contact"
+    "contact": "Contact",
+    "location": "Burkina Faso",
+    "copyright": "Tous droits réservés."
+  },
+  "home": {
+    "hero": {
+        "title": "Des sites et apps mobiles conçus pour",
+        "headline": "convertir",
+        "subtitle": "Je conçois des expériences numériques claires, utiles et alignées sur vos objectifs.",
+        "availability": "Disponible pour de nouveaux projets",
+        "projects": "Voir mes projets",
+        "contact": "Lancer mon projet"
+    },
+    "friction": {
+      "title": "Ce qui freine vos ventes aujourd’hui",
+      "items": [
+        { "title": "Un site lent sur mobile", "description": "Une expérience fluide aide vos visiteurs à consulter vos pages sans attendre inutilement." },
+        { "title": "Un discours trop technique", "description": "Des mots clairs mettent en avant la valeur de votre offre et répondent aux questions de vos clients." },
+        { "title": "Un parcours sans prochaine étape", "description": "Un parcours bien pensé oriente naturellement les visiteurs vers l’action souhaitée." }
+      ]
+    },
+    "about": {
+      "kicker": "À propos",
+      "title": "Je ne code pas seulement des pages. Je bâtis votre présence numérique.",
+      "description": "J’aide les PME, startups et commerces du Burkina Faso à créer des expériences numériques utiles.",
+      "cta": "Échanger sur votre projet",
+      "portraitAlt": "Portrait de Jonathan Bationo",
+      "pillars": [
+        { "title": "Code et copywriting", "description": "J’associe visuels et textes clairs pour présenter votre offre." },
+        { "title": "Des échanges sans jargon", "description": "Nous échangeons clairement sur vos besoins et objectifs." },
+        { "title": "Vous gardez la main", "description": "Je vous explique les choix pour faciliter la prise en main." }
+      ]
+    },
+    "method": {
+      "kicker": "Une méthode claire",
+      "title": "Un projet en quatre phases.",
+      "description": "Un parcours clair, du cadrage à la mise en ligne.",
+      "steps": [
+        { "duration": "2-3 jours", "title": "1. Audit et copywriting", "description": "Analyse de votre marché et rédaction de messages orientés conversion." },
+        { "duration": "3-5 jours", "title": "2. Architecture et UX", "description": "Maquettes interactives validées avant le développement." },
+        { "duration": "2-4 semaines", "title": "3. Ingénierie web et mobile", "description": "Développement web et mobile pensé pour les performances." },
+        { "duration": "En continu", "title": "4. Lancement et croissance", "description": "Mise en ligne et optimisations à partir des retours d’usage." }
+      ]
+    },
+    "skills": {
+      "title": "Stack technique",
+      "description": "Des technologies éprouvées pour garantir rapidité, sécurité et évolutivité.",
+      "loadError": "Les technologies ne sont pas disponibles pour le moment."
+    },
+    "trust": {
+      "title": "Mes 4 garanties",
+      "description": "Délais respectés, budget fixe sans frais cachés, itérations incluses et réponse sous 24h.",
+      "cta": "Discuter de votre projet"
+    },
+    "projects": {
+      "kicker": "Projets",
+      "title": "Des projets, des objectifs.",
+      "archiveTitle": "Tous les projets",
+      "description": "Parcourez les réalisations et ouvrez un projet pour en découvrir les détails.",
+      "filterLabel": "Filtrer les projets",
+      "carouselLabel": "Carrousel des projets",
+      "details": "Découvrir le projet",
+      "openProject": "Ouvrir le projet",
+      "category": "Projet",
+      "previous": "Projet précédent",
+      "next": "Projet suivant",
+      "viewAll": "Voir tous les projets",
+      "visit": "Visiter le projet",
+      "close": "Fermer les détails du projet",
+      "noDescription": "Aucune description n’a été ajoutée pour ce projet.",
+      "empty": "Aucun projet n’est disponible dans cette catégorie pour le moment.",
+      "loadError": "Les projets n’ont pas pu être chargés. Réessayez plus tard."
+    },
+    "testimonials": {
+      "kicker": "Témoignages",
+      "title": "Ils font confiance à Jonathan.",
+      "description": "Des retours partagés par les personnes accompagnées.",
+      "loadError": "Les témoignages n’ont pas pu être chargés pour le moment.",
+      "empty": "Aucun témoignage vérifié n’est publié pour le moment.",
+      "carouselLabel": "Carrousel des témoignages",
+      "previous": "Témoignage précédent",
+      "next": "Témoignage suivant"
+    },
+    "contact": {
+      "kicker": "Contact",
+      "title": "Parlons de votre projet.",
+      "description": "Présentez votre idée et vos besoins. Nous pourrons définir ensemble la suite.",
+      "emailLabel": "Écrivez-moi",
+      "whatsappLabel": "Échangeons sur WhatsApp",
+      "location": "Burkina Faso, à distance à l’international",
+      "copy": "Copier",
+      "copied": "Copié",
+      "copyError": "La copie a échoué. Vous pouvez sélectionner et copier l’information manuellement.",
+      "formName": "Votre nom",
+      "formEmail": "Votre adresse e-mail",
+      "formType": "Type de projet",
+      "typePlaceholder": "Choisissez une option",
+      "projectTypes": [
+        { "value": "site-vitrine", "label": "Site vitrine" },
+        { "value": "e-commerce", "label": "E-commerce" },
+        { "value": "application-web", "label": "Application web" },
+        { "value": "refonte", "label": "Refonte de site" },
+        { "value": "autre", "label": "Autre projet" }
+      ],
+      "formBudget": "Budget envisagé (facultatif)",
+      "budgetPlaceholder": "À préciser",
+      "formMessage": "Parlez-moi de votre projet",
+      "submit": "Continuer sur WhatsApp",
+      "hint": "WhatsApp s’ouvrira avec votre message prérempli. Vous pourrez le relire avant l’envoi.",
+      "prepared": "Votre message est prêt. Finalisez son envoi dans WhatsApp.",
+      "openError": "Le nouvel onglet ne s’est pas ouvert. Utilisez le lien WhatsApp ci-dessous.",
+      "whatsappGreeting": "Bonjour Jonathan,",
+      "openWhatsApp": "Ouvrir WhatsApp si l’onglet ne s’est pas ouvert",
+      "faqTitle": "Questions fréquentes",
+      "faqs": [
+        { "question": "Comment se déroule un projet ?", "answer": "Nous commençons par clarifier votre besoin, puis nous convenons ensemble de la direction, des étapes et du périmètre." },
+        { "question": "Puis-je demander une refonte ?", "answer": "Oui. Indiquez ce que vous souhaitez conserver, améliorer ou remplacer dans le formulaire." },
+        { "question": "Comment définir le budget ?", "answer": "Le budget dépend du périmètre et des besoins. Vous pouvez le préciser dans votre message ou indiquer qu’il reste à définir." }
+      ]
+    }
   },
   "notfound": {
     "title": "Page Non Trouvée",

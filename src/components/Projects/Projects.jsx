@@ -1,223 +1,287 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import ParticleWord from '../ParticleWord/ParticleWord';
 
-gsap.registerPlugin(ScrollTrigger);
+const getSafeProjectUrl = (value) => {
+  if (typeof value !== 'string' || !value.trim()) return null;
+  try {
+    const url = new URL(value, window.location.origin);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+    return url.href;
+  } catch {
+    return null;
+  }
+};
 
-const Projects = () => {
+const Projects = ({ archive = false }) => {
   const [selectedCategory, setSelectedCategory] = useState('all');
+  const [activeIndex, setActiveIndex] = useState(0);
   const [projects, setProjects] = useState([]);
-  const sectionRef = useRef(null);
+  const [selectedProject, setSelectedProject] = useState(null);
+  const [loadError, setLoadError] = useState(false);
+  const closeButtonRef = useRef(null);
+  const previousFocusRef = useRef(null);
+  const pointerStartRef = useRef(null);
   const { t } = useTranslation();
-  
-  const [conversionRate, setConversionRate] = useState(0);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setConversionRate(Math.floor(Math.random() * 30) + 20);
-  }, []);
+    let active = true;
 
-  useEffect(() => {
     const fetchProjects = async () => {
       try {
-        const res = await fetch('/api/projects');
-        if (!res.ok) throw new Error('Failed to fetch');
-        const data = await res.json();
-        setProjects(data.projects || []);
-      } catch (err) {
-        console.error("Error loading projects:", err);
+        const response = await fetch('/api/projects');
+        if (!response.ok) throw new Error(`Projects request failed: ${response.status}`);
+        const data = await response.json();
+        if (active) setProjects(Array.isArray(data.projects) ? data.projects : []);
+      } catch (error) {
+        console.error('Unable to load projects:', error);
+        if (active) setLoadError(true);
       }
     };
+
     fetchProjects();
+    return () => { active = false; };
   }, []);
-
-  useEffect(() => {
-    if (projects.length === 0) return;
-
-    const ctx = gsap.context(() => {
-      // Header animation
-      gsap.from(".projects-header > *", {
-        scrollTrigger: {
-          trigger: ".projects-header",
-          start: "top 85%",
-        },
-        y: 50,
-        opacity: 0,
-        duration: 1,
-        stagger: 0.2,
-        ease: "power4.out",
-        clearProps: "all"
-      });
-
-      // Cards animation
-      gsap.from(".project-card", {
-        scrollTrigger: {
-          trigger: ".project-grid",
-          start: "top 80%",
-        },
-        y: 60,
-        opacity: 0,
-        duration: 1.2,
-        stagger: 0.1,
-        ease: "power3.out",
-        clearProps: "all"
-      });
-    }, sectionRef);
-
-    return () => ctx.revert();
-  }, [projects, selectedCategory]);
-
-  const filteredProjects = (projects || []).filter(project => 
-    selectedCategory === 'all' || project.category === selectedCategory
-  );
 
   const categories = [
     { id: 'all', label: t('projects.filters.all') },
     { id: 'web', label: t('projects.filters.web') },
     { id: 'dev', label: t('projects.filters.dev') },
-    { id: 'ui',  label: t('projects.filters.ui') }
+    { id: 'ui', label: t('projects.filters.ui') }
   ];
 
+  const filteredProjects = useMemo(() => (
+    selectedCategory === 'all'
+      ? projects
+      : projects.filter((project) => project.category === selectedCategory)
+  ), [projects, selectedCategory]);
+
+  useEffect(() => {
+    if (!selectedProject) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    closeButtonRef.current?.focus();
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setSelectedProject(null);
+      if (event.key !== 'Tab') return;
+      const dialog = closeButtonRef.current?.closest('[role="dialog"]');
+      const focusable = dialog?.querySelectorAll('button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])');
+      if (!focusable?.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', handleKeyDown);
+      previousFocusRef.current?.focus();
+    };
+  }, [selectedProject]);
+
+  const showProject = (project, trigger) => {
+    previousFocusRef.current = trigger;
+    setSelectedProject(project);
+  };
+
+  const moveCarousel = (step) => {
+    setActiveIndex((index) => (
+      filteredProjects.length ? (index + step + filteredProjects.length) % filteredProjects.length : 0
+    ));
+  };
+
+  const getCarouselOffset = (index) => {
+    const length = filteredProjects.length;
+    let offset = index - activeIndex;
+    if (offset > length / 2) offset -= length;
+    if (offset < -length / 2) offset += length;
+    return offset;
+  };
+
+  const renderProject = (project, index, offset = 0) => {
+    const sideDistance = Math.abs(offset);
+    const isActive = !archive && offset === 0;
+    return (
+      <article
+        className={`portfolio-project-card${archive ? ' portfolio-project-card--archive' : ''}${isActive ? ' portfolio-project-card--active' : ''}`}
+        key={project.id || project.slug || `${project.title}-${index}`}
+        style={archive ? undefined : {
+          opacity: Math.max(0, 1 - sideDistance * 0.35),
+          transform: `translateX(${offset * 58}%) translateZ(${-sideDistance * 280}px) rotateY(${offset ? -Math.sign(offset) * 38 : 0}deg)`,
+          zIndex: 10 - sideDistance,
+          pointerEvents: sideDistance > 1 ? 'none' : 'auto'
+        }}
+      >
+        <button
+          type="button"
+          className="portfolio-project-open"
+          onClick={(event) => {
+            if (!archive && !isActive) {
+              setActiveIndex(index);
+              return;
+            }
+            showProject(project, event.currentTarget);
+          }}
+          aria-label={`${t('home.projects.openProject')}: ${project.title}`}
+        >
+          {project.image ? (
+            <img src={project.image} alt="" loading="lazy" />
+          ) : (
+            <span className="portfolio-project-image-placeholder" aria-hidden="true" />
+          )}
+          <span className="portfolio-project-open-label">{t('home.projects.details')}</span>
+        </button>
+        {(archive || isActive) && (
+          <div className="portfolio-project-copy">
+            <p className="portfolio-project-category">{project.category || t('home.projects.category')}</p>
+            <h3>{project.title}</h3>
+            {project.description && <p className="portfolio-project-description">{project.description}</p>}
+            <button
+              type="button"
+              className="portfolio-text-link"
+              onClick={(event) => showProject(project, event.currentTarget)}
+            >
+              {t('home.projects.details')} <span aria-hidden="true">↗</span>
+            </button>
+          </div>
+        )}
+      </article>
+    );
+  };
+
+  const selectedProjectUrl = selectedProject ? getSafeProjectUrl(selectedProject.link) : null;
+
   return (
-    <section 
-      id="projects" 
-      ref={sectionRef}
-      className="py-32 bg-white dark:bg-[#121212] relative overflow-hidden transition-colors duration-500"
-    >
-      {/* Background Accent */}
-      <div className="absolute top-1/2 left-[-10%] w-[600px] h-[600px] bg-primary/5 rounded-full blur-[150px] pointer-events-none" />
-
-      <div className="container mx-auto px-6 relative z-10">
-        <div className="max-w-7xl mx-auto">
-          {/* Header */}
-          <div className="projects-header text-center mb-24">
-            <span className="text-primary font-bold tracking-[0.3em] uppercase text-sm mb-4 block">
-              {t('projects.label')}
-            </span>
-            <h2 className="text-5xl md:text-7xl font-black text-gray-900 dark:text-white mb-8 tracking-tighter">
-              {t('projects.title1')} <span className="gradient-text">{t('projects.title2')}</span>.
-            </h2>
-            <p className="text-xl text-gray-500 dark:text-gray-400 max-w-2xl mx-auto font-light leading-relaxed">
-              {t('projects.description')}
-            </p>
-            
-            {/* Filters */}
-            <div className="flex flex-wrap justify-center gap-4 mt-12">
-              {categories.map(cat => (
-                <button 
-                  key={cat.id}
-                  onClick={() => setSelectedCategory(cat.id)}
-                  className={`px-8 py-3 rounded-full font-bold transition-all duration-300 ${
-                    selectedCategory === cat.id 
-                      ? 'bg-primary text-white shadow-2xl shadow-primary/30' 
-                      : 'glass text-gray-500 hover:text-gray-900 dark:hover:text-white border-gray-100 dark:border-white/5'
-                  }`}
-                >
-                  {cat.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Project Grid */}
-          <div className="project-grid grid md:grid-cols-2 lg:grid-cols-3 gap-10">
-            {filteredProjects.map((project, index) => (
-              <div
-                key={index}
-                className="project-card neumorph-card group p-5 border border-gray-100 dark:border-white/5 hover:border-primary/20 transition-all duration-500 bg-gray-50 dark:bg-[#1a1a1a]"
-              >
-                {/* Image Container */}
-                <div className="relative aspect-video rounded-2xl overflow-hidden mb-8">
-                  <img
-                    src={project.image}
-                    alt={project.title}
-                    width="800"
-                    height="450"
-                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-60" />
-                  
-                  {/* Performance Overlay */}
-                  <div className="absolute bottom-4 left-4 right-4 translate-y-4 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-500">
-                    <div className="glass rounded-xl p-3 flex justify-between items-center border-white/10">
-                       <div className="text-center">
-                         <div className="text-primary font-black text-sm">+{conversionRate}%</div>
-                         <div className="text-[8px] text-gray-500 uppercase">Conv.</div>
-                       </div>
-                       <div className="w-px h-6 bg-white/10" />
-                       <div className="text-center">
-                         <div className="text-white font-black text-sm">1.2s</div>
-                         <div className="text-[8px] text-gray-400 uppercase">Load</div>
-                       </div>
-                       <div className="w-px h-6 bg-white/10" />
-                       <div className="text-center">
-                         <div className="text-green-500 font-black text-sm">A+</div>
-                         <div className="text-[8px] text-gray-400 uppercase">SEO</div>
-                       </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Content */}
-                <div className="px-2">
-                  <div className="flex items-center justify-between mb-4">
-                    <span className="text-[10px] font-bold text-primary tracking-[0.2em] uppercase">
-                      {project.category}
-                    </span>
-                    <div className="flex space-x-1">
-                       {[1,2,3].map(i => <div key={i} className="w-1 h-1 rounded-full bg-primary/40" />)}
-                    </div>
-                  </div>
-
-                  <h3 className="text-2xl font-black text-gray-900 dark:text-white mb-4 group-hover:text-primary transition-colors">
-                    {project.title}
-                  </h3>
-                  
-                  <p className="text-gray-500 dark:text-gray-400 text-sm leading-relaxed mb-8 line-clamp-2 font-light">
-                    {project.description}
-                  </p>
-
-                  {/* CTA */}
-                  <div className="pt-6 border-t border-gray-100 dark:border-white/5 flex items-center justify-between">
-                    <a 
-                      href={project.link}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-gray-900 dark:text-white font-bold text-sm hover:text-primary transition-colors flex items-center group/btn"
-                    >
-                      {t('projects.view')}
-                      <svg className="w-4 h-4 ml-2 group-hover/btn:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M17 8l4 4m0 0l-4 4m4-4H3"></path></svg>
-                    </a>
-                    <button aria-label={t('projects.viewStats') || 'Voir les stats du projet'} className="neumorph-button w-10 h-10 rounded-xl flex items-center justify-center text-gray-500 dark:text-gray-400 hover:text-primary">
-                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Final CTA Card */}
-          <div className="projects-cta mt-32 glass p-12 md:p-20 rounded-[3rem] text-center border-gray-100 dark:border-white/5 relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-64 h-64 bg-primary/10 blur-[100px] -mr-32 -mt-32" />
-            <div className="relative z-10">
-              <h3 className="text-4xl md:text-6xl font-black text-gray-900 dark:text-white mb-6">
-                {t('projects.ctaTitle1')} <br /><span className="gradient-text">{t('projects.ctaTitle2')}</span> ?
-              </h3>
-              <p className="text-xl text-gray-500 dark:text-gray-400 mb-12 max-w-2xl mx-auto font-light">
-                {t('projects.ctaDesc')}
-              </p>
-              <a 
-                href="#contact" 
-                className="inline-block bg-primary text-white px-12 py-6 rounded-2xl font-black text-xl shadow-2xl shadow-primary/40 hover:scale-105 transition-all"
-              >
-                {t('projects.ctaBtn')}
-              </a>
-            </div>
-          </div>
+    <section id={archive ? undefined : 'projects'} className={`portfolio-projects${archive ? ' portfolio-projects--archive' : ''}`}>
+      <div className="portfolio-container">
+        {!archive && (
+          <ParticleWord word="PROJETS" className="portfolio-section-word" />
+        )}
+        <div className="portfolio-section-intro portfolio-projects-intro">
+          <h2>{archive ? t('home.projects.archiveTitle') : t('home.projects.title')}</h2>
+          <p>{t('home.projects.description')}</p>
         </div>
+
+        <div className="portfolio-project-filters" role="group" aria-label={t('home.projects.filterLabel')}>
+          {categories.map((category) => (
+            <button
+              type="button"
+              key={category.id}
+              aria-pressed={selectedCategory === category.id}
+              className={selectedCategory === category.id ? 'is-selected' : ''}
+              onClick={() => {
+                setSelectedCategory(category.id);
+                setActiveIndex(0);
+              }}
+            >
+              {category.label}
+            </button>
+          ))}
+        </div>
+
+        {loadError ? (
+          <p className="portfolio-project-message" role="alert">{t('home.projects.loadError')}</p>
+        ) : filteredProjects.length === 0 ? (
+          <p className="portfolio-project-message">{t('home.projects.empty')}</p>
+        ) : archive ? (
+          <div className="portfolio-project-grid">
+            {filteredProjects.map((project, index) => renderProject(project, index))}
+          </div>
+        ) : (
+          <>
+            <div
+              className="portfolio-project-carousel"
+              aria-live="polite"
+              onPointerDown={(event) => { pointerStartRef.current = event.clientX; }}
+              onPointerUp={(event) => {
+                if (pointerStartRef.current === null) return;
+                const delta = event.clientX - pointerStartRef.current;
+                pointerStartRef.current = null;
+                if (Math.abs(delta) > 40) moveCarousel(delta < 0 ? 1 : -1);
+              }}
+              onPointerCancel={() => { pointerStartRef.current = null; }}
+              onKeyDown={(event) => {
+                if (event.key === 'ArrowRight') moveCarousel(1);
+                if (event.key === 'ArrowLeft') moveCarousel(-1);
+              }}
+              tabIndex="0"
+              aria-label={t('home.projects.carouselLabel')}
+            >
+              {filteredProjects.map((project, index) => {
+                const offset = getCarouselOffset(index);
+                if (Math.abs(offset) > 1) return null;
+                return renderProject(project, index, offset);
+              })}
+            </div>
+            <div className="portfolio-project-controls">
+              <button type="button" onClick={() => moveCarousel(-1)} aria-label={t('home.projects.previous')} disabled={filteredProjects.length < 2}>
+                <span aria-hidden="true">←</span>
+              </button>
+              <p aria-live="polite">{String(activeIndex + 1).padStart(2, '0')} <span>/</span> {String(filteredProjects.length).padStart(2, '0')}</p>
+              <button type="button" onClick={() => moveCarousel(1)} aria-label={t('home.projects.next')} disabled={filteredProjects.length < 2}>
+                <span aria-hidden="true">→</span>
+              </button>
+            </div>
+            <Link to="/projects" className="portfolio-button portfolio-button--outline portfolio-projects-all">
+              {t('home.projects.viewAll')}
+            </Link>
+          </>
+        )}
       </div>
+
+      {selectedProject && (
+        <div
+          className="portfolio-project-dialog-backdrop"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setSelectedProject(null);
+          }}
+        >
+          <section
+            className="portfolio-project-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="portfolio-project-dialog-title"
+            aria-describedby="portfolio-project-dialog-description"
+          >
+            <button
+              ref={closeButtonRef}
+              type="button"
+              className="portfolio-project-dialog-close"
+              onClick={() => setSelectedProject(null)}
+              aria-label={t('home.projects.close')}
+            >
+              <span aria-hidden="true">×</span>
+            </button>
+            {selectedProject.image && (
+              <img src={selectedProject.image} alt="" className="portfolio-project-dialog-image" />
+            )}
+            <p className="portfolio-project-category">{selectedProject.category || t('home.projects.category')}</p>
+            <h2 id="portfolio-project-dialog-title">{selectedProject.title}</h2>
+            <p id="portfolio-project-dialog-description" className="portfolio-project-dialog-description">
+              {selectedProject.description || t('home.projects.noDescription')}
+            </p>
+            {selectedProjectUrl && (
+              <a
+                className="portfolio-button portfolio-button--solid"
+                href={selectedProjectUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {t('home.projects.visit')} <span aria-hidden="true">↗</span>
+              </a>
+            )}
+          </section>
+        </div>
+      )}
     </section>
   );
 };

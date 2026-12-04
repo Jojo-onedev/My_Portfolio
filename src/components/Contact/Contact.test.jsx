@@ -1,76 +1,81 @@
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
-import { vi, describe, it, expect, beforeEach } from 'vitest';
-import { send } from '@emailjs/browser';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Contact from '../Contact/Contact';
 
-describe('Contact Form', () => {
+describe('Contact form', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
-    vi.resetModules();
-    send.mockResolvedValue({ status: 200, text: 'OK' });
+    vi.spyOn(window, 'open').mockImplementation(() => null);
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
   });
 
-  it('renders all form fields with labels', () => {
-    render(<Contact />);
-    
-    expect(screen.getByLabelText(/Votre Nom|Your Name/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Votre Email|Your Email/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Objet du message|Message Subject/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Comment puis-je vous aider|How can I help you/i)).toBeInTheDocument();
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
-  it('has submit button', () => {
+  it('renders the project inquiry fields and direct contact links', () => {
     render(<Contact />);
-    
-    expect(screen.getByRole('button', { name: /Envoyer mon message|Send Message/i })).toBeInTheDocument();
+
+    expect(screen.getByLabelText(/Votre nom|Your name/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/adresse e-mail|email address/i)).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: /Type de projet|Project type/i })).toBeInTheDocument();
+    expect(screen.getByLabelText(/budget envisagé|estimated budget/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Parlez-moi de votre projet|Tell me about your project/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /bationojonathan5@gmail.com/i })).toHaveAttribute(
+      'href',
+      'mailto:bationojonathan5@gmail.com'
+    );
+    expect(screen.getByRole('link', { name: /\+226 64 74 02 66/i })).toHaveAttribute(
+      'href',
+      'https://wa.me/22664740266'
+    );
   });
 
-  it('has email and WhatsApp contact links', () => {
+  it('opens WhatsApp with the validated inquiry details prefilled', async () => {
     render(<Contact />);
-    
-    expect(screen.getByRole('link', { name: /bationojonathan5@gmail.com/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /\+226 64 74 02 66/i })).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/Votre nom|Your name/i), { target: { value: 'Test User' } });
+    fireEvent.change(screen.getByLabelText(/adresse e-mail|email address/i), { target: { value: 'test@example.com' } });
+    fireEvent.change(screen.getByRole('combobox', { name: /Type de projet|Project type/i }), {
+      target: { value: 'site-vitrine' }
+    });
+    fireEvent.change(screen.getByLabelText(/budget envisagé|estimated budget/i), {
+      target: { value: 'À discuter' }
+    });
+    fireEvent.change(screen.getByLabelText(/Parlez-moi de votre projet|Tell me about your project/i), {
+      target: { value: 'A new business website' }
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Continuer sur WhatsApp|Continue on WhatsApp/i }));
+
+    await waitFor(() => expect(window.open).toHaveBeenCalledOnce());
+    const [url, target, features] = window.open.mock.calls[0];
+    expect(url).toContain('https://wa.me/22664740266?text=');
+    expect(decodeURIComponent(url)).toContain('Test User');
+    expect(decodeURIComponent(url)).toContain('test@example.com');
+    expect(decodeURIComponent(url)).toContain('Site vitrine');
+    expect(decodeURIComponent(url)).toContain('À discuter');
+    expect(decodeURIComponent(url)).toContain('Bonjour Jonathan,');
+    expect(decodeURIComponent(url)).toContain('A new business website');
+    expect(target).toBe('_blank');
+    expect(features).toBe('noopener,noreferrer');
+    expect(screen.getByRole('status')).toHaveTextContent(/Votre message est prêt|Your message is ready/i);
+    expect(screen.getByRole('link', { name: /Ouvrir WhatsApp|Open WhatsApp/i })).toBeInTheDocument();
   });
 
-  it('displays success message when emailjs.send succeeds', async () => {
+  it('opens FAQ answers independently instead of expanding every answer', () => {
     render(<Contact />);
-    
-    fireEvent.change(screen.getByLabelText(/Votre Nom|Your Name/i), { target: { value: 'Test User' } });
-    fireEvent.change(screen.getByLabelText(/Votre Email|Your Email/i), { target: { value: 'test@example.com' } });
-    fireEvent.change(screen.getByLabelText(/Objet du message|Message Subject/i), { target: { value: 'Test Subject' } });
-    fireEvent.change(screen.getByLabelText(/Comment puis-je vous aider|How can I help you/i), { target: { value: 'Test message content' } });
-    
-    const submitBtn = screen.getByRole('button', { name: /Envoyer mon message|Send Message/i });
-    await act(async () => {
-      fireEvent.click(submitBtn);
-    });
-    
-    await waitFor(() => {
-      expect(send).toHaveBeenCalled();
-    });
-    
-    await waitFor(() => {
-      expect(screen.getByRole('alert')).toHaveTextContent(/Message reçu/i);
-    });
-  });
 
-  it('displays error message when emailjs.send fails', async () => {
-    send.mockRejectedValueOnce(new Error('Network error'));
-    
-    render(<Contact />);
-    
-    fireEvent.change(screen.getByLabelText(/Votre Nom|Your Name/i), { target: { value: 'Test User' } });
-    fireEvent.change(screen.getByLabelText(/Votre Email|Your Email/i), { target: { value: 'test@example.com' } });
-    fireEvent.change(screen.getByLabelText(/Objet du message|Message Subject/i), { target: { value: 'Test Subject' } });
-    fireEvent.change(screen.getByLabelText(/Comment puis-je vous aider|How can I help you/i), { target: { value: 'Test message content' } });
-    
-    const submitBtn = screen.getByRole('button', { name: /Envoyer mon message|Send Message/i });
-    await act(async () => {
-      fireEvent.click(submitBtn);
-    });
-    
-    await waitFor(() => {
-      expect(screen.getByRole('alert')).toHaveTextContent(/Erreur lors de l'envoi|Network error/i);
-    });
+    const summaries = screen.getAllByText(/Comment se déroule un projet|Puis-je demander une refonte|Comment définir le budget/i);
+    const details = summaries.map((summary) => summary.closest('details'));
+
+    fireEvent.click(summaries[0]);
+    expect(details[0]).toHaveAttribute('open');
+    expect(details[1]).not.toHaveAttribute('open');
+    expect(details[2]).not.toHaveAttribute('open');
+
+    fireEvent.click(summaries[1]);
+    expect(details[0]).toHaveAttribute('open');
+    expect(details[1]).toHaveAttribute('open');
+    expect(details[2]).not.toHaveAttribute('open');
   });
 });
