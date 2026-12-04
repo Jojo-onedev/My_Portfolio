@@ -11,7 +11,7 @@ const Header = () => {
   const { t } = useTranslation();
   const menuItems = [
     { href: '/#hero', text: t('header.home') },
-    { href: '/#about', text: t('header.about') },
+    { href: '/about', text: t('header.about') },
     { href: '/#projects', text: t('header.projects') },
     { href: '/#contact', text: t('header.contact') }
   ];

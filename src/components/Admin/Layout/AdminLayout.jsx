@@ -9,6 +9,7 @@ import {
   LogoutIcon,
   HomeIcon,
   BeakerIcon,
+  UserIcon,
 } from '@heroicons/react/outline';
 
 const AdminLayout = () => {
@@ -26,6 +27,7 @@ const AdminLayout = () => {
     { icon: <BeakerIcon className="w-5 h-5" />, text: 'Compétences', path: '/admin/skills' },
     { icon: <ChatAlt2Icon className="w-5 h-5" />, text: 'Témoignages', path: '/admin/testimonials' },
     { icon: <CogIcon className="w-5 h-5" />, text: 'Paramètres', path: '/admin/settings' },
+    { icon: <UserIcon className="w-5 h-5" />, text: 'À Propos', path: '/admin/about' },
   ];
 
   return (

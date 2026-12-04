@@ -5,6 +5,7 @@ import { I18nextProvider } from 'react-i18next';
 import Header from './components/Header/Header';
 import Hero from './components/Hero/Hero';
 import About from './components/About/About';
+import AboutPage from './components/About/AboutPage';
 import Projects from './components/Projects/Projects';
 import Skills from './components/Skills/Skills';
 import Contact from './components/Contact/Contact';
@@ -28,6 +29,7 @@ const ProjectManager = React.lazy(() => import('./components/Admin/CRUD/ProjectM
 const TestimonialManager = React.lazy(() => import('./components/Admin/CRUD/TestimonialManager'));
 const SettingsManager = React.lazy(() => import('./components/Admin/CRUD/SettingsManager'));
 const SkillManager = React.lazy(() => import('./components/Admin/CRUD/SkillManager'));
+const AboutManager = React.lazy(() => import('./components/Admin/CRUD/AboutManager'));
 
 const ScrollToTop = () => {
   const { pathname } = useLocation();
@@ -119,6 +121,7 @@ function App() {
           } />
           <Route path="/news" element={<><Header /><News /><Footer /></>} />
           <Route path="/projects" element={<><Header /><Projects archive /><Footer /></>} />
+          <Route path="/about" element={<><Header /><AboutPage /><Footer /></>} />
 
           <Route path="/admin/login" element={<AdminLogin />} />
           <Route path="/admin" element={<ProtectedRoute />}>
@@ -128,6 +131,7 @@ function App() {
               <Route path="testimonials" element={<TestimonialManager />} />
               <Route path="skills" element={<SkillManager />} />
               <Route path="settings" element={<SettingsManager />} />
+              <Route path="about" element={<AboutManager />} />
               <Route index element={<Navigate to="dashboard" replace />} />
             </Route>
           </Route>
