@@ -217,19 +217,24 @@ const AboutManager = () => {
 
       {/* Tabs */}
       <div className="flex gap-2 border-b border-[var(--pf-line)] pb-4">
-        {tabs.map((t) => (
-          <button
-            key={t.key}
-            onClick={() => setTab(t.key)}
-            className={`px-6 py-3 rounded-[28px] text-sm font-bold uppercase tracking-widest transition-all ${
-              tab === t.key
-                ? 'bg-[var(--pf-red)] text-[var(--pf-paper)] shadow-xl shadow-[var(--pf-red)]/20'
-                : 'text-[var(--pf-text-soft)] hover:text-[var(--pf-text)] hover:bg-[var(--pf-line)]'
-            } [font-family:var(--pf-font-body)]`
-          >
-            {t.label}
-          </button>
-        ))}
+        {tabs.map((t) => {
+          const isActive = tab === t.key;
+          const baseClasses =
+            'px-6 py-3 rounded-[28px] text-sm font-bold uppercase tracking-widest transition-all [font-family:var(--pf-font-body)]';
+          const activeClasses =
+            'bg-[var(--pf-red)] text-[var(--pf-paper)] shadow-xl shadow-[var(--pf-red)]/20';
+          const inactiveClasses =
+            'text-[var(--pf-text-soft)] hover:text-[var(--pf-text)] hover:bg-[var(--pf-line)]';
+          return (
+            <button
+              key={t.key}
+              onClick={() => setTab(t.key)}
+              className={`${baseClasses} ${isActive ? activeClasses : inactiveClasses}`}
+            >
+              {t.label}
+            </button>
+          );
+        })}
       </div>
 
       {/* List */}
