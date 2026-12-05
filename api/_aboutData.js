@@ -1,5 +1,6 @@
 import { supabase, missingConfig, configError, hasServiceKey, writeKeyError, fail } from './_supabase.js';
 import { requireAdmin } from './_adminAuth.js';
+import { ABOUT_DEFAULTS } from '../src/data/aboutDefaults.js';
 
 /**
  * About-page lists are stored in the existing `settings` table as JSON strings.
@@ -24,13 +25,16 @@ export async function readList(kind) {
     .maybeSingle();
 
   if (error) throw error;
-  if (!data?.value) return [];
+
+  // Aucune donnée sauvegardée → renvoyer le CV par défaut pour que la page
+  // publique et l'admin affichent la même chose dès le départ.
+  if (!data?.value) return ABOUT_DEFAULTS[kind] || [];
 
   try {
     const parsed = JSON.parse(data.value);
-    return Array.isArray(parsed) ? parsed : [];
+    return Array.isArray(parsed) ? parsed : ABOUT_DEFAULTS[kind] || [];
   } catch {
-    return [];
+    return ABOUT_DEFAULTS[kind] || [];
   }
 }
 
