@@ -99,7 +99,9 @@ const AboutManager = () => {
         const res = await adminFetch(activeTab.endpoint);
         if (res.ok) {
           const data = await res.json();
-          activeTab.setData(data.items || []);
+          // L'API renvoie { academic: [...] }, { certificates: [...] }, etc.
+          // (et non { items: [...] }) — on lit la clé correspondant à l'onglet actif.
+          activeTab.setData(data[activeTab.key] || data.items || []);
         }
       } catch {
         // Keep defaults
