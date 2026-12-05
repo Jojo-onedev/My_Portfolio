@@ -91,7 +91,7 @@ const Testimonials = () => {
   return (
     <section className="portfolio-testimonials">
       <div className="portfolio-container">
-        <ParticleWord word="CONFIANCE" className="portfolio-section-word" tone="light" />
+        <ParticleWord word="CONFIANCE" className="portfolio-section-word" />
         <div className="portfolio-section-intro">
           <h2>{t('home.testimonials.title')}</h2>
         </div>

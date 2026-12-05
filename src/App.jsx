@@ -1,6 +1,5 @@
 import React, { Suspense, useEffect, useState } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import { DarkModeProvider } from './context/DarkModeContext';
 import { I18nextProvider } from 'react-i18next';
 import Header from './components/Header/Header';
 import Hero from './components/Hero/Hero';

@@ -2,108 +2,13 @@
 /* Critique: Preserve the aubergine, red and ivory palette; omit unverified metrics and example testimonials. */
 /* waive 24b: fine spacing follows the supplied reference; major section rhythm remains deliberate. */
 /* waive 39b: the full-card project preview is intentional media interaction, not a compact control. */
+/* Mode clair permanent — palette unique du portfolio */
 :root {
-  --pf-ink: #19050a;
-  --pf-panel: #2c080e;
-  --pf-red: #871a1a;
-  --pf-coral: #fca5a5;
-  --pf-paper: #f4f4f6;
-  --pf-text: #f4f4f6;
-  --pf-text-soft: #cdb4b8;
-  --pf-ink-soft: #39272b;
-  --pf-grey: #52525b;
-  --pf-line: rgba(252, 165, 165, 0.18);
-  --pf-coral-line: rgba(252, 165, 165, 0.35);
-  --pf-soft-white: rgba(244, 244, 246, 0.82);
-  --pf-white-line: rgba(244, 244, 246, 0.2);
-  --pf-white-line-strong: rgba(244, 244, 246, 0.28);
-  --pf-white-line-soft: rgba(244, 244, 246, 0.3);
-  --pf-overlay: rgba(10, 2, 4, 0.84);
-  --pf-hero-glow: #4a0d14;
-  --pf-light-border: #d4d4dc;
-  --pf-light-border-strong: #c4c4cc;
-  --pf-field-border: #767681;
-  --pf-input-surface: #ececef;
-  --pf-project-glow: #5c1118;
-  --pf-project-shadow: rgba(0, 0, 0, 0.35);
-  --pf-card-shadow: rgba(0, 0, 0, 0.32);
-  --pf-paper-shadow: rgba(44, 8, 14, 0.14);
-  --pf-white-overlay: rgba(255, 255, 255, 0.2);
-  --pf-rule: rgba(244, 244, 246, 0.18);
-  --pf-rule-light: rgba(25, 5, 10, 0.16);
-  --pf-on-red: #ffffff; /* texte lisible sur fond --pf-red */
-  --pf-accent-soft: rgba(135, 26, 26, 0.14); /* fond d'accent discret */
-  --pf-accent-line: rgba(252, 165, 165, 0.25); /* bordure d'accent */
-  --pf-font-display: 'Alata', sans-serif;
-  --pf-font-body: 'Instrument Sans', sans-serif;
-  --pf-container: 1184px;
-  --pf-column-gap: 48px;
-}
-
-/* Overlay de modale adapté au thème */
-.pf-overlay {
-  position: absolute;
-  inset: 0;
-  background: var(--pf-overlay);
-  backdrop-filter: blur(12px);
-}
-
-/* Couleurs sémantiques pour le dashboard (adaptées au thème) */
-.pf-status-good { color: #4ade80; }
-.pf-status-warn { color: #fbbf24; }
-.pf-status-bad { color: #f87171; }
-.pf-status-good-bg { background: #4ade80; }
-.pf-status-warn-bg { background: #fbbf24; }
-.pf-status-bad-bg { background: #f87171; }
-.pf-status-bad-soft { color: #f87171; background: rgba(248, 113, 113, 0.12); }
-.pf-status-good-soft { color: #4ade80; background: rgba(74, 222, 128, 0.12); }
-.pf-status-good-border { border-color: rgba(74, 222, 128, 0.18); }
-html.light .pf-status-good-border { border-color: rgba(21, 128, 61, 0.18); }
-html.light .pf-status-good { color: #15803d; }
-html.light .pf-status-warn { color: #b45309; }
-html.light .pf-status-bad { color: #b91c1c; }
-html.light .pf-status-good-bg { background: #15803d; }
-html.light .pf-status-warn-bg { background: #b45309; }
-html.light .pf-status-bad-bg { background: #b91c1c; }
-html.light .pf-status-bad-soft { color: #b91c1c; background: rgba(185, 28, 28, 0.10); }
-html.light .pf-status-good-soft { color: #15803d; background: rgba(21, 128, 61, 0.10); }
-
-/* Bouton clair / sombre */
-.portfolio-theme-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 42px;
-  height: 42px;
-  flex: 0 0 auto;
-  border: 1px solid var(--pf-rule, var(--pf-line));
-  border-radius: 999px;
-  background: transparent;
-  color: var(--pf-text-soft);
-  font-size: 15px;
-  cursor: pointer;
-  transition: color 0.25s ease, border-color 0.25s ease, background 0.25s ease, transform 0.25s ease;
-}
-
-.portfolio-theme-toggle:hover {
-  color: var(--pf-coral);
-  border-color: var(--pf-coral-line, var(--pf-coral));
-  background: var(--pf-accent-soft);
-  transform: translateY(-2px);
-}
-
-.portfolio-theme-toggle:focus-visible {
-  outline: 2px solid var(--pf-coral);
-  outline-offset: 2px;
-}
-
-/* Mode clair : on inverse la palette tout en gardant le rouge aubergine. */
-html.light {
   --pf-ink: #f4f4f6;
   --pf-panel: #ffffff;
   --pf-red: #871a1a;
   --pf-coral: #871a1a;
-  --pf-paper: #f4f4f6; /* reste clair : c'est le fond papier, pas l'encre */
+  --pf-paper: #f4f4f6;
   --pf-text: #19050a;
   --pf-text-soft: #52525b;
   --pf-ink-soft: #e4e4e9;
@@ -127,28 +32,52 @@ html.light {
   --pf-white-overlay: rgba(25, 5, 10, 0.08);
   --pf-rule: rgba(25, 5, 10, 0.18);
   --pf-rule-light: rgba(25, 5, 10, 0.16);
+  --pf-on-red: #ffffff;
   --pf-accent-soft: rgba(135, 26, 26, 0.10);
   --pf-accent-line: rgba(135, 26, 26, 0.30);
+  --pf-font-display: 'Alata', sans-serif;
+  --pf-font-body: 'Instrument Sans', sans-serif;
+  --pf-container: 1184px;
+  --pf-column-gap: 48px;
 }
 
-html.light .portfolio-app,
-html.light .portfolio-hero,
-html.light .portfolio-projects,
-html.light .portfolio-method,
-html.light .portfolio-contact,
-html.light .portfolio-footer {
+/* Overlay de modale adapté au thème */
+.pf-overlay {
+  position: absolute;
+  inset: 0;
+  background: var(--pf-overlay);
+  backdrop-filter: blur(12px);
+}
+
+/* Couleurs sémantiques pour le dashboard */
+.pf-status-good { color: #15803d; }
+.pf-status-warn { color: #b45309; }
+.pf-status-bad { color: #b91c1c; }
+.pf-status-good-bg { background: #15803d; }
+.pf-status-warn-bg { background: #b45309; }
+.pf-status-bad-bg { background: #b91c1c; }
+.pf-status-bad-soft { color: #b91c1c; background: rgba(185, 28, 28, 0.10); }
+.pf-status-good-soft { color: #15803d; background: rgba(21, 128, 61, 0.10); }
+.pf-status-good-border { border-color: rgba(21, 128, 61, 0.18); }
+
+/* Fonds de section — palette claire permanente */
+.portfolio-app,
+.portfolio-hero,
+.portfolio-projects,
+.portfolio-method,
+.portfolio-contact,
+.portfolio-footer {
   background: var(--pf-ink);
   color: var(--pf-text);
 }
 
-html.light .portfolio-about,
-html.light .portfolio-testimonials {
+.portfolio-about,
+.portfolio-testimonials {
   background: var(--pf-paper);
   color: var(--pf-text);
 }
 
-/* Le bouton plein reste corail/rouge lisible sur fond clair */
-html.light .portfolio-button--solid {
+.portfolio-button--solid {
   background: var(--pf-red);
   color: #ffffff;
 }
@@ -168,10 +97,10 @@ html.light .portfolio-button--solid {
   color: var(--pf-text);
 }
 
-html.light .news-page,
-html.light .notfound-page,
-html.light .news-card,
-html.light .news-empty {
+.news-page,
+.notfound-page,
+.news-card,
+.news-empty {
   background: var(--pf-paper);
   color: var(--pf-text);
 }
@@ -222,8 +151,8 @@ html.light .news-empty {
   background: rgba(135, 26, 26, 0.12);
 }
 
-html.light .news-page .bg-red-500\/10,
-html.light .news-page .bg-red-500\/20 {
+.news-page .bg-red-500\/10,
+.news-page .bg-red-500\/20 {
   background: rgba(135, 26, 26, 0.08);
 }
 
@@ -1865,14 +1794,17 @@ body {
   -webkit-text-stroke: 1px var(--pf-particle-main);
 }
 
+/* Titres à particules — palette claire permanente.
+   light = rouge aubergine (pour les fonds 'paper'), dark = encre (fonds 'ink').
+   Les deux restent parfaitement lisibles sur fond clair. */
 .portfolio-particle-word[data-tone='light'] {
-  --pf-particle-main: var(--pf-ink);
-  --pf-particle-accent: var(--pf-red);
+  --pf-particle-main: var(--pf-red);
+  --pf-particle-accent: #b22222;
 }
 
 .portfolio-particle-word[data-tone='dark'] {
   --pf-particle-main: var(--pf-text);
-  --pf-particle-accent: var(--pf-coral);
+  --pf-particle-accent: var(--pf-red);
 }
 
 .portfolio-app .portfolio-hero-field {

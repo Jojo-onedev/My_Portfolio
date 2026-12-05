@@ -117,10 +117,10 @@ const News = () => {
             <span className="text-primary font-bold tracking-[0.3em] uppercase text-sm mb-4 block">
               Veille Technologique
             </span>
-            <h1 className="text-5xl md:text-7xl font-black text-gray-900 dark:text-white mb-8 tracking-tighter">
+            <h1 className="text-5xl md:text-7xl font-black mb-8 tracking-tighter" style={{ color: 'var(--pf-text)' }}>
               Actualités & <span className="gradient-text">Insights</span>.
             </h1>
-            <p className="text-xl text-gray-500 dark:text-gray-400 max-w-2xl mx-auto font-light leading-relaxed">
+            <p className="text-xl max-w-2xl mx-auto font-light leading-relaxed" style={{ color: 'var(--pf-text-soft)' }}>
               Rester à la pointe de l'innovation pour vous offrir les solutions les plus performantes.
             </p>
           </div>
@@ -134,8 +134,8 @@ const News = () => {
                   onClick={() => handleCategoryChange(cat)}
                   className={`px-6 py-2 rounded-2xl text-sm font-bold uppercase tracking-wider transition-all shadow-lg ${
                     selectedCategory === cat 
-                      ? 'bg-primary text-white shadow-primary/20' 
-                      : 'glass text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white border-gray-100 dark:border-white/5 bg-gray-50/50 dark:bg-transparent'
+                      ? 'bg-[var(--pf-red)] text-[var(--pf-on-red)] shadow-lg shadow-[var(--pf-red)]/20'
+                      : 'glass hover:text-[var(--pf-text)] border-[var(--pf-line)]'
                   }`}
                 >
                   {cat}
@@ -146,7 +146,7 @@ const News = () => {
             <button
               onClick={handleRefresh}
               disabled={loading}
-              className="px-8 py-3 glass border-gray-100 dark:border-white/5 text-gray-900 dark:text-white rounded-2xl hover:bg-gray-100 dark:hover:bg-white/5 transition-all flex items-center space-x-3 disabled:opacity-50 shadow-xl shadow-black/5"
+              className="px-8 py-3 glass border-[var(--pf-line)] text-[var(--pf-text)] rounded-2xl hover:bg-[var(--pf-accent-soft)] transition-all flex items-center space-x-3 disabled:opacity-50 shadow-lg"
             >
               <RefreshIcon className={`h-5 w-5 ${loading ? 'animate-spin' : ''}`} />
               <span className="font-bold uppercase tracking-widest text-xs">{loading ? t('loading') : t('news_refresh')}</span>

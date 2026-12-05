@@ -12,7 +12,6 @@ import {
   Cell,
 } from 'recharts';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useDarkMode } from '../../../context/DarkModeContext';
 import { adminFetch } from '../../../lib/api';
 
 const Dashboard = () => {
@@ -29,7 +28,6 @@ const Dashboard = () => {
   const [healthAudit, setHealthAudit] = useState(null);
   const [isAuditing, setIsAuditing] = useState(false);
   const isMounted = useRef(true);
-  const { theme } = useDarkMode();
 
   // Couleurs des graphiques lues depuis les tokens du thème courant
   const [chartColors, setChartColors] = useState({
@@ -47,7 +45,7 @@ const Dashboard = () => {
       soft: v('--pf-text-soft') || '#cdb4b8',
       ink: v('--pf-ink') || '#19050a',
     });
-  }, [theme]);
+  }, []);
 
   const fetchStats = async () => {
     try {

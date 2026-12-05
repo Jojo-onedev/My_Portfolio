@@ -37,7 +37,7 @@ const About = () => {
     <>
       <section className="portfolio-friction">
         <div className="portfolio-container">
-          <ParticleWord word="FREINS" className="portfolio-section-word" tone="light" />
+          <ParticleWord word="FREINS" className="portfolio-section-word" />
           <div className="portfolio-section-intro">
             <h2>{t('home.friction.title')}</h2>
           </div>
