@@ -104,7 +104,7 @@ const News = () => {
   const isEmpty = !loading && !error && news.length === 0;
 
   return (
-    <section className="py-32 min-h-screen bg-white dark:bg-[#121212] transition-colors duration-500 overflow-hidden">
+    <section className="news-page py-32 min-h-screen transition-colors duration-500 overflow-hidden" style={{ background: 'var(--pf-ink)', color: 'var(--pf-text)' }}>
       <SEO 
         title="Actualités & Veille"
         description="Suivez mes dernières découvertes et articles sur le développement web, le design et les nouvelles technologies."

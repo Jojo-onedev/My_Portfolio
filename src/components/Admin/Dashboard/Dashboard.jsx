@@ -12,22 +12,42 @@ import {
   Cell,
 } from 'recharts';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useDarkMode } from '../../../context/DarkModeContext';
 import { adminFetch } from '../../../lib/api';
 
 const Dashboard = () => {
   const [visitData, setVisitData] = useState([]);
   const [pageViews, setPageViews] = useState([]);
   const [stats, setStats] = useState([
-    { label: 'Visites Totales', value: '0', change: '0%', color: 'text-coral' },
-    { label: 'Visiteurs Uniques', value: '0', change: '0%', color: 'text-green-400' },
-    { label: 'Projets Actifs', value: '0', change: 'Live', color: 'text-red-400' },
-    { label: 'Uptime', value: '99.9%', change: 'Stable', color: 'text-purple-400' },
+    { label: 'Visites Totales', value: '0', change: '0%' },
+    { label: 'Visiteurs Uniques', value: '0', change: '0%' },
+    { label: 'Projets Actifs', value: '0', change: 'Live' },
+    { label: 'Uptime', value: '99.9%', change: 'Stable' },
   ]);
   const [topCountries, setTopCountries] = useState([]);
   const [referrers, setReferrers] = useState([]);
   const [healthAudit, setHealthAudit] = useState(null);
   const [isAuditing, setIsAuditing] = useState(false);
   const isMounted = useRef(true);
+  const { theme } = useDarkMode();
+
+  // Couleurs des graphiques lues depuis les tokens du thème courant
+  const [chartColors, setChartColors] = useState({
+    red: '#871A1A',
+    line: 'rgba(252,165,165,0.18)',
+    soft: '#cdb4b8',
+    ink: '#19050a',
+  });
+  useEffect(() => {
+    const style = getComputedStyle(document.documentElement);
+    const v = (name) => style.getPropertyValue(name).trim();
+    setChartColors({
+      red: v('--pf-red') || '#871A1A',
+      line: v('--pf-line') || 'rgba(252,165,165,0.18)',
+      soft: v('--pf-text-soft') || '#cdb4b8',
+      ink: v('--pf-ink') || '#19050a',
+    });
+  }, [theme]);
 
   const fetchStats = async () => {
     try {
@@ -82,7 +102,7 @@ const Dashboard = () => {
           </button>
           <button
             onClick={fetchStats}
-            className="px-6 py-3 bg-[var(--pf-red)] text-[var(--pf-paper)] rounded-[28px] [font-family:var(--pf-font-body)] text-[10px] font-bold uppercase tracking-widest shadow-xl shadow-[var(--pf-red)]/20 hover:bg-[var(--pf-coral)] hover:text-[var(--pf-ink)] transition-all"
+            className="px-6 py-3 bg-[var(--pf-red)] text-[var(--pf-on-red)] rounded-[28px] [font-family:var(--pf-font-body)] text-[10px] font-bold uppercase tracking-widest shadow-xl shadow-[var(--pf-red)]/20 hover:bg-[var(--pf-coral)] hover:text-[var(--pf-ink)] transition-all"
           >
             Rafraîchir
           </button>
@@ -110,7 +130,7 @@ const Dashboard = () => {
                     <span className="text-[10px] font-bold [font-family:var(--pf-font-body)] uppercase tracking-widest text-[var(--pf-text-soft)]">{key}</span>
                     <span
                       className={`text-xl font-black [font-family:var(--pf-font-display)] ${
-                        data.score > 80 ? 'text-green-400' : data.score > 50 ? 'text-yellow-400' : 'text-red-400'
+                        data.score > 80 ? 'pf-status-good' : data.score > 50 ? 'pf-status-warn' : 'pf-status-bad'
                       }`}
                     >
                       {data.score}%
@@ -121,26 +141,26 @@ const Dashboard = () => {
                       initial={{ width: 0 }}
                       animate={{ width: `${data.score}%` }}
                       className={`h-full ${
-                        data.score > 80 ? 'bg-green-400' : data.score > 50 ? 'bg-yellow-400' : 'bg-red-400'
+                        data.score > 80 ? 'pf-status-good-bg' : data.score > 50 ? 'pf-status-warn-bg' : 'pf-status-bad-bg'
                       }`}
                     />
                   </div>
                   <div className="space-y-2">
                     {data.issues.length > 0 ? (
                       data.issues.map((issue, idx) => (
-                        <p key={idx} className="text-[10px] text-red-400 bg-red-400/10 px-3 py-1.5 rounded-lg flex items-center [font-family:var(--pf-font-body)]">
+                        <p key={idx} className="text-[10px] pf-status-bad-soft px-3 py-1.5 rounded-lg flex items-center [font-family:var(--pf-font-body)]">
                           <span className="mr-2">⚠</span> {issue}
                         </p>
                       ))
                     ) : (
-                      <p className="text-[10px] text-green-400 bg-green-400/10 px-3 py-1.5 rounded-lg flex items-center [font-family:var(--pf-font-body)]">
+                      <p className="text-[10px] pf-status-good-soft px-3 py-1.5 rounded-lg flex items-center [font-family:var(--pf-font-body)]">
                         <span className="mr-2">✔</span> Aucun problème détecté
                       </p>
                     )}
                     {data.passed && data.passed.length > 0 && (
-                      <div className="space-y-1 mt-2 pt-2 border-t border-green-400/10">
+                      <div className="space-y-1 mt-2 pt-2 border-t pf-status-good-border">
                         {data.passed.map((pass, idx) => (
-                          <p key={idx} className="text-[10px] text-green-400 bg-green-400/10 px-3 py-1 rounded-lg flex items-center [font-family:var(--pf-font-body)]">
+                          <p key={idx} className="text-[10px] pf-status-good-soft px-3 py-1 rounded-lg flex items-center [font-family:var(--pf-font-body)]">
                             <span className="mr-2">✓</span> {pass}
                           </p>
                         ))}
@@ -167,7 +187,7 @@ const Dashboard = () => {
             <p className="text-[10px] text-[var(--pf-text-soft)] uppercase tracking-widest font-bold mb-2 [font-family:var(--pf-font-body)]">{stat.label}</p>
             <div className="flex items-end justify-between">
               <span className="text-3xl font-black [font-family:var(--pf-font-display)] text-[var(--pf-text)]">{stat.value}</span>
-              <span className={`text-xs font-bold [font-family:var(--pf-font-body)] ${stat.change.startsWith('+') ? 'text-green-400' : 'text-red-400'}`}>
+              <span className={`text-xs font-bold [font-family:var(--pf-font-body)] ${stat.change.startsWith('+') ? 'pf-status-good' : 'pf-status-bad'}`}>
                 {stat.change}
               </span>
             </div>
@@ -185,18 +205,18 @@ const Dashboard = () => {
               <AreaChart data={visitData}>
                 <defs>
                   <linearGradient id="colorVisits" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#871A1A" stopOpacity={0.3} />
-                    <stop offset="95%" stopColor="#871A1A" stopOpacity={0} />
+                    <stop offset="5%" stopColor={chartColors.red} stopOpacity={0.3} />
+                    <stop offset="95%" stopColor={chartColors.red} stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(252,165,165,0.18)" />
-                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#cdb4b8' }} />
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={chartColors.line} />
+                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: chartColors.soft }} />
                 <YAxis hide />
                 <Tooltip
-                  contentStyle={{ backgroundColor: '#19050a', border: 'none', borderRadius: '12px', color: '#fff' }}
-                  itemStyle={{ color: '#871A1A' }}
+                  contentStyle={{ backgroundColor: chartColors.ink, border: 'none', borderRadius: '12px', color: chartColors.soft }}
+                  itemStyle={{ color: chartColors.red }}
                 />
-                <Area type="monotone" dataKey="visits" stroke="#871A1A" strokeWidth={4} fillOpacity={1} fill="url(#colorVisits)" />
+                <Area type="monotone" dataKey="visits" stroke={chartColors.red} strokeWidth={4} fillOpacity={1} fill="url(#colorVisits)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -236,10 +256,10 @@ const Dashboard = () => {
           <div className="h-[300px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={pageViews.length > 0 ? pageViews : [{ name: 'Vide', value: 0 }]}>
-                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: '#cdb4b8' }} />
+                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: chartColors.soft }} />
                 <Bar dataKey="value" radius={[10, 10, 0, 0]}>
                   {pageViews.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={index === 0 ? '#871A1A' : '#cdb4b8'} />
+                    <Cell key={`cell-${index}`} fill={index === 0 ? chartColors.red : chartColors.soft} />
                   ))}
                 </Bar>
               </BarChart>
@@ -256,13 +276,13 @@ const Dashboard = () => {
                 <div key={i} className="space-y-2">
                   <div className="flex justify-between text-xs font-bold uppercase tracking-widest [font-family:var(--pf-font-body)]">
                     <span className="text-[var(--pf-text)]">{c.name}</span>
-                    <span className="text-purple-400">{c.value} clics</span>
+                    <span className="text-[var(--pf-red)]">{c.value} clics</span>
                   </div>
                   <div className="h-1.5 w-full bg-[var(--pf-line)] rounded-full overflow-hidden">
                     <motion.div
                       initial={{ width: 0 }}
                       animate={{ width: `${Math.min(100, (c.value / (parseInt(stats[0].value.replace(/\D/g, '')) || 1)) * 100)}%` }}
-                      className="h-full bg-purple-400"
+                      className="h-full bg-[var(--pf-red)]"
                     />
                   </div>
                 </div>

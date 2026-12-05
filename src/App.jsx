@@ -92,8 +92,11 @@ function App() {
 
   if (!isReady) {
     return (
-      <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#121212]">
-        <div className="w-3 h-3 bg-primary rounded-full animate-pulse" />
+      <div
+        className="fixed inset-0 z-[9999] flex items-center justify-center"
+        style={{ background: 'var(--pf-ink)' }}
+      >
+        <div className="w-3 h-3 rounded-full animate-pulse" style={{ background: 'var(--pf-red)' }} />
       </div>
     );
   }

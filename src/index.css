@@ -16,7 +16,10 @@ html {
 }
 
 body {
-  @apply bg-[#f1f3f6] dark:bg-[#121212] text-gray-800 dark:text-gray-200 antialiased transition-colors duration-500;
+  background: var(--pf-ink);
+  color: var(--pf-text);
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.5s ease, color 0.5s ease;
   min-height: 100vh;
   font-family: var(--pf-font-body), system-ui, -apple-system, sans-serif;
   overflow-x: clip;

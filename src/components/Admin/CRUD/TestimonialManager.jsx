@@ -97,7 +97,7 @@ const TestimonialManager = () => {
         </div>
         <button
           onClick={() => openModal()}
-          className="flex items-center space-x-3 bg-[var(--pf-red)] text-[var(--pf-paper)] px-8 py-4 rounded-[28px] font-black uppercase tracking-widest text-xs shadow-xl shadow-[var(--pf-red)]/20 hover:bg-[var(--pf-coral)] hover:text-[var(--pf-ink)] transition-all"
+          className="flex items-center space-x-3 bg-[var(--pf-red)] text-[var(--pf-on-red)] px-8 py-4 rounded-[28px] font-black uppercase tracking-widest text-xs shadow-xl shadow-[var(--pf-red)]/20 hover:bg-[var(--pf-coral)] hover:text-[var(--pf-ink)] transition-all"
         >
           <PlusIcon className="w-5 h-5" />
           <span>Nouveau Témoignage</span>
@@ -127,7 +127,7 @@ const TestimonialManager = () => {
                 <button
                   onClick={() => handleDelete(t.id)}
                   aria-label={`Supprimer le témoignage de ${t.name}`}
-                  className="p-2 rounded-lg border border-[var(--pf-line)] bg-[var(--pf-panel)] text-[var(--pf-text-soft)] hover:text-red-400"
+                  className="p-2 rounded-lg border border-[var(--pf-line)] bg-[var(--pf-panel)] text-[var(--pf-text-soft)] hover:text-[var(--pf-red)]"
                 >
                   <TrashIcon className="w-4 h-4" />
                 </button>
@@ -155,7 +155,7 @@ const TestimonialManager = () => {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setIsModalOpen(false)}
-              className="absolute inset-0 bg-black/60 backdrop-blur-md"
+              className="pf-overlay"
             />
             <motion.div
               initial={{ opacity: 0, scale: 0.9 }}
@@ -240,7 +240,7 @@ const TestimonialManager = () => {
                   </button>
                   <button
                     type="submit"
-                    className="flex-1 py-4 bg-[var(--pf-red)] text-[var(--pf-paper)] font-black uppercase text-[10px] tracking-widest shadow-xl shadow-[var(--pf-red)]/20 rounded-lg [font-family:var(--pf-font-body)]"
+                    className="flex-1 py-4 bg-[var(--pf-red)] text-[var(--pf-on-red)] font-black uppercase text-[10px] tracking-widest shadow-xl shadow-[var(--pf-red)]/20 rounded-lg [font-family:var(--pf-font-body)]"
                   >
                     Enregistrer
                   </button>

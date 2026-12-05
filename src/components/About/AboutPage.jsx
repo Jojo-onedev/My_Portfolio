@@ -151,7 +151,7 @@ const AboutPage = () => {
                   style={{
                     borderColor: 'var(--pf-line)',
                     background: 'var(--pf-ink)',
-                    boxShadow: '0 20px 40px rgba(10,2,4,0.3)',
+                    boxShadow: '0 20px 40px var(--pf-card-shadow)',
                   }}
                 >
                   <div
@@ -162,8 +162,8 @@ const AboutPage = () => {
                   <div
                     className="relative mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-[22px] border"
                     style={{
-                      background: 'rgba(135,26,26,0.14)',
-                      borderColor: 'rgba(252,165,165,0.20)',
+                      background: 'var(--pf-accent-soft)',
+                      borderColor: 'var(--pf-accent-line)',
                     }}
                   >
                     <FontAwesomeIcon

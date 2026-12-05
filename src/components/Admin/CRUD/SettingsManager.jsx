@@ -184,7 +184,7 @@ const SettingsManager = () => {
         <button
           type="submit"
           disabled={saving}
-          className="flex items-center space-x-4 bg-[var(--pf-red)] text-[var(--pf-paper)] px-10 py-5 rounded-[28px] font-black uppercase tracking-widest text-sm shadow-xl shadow-[var(--pf-red)]/40 hover:bg-[var(--pf-coral)] hover:text-[var(--pf-ink)] transition-all disabled:opacity-50 [font-family:var(--pf-font-body)]"
+          className="flex items-center space-x-4 bg-[var(--pf-red)] text-[var(--pf-on-red)] px-10 py-5 rounded-[28px] font-black uppercase tracking-widest text-sm shadow-xl shadow-[var(--pf-red)]/40 hover:bg-[var(--pf-coral)] hover:text-[var(--pf-ink)] transition-all disabled:opacity-50 [font-family:var(--pf-font-body)]"
         >
           <SaveIcon className="w-5 h-5" />
           <span>{saving ? 'Enregistrement…' : 'Sauvegarder les modifications'}</span>

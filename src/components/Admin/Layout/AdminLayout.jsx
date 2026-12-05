@@ -32,7 +32,7 @@ const AdminLayout = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-[var(--pf-ink)] text-[var(--pf-text)] flex transition-colors duration-500 overflow-hidden font-sans selection:bg-[var(--pf-red)] selection:text-[var(--pf-paper)]">
+    <div className="min-h-screen bg-[var(--pf-ink)] text-[var(--pf-text)] flex transition-colors duration-500 overflow-hidden font-sans selection:bg-[var(--pf-red)] selection:text-[var(--pf-on-red)]">
       {/* Sidebar */}
       <aside className="w-80 h-screen sticky top-0 bg-[var(--pf-panel)] border-r border-[var(--pf-line)] p-8 flex flex-col z-20">
         <div className="mb-12">
@@ -47,7 +47,7 @@ const AdminLayout = () => {
               to={item.path}
               className={({ isActive }) =>
                 `flex items-center space-x-4 px-6 py-4 rounded-[28px] transition-all duration-300 font-bold text-sm uppercase tracking-widest [font-family:var(--pf-font-body)] ${isActive
-                  ? 'bg-[var(--pf-red)] text-[var(--pf-paper)] shadow-xl shadow-[var(--pf-red)]/20 scale-105'
+                  ? 'bg-[var(--pf-red)] text-[var(--pf-on-red)] shadow-xl shadow-[var(--pf-red)]/20 scale-105'
                   : 'text-[var(--pf-text-soft)] hover:text-[var(--pf-text)] hover:bg-[var(--pf-line)]'
                 }`
               }

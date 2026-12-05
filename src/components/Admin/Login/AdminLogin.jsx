@@ -148,7 +148,7 @@ const AdminLogin = () => {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               role="alert"
-              className="text-red-400 text-[10px] font-bold text-center uppercase tracking-widest bg-red-400/10 py-3 rounded-lg [font-family:var(--pf-font-body)]"
+              className="pf-status-bad-soft text-[10px] font-bold text-center uppercase tracking-widest py-3 rounded-lg [font-family:var(--pf-font-body)]"
             >
               {error}
             </motion.p>
@@ -157,7 +157,7 @@ const AdminLogin = () => {
           <button
             type="submit"
             disabled={isLoading || isLocked}
-            className="w-full py-5 rounded-[28px] bg-[var(--pf-red)] text-[var(--pf-paper)] font-black uppercase tracking-widest text-sm shadow-xl shadow-[var(--pf-red)]/30 hover:bg-[var(--pf-coral)] hover:text-[var(--pf-ink)] transition-all active:scale-95 disabled:opacity-50 disabled:grayscale disabled:cursor-not-allowed [font-family:var(--pf-font-body)]"
+            className="w-full py-5 rounded-[28px] bg-[var(--pf-red)] text-[var(--pf-on-red)] font-black uppercase tracking-widest text-sm shadow-xl shadow-[var(--pf-red)]/30 hover:bg-[var(--pf-coral)] hover:text-[var(--pf-ink)] transition-all active:scale-95 disabled:opacity-50 disabled:grayscale disabled:cursor-not-allowed [font-family:var(--pf-font-body)]"
           >
             {isLoading ? 'Vérification…' : "S'authentifier"}
           </button>

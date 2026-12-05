@@ -96,8 +96,8 @@ const Timeline = ({ items = [], variant = 'professional' }) => {
                   <div
                     className="flex h-5 w-5 items-center justify-center rounded-full border"
                     style={{
-                      background: 'rgba(135,26,26,0.18)',
-                      borderColor: 'rgba(252,165,165,0.35)',
+                      background: 'var(--pf-accent-soft)',
+                      borderColor: 'var(--pf-accent-line)',
                     }}
                   >
                     <FontAwesomeIcon
@@ -125,7 +125,7 @@ const Timeline = ({ items = [], variant = 'professional' }) => {
                   style={{
                     borderColor: 'var(--pf-line)',
                     background: 'var(--pf-panel)',
-                    boxShadow: '0 24px 48px rgba(10,2,4,0.35)',
+                    boxShadow: '0 24px 48px var(--pf-card-shadow)',
                   }}
                 >
                   <div
@@ -163,9 +163,9 @@ const Timeline = ({ items = [], variant = 'professional' }) => {
                           key={tag}
                           className="flex items-center gap-1.5 rounded-full border px-3 py-1 text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)]"
                           style={{
-                            borderColor: 'rgba(252,165,165,0.25)',
+                            borderColor: 'var(--pf-accent-line)',
                             color: 'var(--pf-coral)',
-                            background: 'rgba(135,26,26,0.10)',
+                            background: 'var(--pf-accent-soft)',
                           }}
                         >
                           <FontAwesomeIcon icon={faCode} />

@@ -71,15 +71,15 @@ const SkillsCarousel = ({ items = [], speed = 'normal', direction = 'left', paus
               style={{
                 borderColor: 'var(--pf-line)',
                 background: 'linear-gradient(180deg, var(--pf-panel), var(--pf-ink))',
-                boxShadow: '0 20px 40px rgba(10,2,4,0.3)',
+                boxShadow: '0 20px 40px var(--pf-card-shadow)',
               }}
             >
               <div className="mb-4 flex items-center justify-between">
                 <div
                   className="flex h-11 w-11 items-center justify-center rounded-[14px] border"
                   style={{
-                    background: 'rgba(135,26,26,0.14)',
-                    borderColor: 'rgba(252,165,165,0.20)',
+                    background: 'var(--pf-accent-soft)',
+                    borderColor: 'var(--pf-accent-line)',
                   }}
                 >
                   <FontAwesomeIcon icon={icon} style={{ color: 'var(--pf-coral)' }} />

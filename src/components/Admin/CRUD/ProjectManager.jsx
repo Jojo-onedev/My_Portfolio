@@ -105,7 +105,7 @@ const ProjectManager = () => {
         </div>
         <button
           onClick={() => openModal()}
-          className="flex items-center space-x-3 bg-[var(--pf-red)] text-[var(--pf-paper)] px-8 py-4 rounded-[28px] font-black uppercase tracking-widest text-xs shadow-xl shadow-[var(--pf-red)]/20 hover:bg-[var(--pf-coral)] hover:text-[var(--pf-ink)] transition-all"
+          className="flex items-center space-x-3 bg-[var(--pf-red)] text-[var(--pf-on-red)] px-8 py-4 rounded-[28px] font-black uppercase tracking-widest text-xs shadow-xl shadow-[var(--pf-red)]/20 hover:bg-[var(--pf-coral)] hover:text-[var(--pf-ink)] transition-all"
         >
           <PlusIcon className="w-5 h-5" />
           <span>Nouveau Projet</span>
@@ -167,7 +167,7 @@ const ProjectManager = () => {
                         <button
                           onClick={() => handleDelete(project.id)}
                           aria-label={`Supprimer ${project.title}`}
-                          className="p-2 text-[var(--pf-text-soft)] hover:text-red-400 transition-colors"
+                          className="p-2 text-[var(--pf-text-soft)] hover:text-[var(--pf-red)] transition-colors"
                         >
                           <TrashIcon className="w-5 h-5" />
                         </button>
@@ -190,7 +190,7 @@ const ProjectManager = () => {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setIsModalOpen(false)}
-              className="absolute inset-0 bg-black/60 backdrop-blur-md"
+              className="pf-overlay"
             />
             <motion.div
               initial={{ opacity: 0, scale: 0.9, y: 20 }}
@@ -300,7 +300,7 @@ const ProjectManager = () => {
                   </button>
                   <button
                     type="submit"
-                    className="flex-1 py-4 rounded-lg bg-[var(--pf-red)] text-[var(--pf-paper)] font-black uppercase tracking-widest text-[10px] shadow-xl shadow-[var(--pf-red)]/20 hover:bg-[var(--pf-coral)] hover:text-[var(--pf-ink)] transition-all [font-family:var(--pf-font-body)]"
+                    className="flex-1 py-4 rounded-lg bg-[var(--pf-red)] text-[var(--pf-on-red)] font-black uppercase tracking-widest text-[10px] shadow-xl shadow-[var(--pf-red)]/20 hover:bg-[var(--pf-coral)] hover:text-[var(--pf-ink)] transition-all [font-family:var(--pf-font-body)]"
                   >
                     Enregistrer
                   </button>

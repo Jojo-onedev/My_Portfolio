@@ -64,7 +64,7 @@ const ExperienceStack = ({ items = [], variant = 'professional' }) => {
               transformOrigin: 'top center',
               borderColor: 'var(--pf-line)',
               background: 'linear-gradient(145deg, var(--pf-panel), var(--pf-ink))',
-              boxShadow: '0 30px 60px rgba(10,2,4,0.45)',
+              boxShadow: '0 30px 60px var(--pf-card-shadow)',
             }}
             animate={{
               top: index * CARD_OFFSET,
@@ -104,9 +104,9 @@ const ExperienceStack = ({ items = [], variant = 'professional' }) => {
                     key={tag}
                     className="flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[9px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)]"
                     style={{
-                      borderColor: 'rgba(252,165,165,0.25)',
+                      borderColor: 'var(--pf-accent-line)',
                       color: 'var(--pf-coral)',
-                      background: 'rgba(135,26,26,0.10)',
+                      background: 'var(--pf-accent-soft)',
                     }}
                   >
                     <FontAwesomeIcon icon={faCode} />
