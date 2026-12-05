@@ -58,17 +58,17 @@ const DEFAULT_CERTIFICATES = [
 ];
 
 const DEFAULT_SKILLS = [
-  { name: 'HTML', level: 'Avancé' },
-  { name: 'CSS', level: 'Avancé' },
-  { name: 'JavaScript', level: 'Intermédiaire' },
-  { name: 'React JS', level: 'Débutant' },
-  { name: 'Tailwind', level: 'Intermédiaire' },
-  { name: 'Python (Flask)', level: 'Intermédiaire' },
-  { name: 'Git', level: 'Intermédiaire' },
-  { name: 'GitHub', level: 'Intermédiaire' },
-  { name: 'Travail en équipe', level: 'Bon' },
-  { name: 'Communication', level: 'Bon' },
-  { name: 'Autodidacte', level: 'Bon' },
+  { id: 1, name: 'HTML', level: 'Avancé' },
+  { id: 2, name: 'CSS', level: 'Avancé' },
+  { id: 3, name: 'JavaScript', level: 'Intermédiaire' },
+  { id: 4, name: 'React JS', level: 'Débutant' },
+  { id: 5, name: 'Tailwind', level: 'Intermédiaire' },
+  { id: 6, name: 'Python (Flask)', level: 'Intermédiaire' },
+  { id: 7, name: 'Git', level: 'Intermédiaire' },
+  { id: 8, name: 'GitHub', level: 'Intermédiaire' },
+  { id: 9, name: 'Travail en équipe', level: 'Bon' },
+  { id: 10, name: 'Communication', level: 'Bon' },
+  { id: 11, name: 'Autodidacte', level: 'Bon' },
 ];
 
 const AboutManager = () => {
@@ -248,9 +248,9 @@ const AboutManager = () => {
             Aucun élément
           </div>
         ) : (
-          activeTab.data.map((item) => (
+          activeTab.data.map((item, index) => (
             <div
-              key={item.id}
+              key={item.id || `${activeTab.key}-${item.name || item.degree || item.title}-${index}`}
               className="border border-[var(--pf-line)] bg-[var(--pf-panel)] rounded-[28px] p-6 flex flex-col group"
             >
               <div className="flex justify-between items-start mb-4">
