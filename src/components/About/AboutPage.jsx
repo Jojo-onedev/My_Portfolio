@@ -3,7 +3,8 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useTranslation } from 'react-i18next';
 import ParticleWord from '../ParticleWord/ParticleWord';
-import Timeline, { getIcon } from './Timeline';
+import { getIcon } from './Timeline';
+import ExperienceStack from './ExperienceStack';
 import SkillsCarousel from './SkillsCarousel';
 
 const AboutPage = () => {
@@ -100,7 +101,7 @@ const AboutPage = () => {
         <section id="about-academic" className="py-20 border-t border-[var(--pf-line)] bg-[var(--pf-panel)]">
           <div className="portfolio-container">
             <SectionTitle word="FORMATION">Parcours Académique</SectionTitle>
-            <Timeline items={academic} variant="academic" />
+            <ExperienceStack items={academic} variant="academic" />
           </div>
         </section>
       )}
@@ -110,7 +111,7 @@ const AboutPage = () => {
         <section id="about-professional" className="py-20 border-t border-[var(--pf-line)] bg-[var(--pf-panel)]">
           <div className="portfolio-container">
             <SectionTitle word="EXPÉRIENCE">Expérience Professionnelle</SectionTitle>
-            <Timeline items={professional} variant="professional" />
+            <ExperienceStack items={professional} variant="professional" />
           </div>
         </section>
       )}
