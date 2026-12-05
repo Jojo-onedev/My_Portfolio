@@ -1,6 +1,7 @@
 import React from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAdminAuth } from '../../../context/AdminAuthContext';
+import ThemeToggle from '../../ThemeToggle/ThemeToggle';
 import {
   ChartBarIcon,
   BriefcaseIcon,
@@ -58,6 +59,10 @@ const AdminLayout = () => {
         </nav>
 
         <div className="mt-auto space-y-4 pt-8 border-t border-[var(--pf-line)]">
+          <div className="flex items-center justify-between px-6 py-2">
+            <span className="text-[var(--pf-text-soft)] font-bold text-sm uppercase tracking-widest [font-family:var(--pf-font-body)]">Thème</span>
+            <ThemeToggle />
+          </div>
           <NavLink
             to="/"
             className="flex items-center space-x-4 px-6 py-4 text-[var(--pf-text-soft)] hover:text-[var(--pf-text)] font-bold text-sm uppercase tracking-widest [font-family:var(--pf-font-body)]"

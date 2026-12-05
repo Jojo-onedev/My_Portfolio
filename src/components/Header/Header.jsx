@@ -4,6 +4,7 @@ import { MenuIcon, XIcon } from '@heroicons/react/solid';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import LanguageSwitcher from '../LanguageSwitcher/LanguageSwitcher';
+import ThemeToggle from '../ThemeToggle/ThemeToggle';
 
 const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -32,6 +33,7 @@ const Header = () => {
         </div>
 
         <div className="portfolio-nav-actions">
+          <ThemeToggle />
           <LanguageSwitcher />
           <a className="portfolio-nav-cta" href="/#contact">{t('header.cta')}</a>
           <button
@@ -62,6 +64,10 @@ const Header = () => {
               <a key={item.href} href={item.href} onClick={closeMenu}>{item.text}</a>
             ))}
             <Link to="/news" onClick={closeMenu}>{t('header.news')}</Link>
+            <div className="portfolio-mobile-actions">
+              <ThemeToggle />
+              <LanguageSwitcher />
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

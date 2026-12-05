@@ -37,6 +37,89 @@
   --pf-column-gap: 48px;
 }
 
+/* Bouton clair / sombre */
+.portfolio-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  border: 1px solid var(--pf-rule, var(--pf-line));
+  border-radius: 999px;
+  background: transparent;
+  color: var(--pf-text-soft);
+  font-size: 15px;
+  cursor: pointer;
+  transition: color 0.25s ease, border-color 0.25s ease, background 0.25s ease, transform 0.25s ease;
+}
+
+.portfolio-theme-toggle:hover {
+  color: var(--pf-coral);
+  border-color: var(--pf-coral-line, var(--pf-coral));
+  background: rgba(135, 26, 26, 0.1);
+  transform: translateY(-2px);
+}
+
+.portfolio-theme-toggle:focus-visible {
+  outline: 2px solid var(--pf-coral);
+  outline-offset: 2px;
+}
+
+/* Mode clair : on inverse la palette tout en gardant le rouge aubergine. */
+html.light {
+  --pf-ink: #f4f4f6;
+  --pf-panel: #ffffff;
+  --pf-red: #871a1a;
+  --pf-coral: #871a1a;
+  --pf-paper: #19050a;
+  --pf-text: #19050a;
+  --pf-text-soft: #52525b;
+  --pf-ink-soft: #e4e4e9;
+  --pf-grey: #71717a;
+  --pf-line: rgba(25, 5, 10, 0.16);
+  --pf-coral-line: rgba(135, 26, 26, 0.35);
+  --pf-soft-white: rgba(25, 5, 10, 0.82);
+  --pf-white-line: rgba(25, 5, 10, 0.2);
+  --pf-white-line-strong: rgba(25, 5, 10, 0.28);
+  --pf-white-line-soft: rgba(25, 5, 10, 0.3);
+  --pf-overlay: rgba(244, 244, 246, 0.88);
+  --pf-hero-glow: #f0d6d6;
+  --pf-light-border: #d4d4dc;
+  --pf-light-border-strong: #b8b8c0;
+  --pf-field-border: #a1a1aa;
+  --pf-input-surface: #ffffff;
+  --pf-project-glow: #f3dcdc;
+  --pf-project-shadow: rgba(44, 8, 14, 0.12);
+  --pf-card-shadow: rgba(44, 8, 14, 0.10);
+  --pf-paper-shadow: rgba(25, 5, 10, 0.10);
+  --pf-white-overlay: rgba(25, 5, 10, 0.08);
+  --pf-rule: rgba(25, 5, 10, 0.18);
+  --pf-rule-light: rgba(25, 5, 10, 0.16);
+}
+
+html.light .portfolio-app,
+html.light .portfolio-hero,
+html.light .portfolio-projects,
+html.light .portfolio-method,
+html.light .portfolio-contact,
+html.light .portfolio-footer {
+  background: var(--pf-ink);
+  color: var(--pf-text);
+}
+
+html.light .portfolio-about,
+html.light .portfolio-testimonials {
+  background: var(--pf-paper);
+  color: var(--pf-text);
+}
+
+/* Le bouton plein reste corail/rouge lisible sur fond clair */
+html.light .portfolio-button--solid {
+  background: var(--pf-red);
+  color: #ffffff;
+}
+
 html,
 body {
   overflow-x: clip;
