@@ -56,9 +56,9 @@ export const DEFAULT_PROFESSIONAL = [
 ];
 
 export const DEFAULT_CERTIFICATES = [
-  { id: 1, name: 'MIABE Hackathon 2026 — 1er Prix', issuer: 'MIABE', year: '2026', icon: '🏆' },
-  { id: 2, name: 'Licence en Informatique', issuer: 'Burkina Institute of Technology', year: '2026', icon: '🎓' },
-  { id: 3, name: 'Baccalauréat Série Scientifique', issuer: 'Collège Sainte Thérèse de Zoula', year: '2023', icon: '📜' },
+  { id: 1, name: 'MIABE Hackathon 2026 — 1er Prix', issuer: 'MIABE', year: '2026', icon: 'trophy' },
+  { id: 2, name: 'Licence en Informatique', issuer: 'Burkina Institute of Technology', year: '2026', icon: 'graduationCap' },
+  { id: 3, name: 'Baccalauréat Série Scientifique', issuer: 'Collège Sainte Thérèse de Zoula', year: '2023', icon: 'certificate' },
 ];
 
 export const DEFAULT_SKILLS = [

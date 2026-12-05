@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useTranslation } from 'react-i18next';
 import ParticleWord from '../ParticleWord/ParticleWord';
-import Timeline from './Timeline';
+import Timeline, { getIcon } from './Timeline';
 
 const AboutPage = () => {
   const [settings, setSettings] = useState({});
@@ -207,7 +208,11 @@ const AboutPage = () => {
                       borderColor: 'rgba(252,165,165,0.20)',
                     }}
                   >
-                    <span className="text-2xl" aria-hidden="true">{item.icon || '📜'}</span>
+                    <FontAwesomeIcon
+                      icon={getIcon(item.icon, 'certificate')}
+                      className="text-2xl"
+                      style={{ color: 'var(--pf-coral)' }}
+                    />
                   </div>
                   <h3 className="relative text-lg font-black [font-family:var(--pf-font-display)] text-[var(--pf-text)] mb-2">
                     {item.name}

@@ -8,6 +8,7 @@ import {
   DEFAULT_CERTIFICATES,
   DEFAULT_SKILLS,
 } from '../../../data/aboutDefaults.js';
+import { ICON_CHOICES } from '../../About/Timeline.jsx';
 
 const AboutManager = () => {
   const [tab, setTab] = useState('academic');
@@ -127,7 +128,13 @@ const AboutManager = () => {
           { label: 'Nom du certificat', key: 'name', placeholder: 'Ex: MIABE Hackathon 2026...' },
           { label: 'Organisme', key: 'issuer', placeholder: 'Ex: MIABE...' },
           { label: 'Année', key: 'year', placeholder: 'Ex: 2026' },
-          { label: 'Icône (emoji)', key: 'icon', placeholder: '🏆' },
+          {
+            label: 'Icône',
+            key: 'icon',
+            type: 'select',
+            options: ICON_CHOICES,
+            placeholder: 'trophy',
+          },
         ];
       case 'skills':
         return [
@@ -253,14 +260,27 @@ const AboutManager = () => {
                     >
                       {field.label}
                     </label>
-                    <input
-                      id={field.key}
-                      type="text"
-                      value={formData[field.key] || ''}
-                      onChange={(e) => setFormData({ ...formData, [field.key]: e.target.value })}
-                      className="w-full px-5 py-3 rounded-lg bg-[var(--pf-ink)] border border-[var(--pf-line)] text-[var(--pf-text)] outline-none text-sm [font-family:var(--pf-font-body)]"
-                      placeholder={field.placeholder}
-                    />
+                    {field.type === 'select' ? (
+                      <select
+                        id={field.key}
+                        value={formData[field.key] || field.options?.[0] || ''}
+                        onChange={(e) => setFormData({ ...formData, [field.key]: e.target.value })}
+                        className="w-full px-5 py-3 rounded-lg bg-[var(--pf-ink)] border border-[var(--pf-line)] text-[var(--pf-text)] outline-none text-sm [font-family:var(--pf-font-body)]"
+                      >
+                        {(field.options || []).map((option) => (
+                          <option key={option} value={option}>{option}</option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input
+                        id={field.key}
+                        type="text"
+                        value={formData[field.key] || ''}
+                        onChange={(e) => setFormData({ ...formData, [field.key]: e.target.value })}
+                        className="w-full px-5 py-3 rounded-lg bg-[var(--pf-ink)] border border-[var(--pf-line)] text-[var(--pf-text)] outline-none text-sm [font-family:var(--pf-font-body)]"
+                        placeholder={field.placeholder}
+                      />
+                    )}
                   </div>
                 ))}
                 <div className="flex space-x-4 pt-4">

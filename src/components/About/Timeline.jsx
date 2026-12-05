@@ -1,138 +1,209 @@
-import { motion, useReducedMotion } from 'framer-motion';
+import { useEffect, useRef, useState } from 'react';
+import { motion, useScroll, useTransform } from 'framer-motion';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import {
+  faGraduationCap,
+  faBriefcase,
+  faBuilding,
+  faCalendarAlt,
+  faTrophy,
+  faAward,
+  faCertificate,
+  faCode,
+  faUsers,
+  faComments,
+  faLightbulb,
+} from '@fortawesome/free-solid-svg-icons';
 
 /**
- * Timeline verticale immersive — adaptée du composant 21st
- * "Experience Timeline" (shadcnui-blocks / timeline-01).
+ * Timeline immersive adaptée du composant "Timeline" d'Aceternity UI :
+ *  - en-tête collant (sticky) qui reste visible pendant le défilement
+ *  - faisceau lumineux qui se remplit au rythme du scroll
  *
- * Structure 21st conservée : ligne verticale, points en anneau, carte de
- * contenu avec icône, période, description et badges technologiques.
- * Couleurs / polices / rayons remplacés par les tokens du portfolio (--pf-*).
+ * Adaptée au design system du portfolio (variables --pf-*) et utilisant
+ * FontAwesome pour les icônes (aucun emoji).
  */
+const ICONS = {
+  graduationCap: faGraduationCap,
+  briefcase: faBriefcase,
+  building: faBuilding,
+  calendar: faCalendarAlt,
+  trophy: faTrophy,
+  award: faAward,
+  certificate: faCertificate,
+  code: faCode,
+  users: faUsers,
+  comments: faComments,
+  lightbulb: faLightbulb,
+};
+
+export const ICON_CHOICES = Object.keys(ICONS);
+
+export const getIcon = (name, fallback) => ICONS[name] || ICONS[fallback] || faAward;
+
+const TECH_TOKENS = [
+  'React', 'Tailwind', 'Python', 'Flask', 'JavaScript', 'HTML', 'CSS',
+  'Git', 'GitHub', 'n8n', 'Blockchain', 'FastAPI', 'Node', 'TypeScript',
+];
+
 const Timeline = ({ items = [], variant = 'professional' }) => {
-  const reduceMotion = useReducedMotion();
+  const containerRef = useRef(null);
+  const contentRef = useRef(null);
+  const [height, setHeight] = useState(0);
 
-  // Badges tech déduits de la description quand le champ n'est pas fourni.
-  const TECH_TOKENS = [
-    'React', 'Tailwind', 'Python', 'Flask', 'JavaScript', 'HTML', 'CSS',
-    'Git', 'GitHub', 'n8n', 'Blockchain', 'FastAPI', 'Node', 'TypeScript',
-  ];
-
-  const getTags = (item) => {
-    if (Array.isArray(item.technologies) && item.technologies.length) {
-      return item.technologies;
+  useEffect(() => {
+    if (contentRef.current) {
+      setHeight(contentRef.current.getBoundingClientRect().height);
     }
-    const haystack = `${item.description || ''} ${item.title || item.degree || ''}`;
-    return TECH_TOKENS.filter((token) => haystack.toLowerCase().includes(token.toLowerCase()));
-  };
+  }, [items]);
+
+  const { scrollYProgress } = useScroll({
+    target: containerRef,
+    offset: ['start 10%', 'end 50%'],
+  });
+
+  const heightTransform = useTransform(scrollYProgress, [0, 1], [0, height]);
+  const opacityTransform = useTransform(scrollYProgress, [0, 0.1], [0, 1]);
+
+  const defaultIcon = variant === 'academic' ? 'graduationCap' : 'briefcase';
 
   return (
-    <div className="relative mx-auto max-w-3xl px-2 md:px-6 py-4">
-      {/* Ligne verticale (glow) */}
-      <div
-        className="absolute top-4 bottom-0 left-[7px] w-px"
-        style={{
-          background: 'linear-gradient(to bottom, transparent, var(--pf-red) 12%, var(--pf-red) 88%, transparent)',
-          boxShadow: '0 0 14px var(--pf-red)',
-        }}
-        aria-hidden="true"
-      />
+    <div ref={containerRef} className="w-full font-sans">
+      <div ref={contentRef} className="relative mx-auto max-w-5xl pb-20">
+        {items.map((item, index) => {
+          const title = item.title || item.degree || '';
+          const subtitle = item.company || item.institution || '';
+          const period = item.period || item.year || '';
+          const description = item.description || '';
+          const iconName = item.icon || defaultIcon;
+          const tags = Array.isArray(item.technologies) && item.technologies.length
+            ? item.technologies
+            : TECH_TOKENS.filter((token) =>
+                `${description} ${title}`.toLowerCase().includes(token.toLowerCase())
+              );
 
-      {items.map((item, index) => {
-        const title = item.title || item.degree || '';
-        const subtitle = item.company || item.institution || '';
-        const period = item.period || item.year || '';
-        const description = item.description || '';
-        const tags = getTags(item);
-
-        return (
-          <motion.div
-            key={item.id || index}
-            initial={reduceMotion ? false : { opacity: 0, y: 28 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.25 }}
-            transition={{ duration: reduceMotion ? 0 : 0.55, delay: reduceMotion ? 0 : index * 0.07 }}
-            className="relative pb-12 pl-9 last:pb-0"
-          >
-            {/* Point en anneau (style 21st) */}
-            <div
-              className="absolute top-3 left-[1px] h-3 w-3 -translate-x-1/2 rounded-full border-2"
-              style={{
-                borderColor: 'var(--pf-coral)',
-                background: 'var(--pf-ink)',
-                boxShadow: '0 0 0 8px rgba(252,165,165,0.06), 0 0 16px var(--pf-red)',
-              }}
-              aria-hidden="true"
-            />
-
-            {/* Icône flottante */}
-            <div className="mb-3 flex items-center gap-3">
-              <div
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] border"
-                style={{
-                  background: 'rgba(135,26,26,0.14)',
-                  borderColor: 'rgba(252,165,165,0.20)',
-                }}
-              >
-                <span className="text-lg" aria-hidden="true">
-                  {variant === 'academic' ? '🎓' : '🏢'}
-                </span>
-              </div>
-              <span className="font-bold [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
-                {subtitle}
-              </span>
-            </div>
-
-            {/* Carte contenu */}
-            <div
-              className="group relative rounded-[28px] border p-6 md:p-8 transition-all duration-300 hover:-translate-y-1"
-              style={{
-                borderColor: 'var(--pf-line)',
-                background: 'var(--pf-panel)',
-                boxShadow: '0 24px 48px rgba(10,2,4,0.35)',
-              }}
-            >
-              <div
-                className="pointer-events-none absolute -top-24 -right-16 h-48 w-48 rounded-full opacity-30 blur-[60px] transition-opacity duration-300 group-hover:opacity-60"
-                style={{ background: 'var(--pf-red)' }}
-                aria-hidden="true"
-              />
-
-              <h3 className="relative text-xl md:text-2xl font-black [font-family:var(--pf-font-display)] tracking-tight text-[var(--pf-text)] mb-2">
-                {title}
-              </h3>
-
-              <div className="relative flex items-center gap-2 text-sm [font-family:var(--pf-font-body)] mb-4">
-                <span aria-hidden="true" className="text-[var(--pf-coral)]">◷</span>
-                <span className="text-[var(--pf-coral)] font-semibold">{period}</span>
-              </div>
-
-              {description && (
-                <p className="relative text-sm md:text-base leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
-                  {description}
-                </p>
-              )}
-
-              {tags.length > 0 && (
-                <div className="relative mt-5 flex flex-wrap gap-2">
-                  {tags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="rounded-full border px-3 py-1 text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] transition-colors"
-                      style={{
-                        borderColor: 'rgba(252,165,165,0.25)',
-                        color: 'var(--pf-coral)',
-                        background: 'rgba(135,26,26,0.10)',
-                      }}
-                    >
-                      {tag}
-                    </span>
-                  ))}
+          return (
+            <div key={item.id || index} className="flex justify-start pt-10 md:pt-32 md:gap-10">
+              {/* En-tête collant */}
+              <div className="sticky top-32 z-40 flex max-w-xs flex-col items-start self-start md:flex-row md:w-full lg:max-w-sm">
+                <div
+                  className="absolute left-3 flex h-10 w-10 items-center justify-center rounded-full border md:left-3"
+                  style={{
+                    background: 'var(--pf-ink)',
+                    borderColor: 'var(--pf-line)',
+                  }}
+                >
+                  <div
+                    className="flex h-5 w-5 items-center justify-center rounded-full border"
+                    style={{
+                      background: 'rgba(135,26,26,0.18)',
+                      borderColor: 'rgba(252,165,165,0.35)',
+                    }}
+                  >
+                    <FontAwesomeIcon
+                      icon={getIcon(iconName, defaultIcon)}
+                      className="text-[9px]"
+                      style={{ color: 'var(--pf-coral)' }}
+                    />
+                  </div>
                 </div>
-              )}
+                <h3 className="hidden pl-16 text-xl font-black md:pl-20 md:text-4xl [font-family:var(--pf-font-display)] tracking-tighter md:block"
+                    style={{ color: 'var(--pf-text-soft)' }}>
+                  {title}
+                </h3>
+              </div>
+
+              {/* Contenu */}
+              <div className="relative w-full pl-16 pr-2 md:pl-4">
+                <h3 className="mb-3 block text-2xl font-black md:hidden [font-family:var(--pf-font-display)]"
+                    style={{ color: 'var(--pf-text-soft)' }}>
+                  {title}
+                </h3>
+
+                <div
+                  className="group relative rounded-[28px] border p-6 md:p-8 transition-all duration-300 hover:-translate-y-1"
+                  style={{
+                    borderColor: 'var(--pf-line)',
+                    background: 'var(--pf-panel)',
+                    boxShadow: '0 24px 48px rgba(10,2,4,0.35)',
+                  }}
+                >
+                  <div
+                    className="pointer-events-none absolute -top-20 -right-16 h-48 w-48 rounded-full opacity-20 blur-[60px] transition-opacity duration-300 group-hover:opacity-50"
+                    style={{ background: 'var(--pf-red)' }}
+                    aria-hidden="true"
+                  />
+
+                  <div className="relative mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <span className="flex items-center gap-2 text-sm font-bold [font-family:var(--pf-font-body)]"
+                          style={{ color: 'var(--pf-coral)' }}>
+                      <FontAwesomeIcon icon={getIcon(variant === 'academic' ? 'building' : 'building', 'building')} />
+                      {subtitle}
+                    </span>
+                    {period && (
+                      <span className="flex items-center gap-2 text-sm [font-family:var(--pf-font-body)]"
+                            style={{ color: 'var(--pf-text-soft)' }}>
+                        <FontAwesomeIcon icon={faCalendarAlt} />
+                        {period}
+                      </span>
+                    )}
+                  </div>
+
+                  {description && (
+                    <p className="relative text-sm leading-relaxed md:text-base [font-family:var(--pf-font-body)]"
+                       style={{ color: 'var(--pf-text-soft)' }}>
+                      {description}
+                    </p>
+                  )}
+
+                  {tags.length > 0 && (
+                    <div className="relative mt-5 flex flex-wrap gap-2">
+                      {tags.map((tag) => (
+                        <span
+                          key={tag}
+                          className="flex items-center gap-1.5 rounded-full border px-3 py-1 text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)]"
+                          style={{
+                            borderColor: 'rgba(252,165,165,0.25)',
+                            color: 'var(--pf-coral)',
+                            background: 'rgba(135,26,26,0.10)',
+                          }}
+                        >
+                          <FontAwesomeIcon icon={faCode} />
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
+          );
+        })}
+
+        {/* Faisceau lumineux qui suit le scroll */}
+        <div
+          className="absolute left-8 top-0 w-[2px] overflow-hidden"
+          style={{
+            height: `${height}px`,
+            background: 'linear-gradient(to bottom, transparent, var(--pf-line) 10%, var(--pf-line) 90%, transparent)',
+            maskImage: 'linear-gradient(to bottom, transparent 0%, black 10%, black 90%, transparent 100%)',
+            WebkitMaskImage: 'linear-gradient(to bottom, transparent 0%, black 10%, black 90%, transparent 100%)',
+          }}
+        >
+          <motion.div
+            style={{ height: heightTransform, opacity: opacityTransform }}
+            className="absolute inset-x-0 top-0 w-[2px] rounded-full"
+          >
+            <div
+              className="h-full w-full rounded-full"
+              style={{
+                background: 'linear-gradient(to top, var(--pf-red), var(--pf-coral), transparent)',
+                boxShadow: '0 0 12px var(--pf-red)',
+              }}
+            />
           </motion.div>
-        );
-      })}
+        </div>
+      </div>
     </div>
   );
 };
