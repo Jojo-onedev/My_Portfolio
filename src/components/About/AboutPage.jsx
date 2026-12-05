@@ -4,6 +4,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useTranslation } from 'react-i18next';
 import ParticleWord from '../ParticleWord/ParticleWord';
 import Timeline, { getIcon } from './Timeline';
+import SkillsCarousel from './SkillsCarousel';
 
 const AboutPage = () => {
   const [settings, setSettings] = useState({});
@@ -70,15 +71,6 @@ const AboutPage = () => {
     </div>
   );
 
-  const levelPercent = (level = '') => {
-    const value = level.toLowerCase();
-    if (value.includes('avancé') || value.includes('expert')) return 90;
-    if (value.includes('intermédiaire')) return 65;
-    if (value.includes('bon')) return 75;
-    if (value.includes('débutant')) return 35;
-    return 50;
-  };
-
   return (
     <>
       <section id="about" className="portfolio-about py-20">
@@ -123,55 +115,20 @@ const AboutPage = () => {
         </section>
       )}
 
-      {/* Compétences — jauges immersives */}
+      {/* Compétences — carrousel immersif (un seul titre) */}
       {skills.length > 0 && (
         <section id="about-skills" className="py-20 border-t border-[var(--pf-line)] bg-[var(--pf-panel)]">
           <div className="portfolio-container">
-            <SectionTitle word="COMPÉTENCES">Compétences</SectionTitle>
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {skills.map((item, index) => {
-                const percent = levelPercent(item.level);
-                return (
-                  <motion.div
-                    key={item.id || item.name + index}
-                    initial={reduceMotion ? false : { opacity: 0, y: 20 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, amount: 0.25 }}
-                    transition={{ duration: reduceMotion ? 0 : 0.5, delay: reduceMotion ? 0 : index * 0.05 }}
-                    className="group relative overflow-hidden rounded-[28px] border p-6 transition-all duration-300 hover:-translate-y-1"
-                    style={{
-                      borderColor: 'var(--pf-line)',
-                      background: 'var(--pf-ink)',
-                      boxShadow: '0 20px 40px rgba(10,2,4,0.3)',
-                    }}
-                  >
-                    <div
-                      className="pointer-events-none absolute -top-20 -right-10 h-40 w-40 rounded-full opacity-20 blur-[50px] transition-opacity group-hover:opacity-50"
-                      style={{ background: 'var(--pf-red)' }}
-                      aria-hidden="true"
-                    />
-                    <div className="relative flex items-center justify-between mb-4">
-                      <span className="text-base font-bold [font-family:var(--pf-font-body)] text-[var(--pf-text)]">
-                        {item.name}
-                      </span>
-                      <span className="text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-coral)]">
-                        {item.level}
-                      </span>
-                    </div>
-                    <div className="relative h-1.5 w-full overflow-hidden rounded-full" style={{ background: 'var(--pf-line)' }}>
-                      <motion.div
-                        initial={{ width: 0 }}
-                        whileInView={{ width: `${percent}%` }}
-                        viewport={{ once: true, amount: 0.25 }}
-                        transition={{ duration: reduceMotion ? 0 : 0.9, delay: reduceMotion ? 0 : index * 0.05 }}
-                        className="h-full rounded-full"
-                        style={{ background: 'var(--pf-coral)', boxShadow: '0 0 12px var(--pf-red)' }}
-                      />
-                    </div>
-                  </motion.div>
-                );
-              })}
+            <div className="portfolio-section-intro mx-auto text-center">
+              <ParticleWord word="COMPÉTENCES" className="portfolio-section-word mx-auto" />
             </div>
+            <SkillsCarousel
+              items={skills}
+              speed="normal"
+              direction="left"
+              pauseOnHover
+              animate={!reduceMotion}
+            />
           </div>
         </section>
       )}

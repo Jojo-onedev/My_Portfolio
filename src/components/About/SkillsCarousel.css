@@ -1,0 +1,65 @@
+/* Adapté de "Infinite Moving Cards" — Aceternity UI (gratuit) */
+
+.skills-scroller {
+  position: relative;
+  z-index: 20;
+  max-width: 100%;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent,
+    white 12%,
+    white 88%,
+    transparent
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    white 12%,
+    white 88%,
+    transparent
+  );
+}
+
+.skills-scroller-track {
+  display: flex;
+  width: max-content;
+  min-width: 100%;
+  flex-shrink: 0;
+  flex-wrap: nowrap;
+  gap: 1rem;
+  padding-block: 1rem;
+  animation: skills-scroll var(--skills-duration, 40s) linear infinite;
+  animation-direction: var(--skills-direction, normal);
+}
+
+.skills-scroller-track.is-pausable:hover {
+  animation-play-state: paused;
+}
+
+.skills-scroller-track.is-static {
+  animation: none;
+}
+
+.skills-scroller-track.is-static .skill-card:last-child {
+  display: none;
+}
+
+@keyframes skills-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    /* -50% - la moitié du gap pour une boucle sans saut */
+    transform: translateX(calc(-50% - 0.5rem));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skills-scroller-track {
+    animation: none !important;
+  }
+  .skills-scroller-track .skill-card:last-child {
+    display: none;
+  }
+}
