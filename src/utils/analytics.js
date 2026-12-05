@@ -42,16 +42,28 @@ export const logVisit = async (path) => {
     localStorage.setItem('visitor_id', visitorId);
 
     let geo = { country: 'Local', city: 'Local' };
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 1500);
-    try {
-      const geoRes = await fetch('https://ipapi.co/json/', { signal: controller.signal });
-      clearTimeout(timeoutId);
-      if (geoRes.ok) {
-        const data = await geoRes.json();
-        geo = { country: data.country_name || 'Inconnu', city: data.city || 'Inconnu' };
-      }
-    } catch { /* geolocation silencieuse */ }
+
+    // Cache geolocation per session to avoid hammering ipapi.co (429 rate limits).
+    // Skip the external call entirely in local development.
+    const isLocal = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+    if (!isLocal) {
+      try {
+        const cached = sessionStorage.getItem('visitor_geo');
+        if (cached) {
+          geo = JSON.parse(cached);
+        } else {
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 1500);
+          const geoRes = await fetch('https://ipapi.co/json/', { signal: controller.signal });
+          clearTimeout(timeoutId);
+          if (geoRes.ok) {
+            const data = await geoRes.json();
+            geo = { country: data.country_name || 'Inconnu', city: data.city || 'Inconnu' };
+            sessionStorage.setItem('visitor_geo', JSON.stringify(geo));
+          }
+        }
+      } catch { /* geolocation silencieuse */ }
+    }
 
     try {
       await fetch('/api/analytics/visit', {

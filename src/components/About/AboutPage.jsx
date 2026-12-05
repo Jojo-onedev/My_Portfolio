@@ -20,10 +20,10 @@ const AboutPage = () => {
       try {
         const [aboutRes, academicRes, professionalRes, certificatesRes, skillsRes] = await Promise.all([
           fetch('/api/about'),
-          fetch('/api/admin/about/academic'),
-          fetch('/api/admin/about/professional'),
-          fetch('/api/admin/about/certificates'),
-          fetch('/api/admin/about/skills'),
+          fetch('/api/about/academic'),
+          fetch('/api/about/professional'),
+          fetch('/api/about/certificates'),
+          fetch('/api/about/skills'),
         ]);
 
         if (aboutRes.ok) {
