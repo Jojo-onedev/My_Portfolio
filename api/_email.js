@@ -1,14 +1,22 @@
 import { formatPrice } from '../src/utils/currency.js';
 
 const MAILEROO_API_URL = 'https://smtp.maileroo.com/api/v2/emails';
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export function getMailerooConfig() {
-  const apiKey = process.env.MAILEROO_API_KEY || '';
-  const fromEmail = process.env.MAILEROO_FROM_EMAIL || '';
-  const fromName = process.env.MAILEROO_FROM_NAME || 'Jonathan Bationo';
-  const replyTo = process.env.MAILEROO_REPLY_TO || fromEmail;
+  const apiKey = String(process.env.MAILEROO_API_KEY || '').trim();
+  const fromEmail = String(process.env.MAILEROO_FROM_EMAIL || '').trim();
+  const fromName = String(process.env.MAILEROO_FROM_NAME || 'Jonathan Bationo').trim();
+  const replyToRaw = String(process.env.MAILEROO_REPLY_TO || fromEmail).trim();
+  const replyTo = EMAIL_RE.test(replyToRaw) ? replyToRaw : '';
 
-  return { apiKey, fromEmail, fromName, replyTo, configured: Boolean(apiKey && fromEmail) };
+  return {
+    apiKey,
+    fromEmail,
+    fromName,
+    replyTo,
+    configured: Boolean(apiKey && EMAIL_RE.test(fromEmail)),
+  };
 }
 
 export class MailerooError extends Error {
@@ -158,8 +166,11 @@ export async function sendMail({ to, toName, subject, html, plain, tags }) {
   const { apiKey, fromEmail, fromName, replyTo, configured } = getMailerooConfig();
 
   if (!configured) {
+    const reason = !apiKey
+      ? "MAILEROO_API_KEY est manquant."
+      : "MAILEROO_FROM_EMAIL doit être une adresse e-mail valide (ex. no-reply@ton-domaine.com).";
     throw new MailerooError(
-      "L'envoi d'e-mails Maileroo n'est pas configuré.",
+      `Configuration Maileroo invalide : ${reason}`,
       503,
       'MAILEROO_NOT_CONFIGURED'
     );

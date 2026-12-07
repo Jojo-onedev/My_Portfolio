@@ -110,7 +110,7 @@ export default async function handler(req, res) {
         error: error.code || 'maileroo_error',
         message:
           error.status === 503
-            ? "L'envoi d'e-mails n'est pas encore configuré."
+            ? error.message || "L'envoi d'e-mails n'est pas encore configuré."
             : "L'e-mail n'a pas pu être envoyé. Réessayez plus tard.",
       });
     }

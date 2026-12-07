@@ -60,6 +60,7 @@ const CheckoutSuccess = () => {
   const [state, setState] = useState('loading');
   const [session, setSession] = useState(null);
   const [emailStatus, setEmailStatus] = useState('idle');
+  const [emailError, setEmailError] = useState('');
   const emailAttempted = useRef(false);
 
   useEffect(() => {
@@ -99,6 +100,60 @@ const CheckoutSuccess = () => {
     return () => { active = false; };
   }, []);
 
+  const sendAccessEmail = async (sessionToSend, { manual = false } = {}) => {
+    const toEmail = String(sessionToSend?.buyerEmail || '').trim();
+    if (!sessionToSend?.id || !toEmail || !sessionToSend?.accessLink) return false;
+
+    const sentKey = `boutique-email-sent:${sessionToSend.id}`;
+    if (!manual) {
+      try {
+        if (window.localStorage.getItem(sentKey) === 'sent') {
+          setEmailStatus('sent');
+          return true;
+        }
+      } catch {
+        // localStorage unavailable: still allow one attempt per page load
+      }
+    }
+
+    setEmailError('');
+    setEmailStatus('sending');
+    try {
+      window.localStorage.setItem(sentKey, 'sending');
+    } catch {
+      // ignore storage failures
+    }
+
+    try {
+      const response = await fetch('/api/checkout/deliver', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId: sessionToSend.id }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data.message || "L'e-mail n'a pas pu être envoyé.");
+      }
+      setEmailStatus('sent');
+      try {
+        window.localStorage.setItem(sentKey, 'sent');
+      } catch {
+        // ignore storage failures
+      }
+      return true;
+    } catch (error) {
+      console.error('Course access email error:', error?.message || error);
+      setEmailError(error?.message || "L'e-mail n'a pas pu être envoyé.");
+      setEmailStatus('failed');
+      try {
+        window.localStorage.removeItem(sentKey);
+      } catch {
+        // ignore storage failures
+      }
+      return false;
+    }
+  };
+
   useEffect(() => {
     if (state !== 'approved' || !session) return undefined;
     if (emailAttempted.current) return undefined;
@@ -106,58 +161,10 @@ const CheckoutSuccess = () => {
     const toEmail = String(session.buyerEmail || '').trim();
     if (!toEmail || !session.accessLink) return undefined;
 
-    const sentKey = `boutique-email-sent:${session.id}`;
-    let alreadySent = false;
-
-    try {
-      alreadySent = window.localStorage.getItem(sentKey) === 'sent';
-    } catch {
-      // localStorage unavailable: still allow one attempt per page load
-    }
-
-    if (alreadySent) {
-      Promise.resolve().then(() => setEmailStatus('sent'));
-      return undefined;
-    }
-
     emailAttempted.current = true;
-    Promise.resolve().then(() => setEmailStatus('sending'));
-
-    try {
-      window.localStorage.setItem(sentKey, 'sending');
-    } catch {
-      // ignore storage failures
-    }
-
-    fetch('/api/checkout/deliver', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ sessionId: session.id }),
-    })
-      .then(async (response) => {
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok) {
-          throw new Error(data.message || "L'e-mail n'a pas pu être envoyé.");
-        }
-        return data;
-      })
-      .then(() => {
-        setEmailStatus('sent');
-        try {
-          window.localStorage.setItem(sentKey, 'sent');
-        } catch {
-          // ignore storage failures
-        }
-      })
-      .catch((error) => {
-        console.error('Course access email error:', error?.message || error);
-        setEmailStatus('failed');
-        try {
-          window.localStorage.removeItem(sentKey);
-        } catch {
-          // ignore storage failures
-        }
-      });
+    Promise.resolve().then(() => {
+      void sendAccessEmail(session);
+    });
 
     return undefined;
   }, [state, session]);
@@ -249,9 +256,20 @@ const CheckoutSuccess = () => {
                       </p>
                     )}
                     {emailStatus === 'failed' && (
-                      <p className="mx-auto mt-6 max-w-md text-xs leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-red)]">
-                        {t('shop.success.emailFailed')}
-                      </p>
+                      <div className="mx-auto mt-6 max-w-md space-y-3">
+                        <p className="text-xs leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-red)]">
+                          {t('shop.success.emailFailed')}
+                          {emailError ? ` (${emailError})` : ''}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => { emailAttempted.current = true; void sendAccessEmail(session, { manual: true }); }}
+                          className="inline-flex items-center gap-2 rounded-full border px-5 py-2.5 text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] transition-opacity hover:opacity-80"
+                          style={{ borderColor: 'var(--pf-line)', color: 'var(--pf-text)' }}
+                        >
+                          {t('shop.success.retryEmail')}
+                        </button>
+                      </div>
                     )}
 
                     {session?.accessLink ? (

@@ -65,6 +65,10 @@ const ShopManager = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [formData, setFormData] = useState({ ...EMPTY_PRODUCT });
+  const [resendSessionId, setResendSessionId] = useState('');
+  const [resendEmail, setResendEmail] = useState('');
+  const [resending, setResending] = useState(false);
+  const [resendFeedback, setResendFeedback] = useState(null);
 
   const minimumPrice = getMinimumCheckoutAmount(formData.currency);
 
@@ -209,6 +213,40 @@ const ShopManager = () => {
     }
   };
 
+  const resendAccessEmail = async (event) => {
+    event.preventDefault();
+    const sessionId = resendSessionId.trim();
+    if (!sessionId) {
+      setResendFeedback({ type: 'error', message: 'Collez l’ID de session SebPay (checkout_session_id).' });
+      return;
+    }
+
+    setResending(true);
+    setResendFeedback(null);
+    try {
+      const res = await adminFetch('/api/admin/shop/deliver', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          sessionId,
+          ...(resendEmail.trim() ? { to: resendEmail.trim() } : {}),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.message || data.error || "L'e-mail n'a pas pu être envoyé.");
+      }
+      setResendFeedback({
+        type: 'success',
+        message: `Accès envoyés à ${data.to || resendEmail || 'l’acheteur'} (${data.productTitle || 'formation'}).`,
+      });
+    } catch (error) {
+      setResendFeedback({ type: 'error', message: error.message || "L'e-mail n'a pas pu être envoyé." });
+    } finally {
+      setResending(false);
+    }
+  };
+
   return (
     <div className="space-y-8">
       <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
@@ -259,6 +297,66 @@ const ShopManager = () => {
           {feedback.message}
         </div>
       )}
+
+      <div className="rounded-[28px] border border-[var(--pf-line)] bg-[var(--pf-panel)] p-6">
+        <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
+          <div>
+            <h2 className="text-lg font-black uppercase tracking-tighter [font-family:var(--pf-font-display)] text-[var(--pf-text)]">
+              Renvoyer un accès
+            </h2>
+            <p className="mt-1 text-xs leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+              Si un acheteur a payé mais n’a pas reçu l’e-mail, collez l’ID de session SebPay
+              (<code>checkout_session_id</code>) pour renvoyer l’accès manuellement.
+            </p>
+          </div>
+        </div>
+
+        <form onSubmit={resendAccessEmail} className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-[1fr_1fr_auto]">
+          <label className="block">
+            <span className="text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+              ID de session SebPay *
+            </span>
+            <input
+              type="text"
+              value={resendSessionId}
+              onChange={(event) => setResendSessionId(event.target.value)}
+              placeholder="Ex : 26120714090582551490"
+              className="mt-2 w-full rounded-lg border border-[var(--pf-line)] bg-[var(--pf-ink)] px-4 py-3 text-sm text-[var(--pf-text)] outline-none [font-family:var(--pf-font-body)] focus:border-[var(--pf-red)]"
+            />
+          </label>
+          <label className="block">
+            <span className="text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+              E-mail de remplacement (facultatif)
+            </span>
+            <input
+              type="email"
+              value={resendEmail}
+              onChange={(event) => setResendEmail(event.target.value)}
+              placeholder="Laisser vide pour utiliser l’e-mail de l’acheteur"
+              className="mt-2 w-full rounded-lg border border-[var(--pf-line)] bg-[var(--pf-ink)] px-4 py-3 text-sm text-[var(--pf-text)] outline-none [font-family:var(--pf-font-body)] focus:border-[var(--pf-red)]"
+            />
+          </label>
+          <div className="flex items-end">
+            <button
+              type="submit"
+              disabled={resending}
+              className="w-full rounded-lg bg-[var(--pf-red)] px-6 py-3 text-[10px] font-black uppercase tracking-widest text-[var(--pf-on-red)] transition-opacity disabled:opacity-50 [font-family:var(--pf-font-body)] md:w-auto"
+            >
+              {resending ? 'Envoi…' : 'Renvoyer l’accès'}
+            </button>
+          </div>
+        </form>
+
+        {resendFeedback && (
+          <p
+            className="mt-4 text-xs font-bold [font-family:var(--pf-font-body)]"
+            style={{ color: resendFeedback.type === 'success' ? 'var(--pf-status-good)' : 'var(--pf-status-bad)' }}
+            role="status"
+          >
+            {resendFeedback.message}
+          </p>
+        )}
+      </div>
 
       {loading ? (
         <div className="py-16 text-center text-xs font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
