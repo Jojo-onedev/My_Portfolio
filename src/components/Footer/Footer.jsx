@@ -63,6 +63,7 @@ const Footer = () => {
             <Link to={localizePath('/#about', lang)}>{t('header.about')}</Link>
             <Link to={localizePath('/#projects', lang)}>{t('header.projects')}</Link>
             <Link to={localizePath('/projects', lang)}>{t('home.projects.archiveTitle')}</Link>
+            <Link to={localizePath('/boutique', lang)}>{t('header.shop')}</Link>
             <Link to={localizePath('/news', lang)}>{t('header.news')}</Link>
           </div>
 

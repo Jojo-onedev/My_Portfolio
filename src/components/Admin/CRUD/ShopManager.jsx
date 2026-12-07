@@ -1,0 +1,457 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  PlusIcon,
+  PencilIcon,
+  TrashIcon,
+  ChevronUpIcon,
+  ChevronDownIcon,
+} from '@heroicons/react/outline';
+import { adminFetch } from '../../../lib/api';
+import { formatPrice } from '../../../utils/currency';
+import { slugify } from '../../../utils/slug';
+
+const EMPTY_PRODUCT = {
+  title: '',
+  slug: '',
+  subtitle: '',
+  description: '',
+  image: '',
+  price: '',
+  oldPrice: '',
+  currency: 'XOF',
+  level: 'all',
+  duration: '',
+  modules: '',
+  format: '',
+  highlights: '',
+  paymentLink: '',
+  status: 'draft',
+  order: 0,
+  featured: false,
+};
+
+const FIELDS = [
+  { key: 'title', label: 'Titre', type: 'text', required: true, full: true, placeholder: 'Ex : Lancer et vendre sa première formation en ligne' },
+  { key: 'slug', label: 'Slug (URL)', type: 'text', placeholder: 'Généré depuis le titre si vide' },
+  { key: 'subtitle', label: 'Accroche', type: 'text', full: true, placeholder: 'Une phrase qui résume la promesse de la formation' },
+  { key: 'description', label: 'Description', type: 'textarea', rows: 5, full: true, placeholder: 'Décrivez la formation, le public visé et les résultats attendus…' },
+  { key: 'image', label: 'Image de couverture (URL)', type: 'text', full: true, placeholder: 'https://…' },
+  { key: 'price', label: 'Prix', type: 'number', placeholder: 'Ex : 25000' },
+  { key: 'oldPrice', label: 'Ancien prix (barré)', type: 'number', placeholder: 'Facultatif' },
+  { key: 'currency', label: 'Devise', type: 'select', options: [['XOF', 'FCFA (XOF)'], ['XAF', 'FCFA (XAF)'], ['EUR', 'Euro']] },
+  { key: 'level', label: 'Niveau', type: 'select', options: [['beginner', 'Débutant'], ['intermediate', 'Intermédiaire'], ['advanced', 'Avancé'], ['all', 'Tous niveaux']] },
+  { key: 'duration', label: 'Durée', type: 'text', placeholder: 'Ex : 6 semaines' },
+  { key: 'modules', label: 'Nombre de modules', type: 'number', placeholder: 'Ex : 8' },
+  { key: 'format', label: 'Format', type: 'text', placeholder: 'Ex : Vidéo + PDF + groupe privé' },
+  { key: 'highlights', label: 'Programme (une ligne = un point)', type: 'textarea', rows: 4, full: true, placeholder: 'Module 1 : …\nModule 2 : …' },
+  { key: 'paymentLink', label: 'Lien de paiement de secours (facultatif)', type: 'text', full: true, placeholder: 'Utilisé si SebPay est indisponible' },
+  { key: 'status', label: 'Statut', type: 'select', options: [['published', 'Publié'], ['draft', 'Brouillon']] },
+  { key: 'order', label: 'Ordre d’affichage', type: 'number', placeholder: '0' },
+  { key: 'featured', label: 'Mettre en avant', type: 'checkbox', full: true },
+];
+
+const ShopManager = () => {
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const [feedback, setFeedback] = useState(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingId, setEditingId] = useState(null);
+  const [formData, setFormData] = useState({ ...EMPTY_PRODUCT });
+
+  useEffect(() => {
+    let active = true;
+
+    const loadProducts = async () => {
+      setLoading(true);
+      try {
+        const res = await adminFetch('/api/admin/shop/products');
+        if (res.ok) {
+          const data = await res.json();
+          if (active) setProducts(Array.isArray(data.products) ? data.products : []);
+        }
+      } catch {
+        // Keep the empty state
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    loadProducts();
+    return () => { active = false; };
+  }, []);
+
+  const sortedProducts = useMemo(
+    () => [...products].sort((a, b) => {
+      const orderA = Number(a.order) || 0;
+      const orderB = Number(b.order) || 0;
+      if (orderA !== orderB) return orderA - orderB;
+      return String(a.title || '').localeCompare(String(b.title || ''));
+    }),
+    [products]
+  );
+
+  const openModal = (product = null) => {
+    if (product) {
+      setEditingId(product.id);
+      setFormData({
+        ...EMPTY_PRODUCT,
+        ...product,
+        oldPrice: product.oldPrice ?? '',
+        modules: product.modules ?? '',
+        highlights: Array.isArray(product.highlights) ? product.highlights.join('\n') : (product.highlights || ''),
+      });
+    } else {
+      setEditingId(null);
+      setFormData({ ...EMPTY_PRODUCT, order: products.length });
+    }
+    setIsModalOpen(true);
+  };
+
+  const closeModal = () => {
+    setIsModalOpen(false);
+    setEditingId(null);
+    setFormData({ ...EMPTY_PRODUCT });
+  };
+
+  const handleSubmit = (event) => {
+    event.preventDefault();
+
+    if (!String(formData.title || '').trim()) {
+      alert('Le titre est obligatoire.');
+      return;
+    }
+
+    const nextProduct = {
+      ...formData,
+      id: editingId || `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      title: String(formData.title).trim(),
+      slug: slugify(formData.slug || formData.title),
+      price: Number(formData.price) || 0,
+      oldPrice: formData.oldPrice === '' ? null : Number(formData.oldPrice),
+      modules: formData.modules === '' ? null : Number(formData.modules),
+      order: formData.order === '' ? 0 : Number(formData.order),
+      highlights: String(formData.highlights || '')
+        .split('\n')
+        .map((item) => item.trim())
+        .filter(Boolean),
+    };
+
+    setProducts((current) => (
+      editingId
+        ? current.map((item) => (item.id === editingId ? nextProduct : item))
+        : [...current, nextProduct]
+    ));
+    setDirty(true);
+    closeModal();
+  };
+
+  const handleDelete = (product) => {
+    if (!window.confirm(`Supprimer « ${product.title} » ?`)) return;
+    setProducts((current) => current.filter((item) => item.id !== product.id));
+    setDirty(true);
+  };
+
+  const moveProduct = (product, direction) => {
+    const list = [...sortedProducts];
+    const index = list.findIndex((item) => item.id === product.id);
+    const targetIndex = index + direction;
+
+    if (index === -1 || targetIndex < 0 || targetIndex >= list.length) return;
+
+    [list[index], list[targetIndex]] = [list[targetIndex], list[index]];
+    setProducts(list.map((item, position) => ({ ...item, order: position })));
+    setDirty(true);
+  };
+
+  const saveAll = async () => {
+    setSaving(true);
+    setFeedback(null);
+
+    try {
+      const res = await adminFetch('/api/admin/shop/products', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items: products }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Échec de l’enregistrement.');
+
+      if (Array.isArray(data.products)) setProducts(data.products);
+      setDirty(false);
+      setFeedback({ type: 'success', message: 'Boutique enregistrée avec succès.' });
+    } catch (error) {
+      setFeedback({ type: 'error', message: error.message || 'Erreur lors de l’enregistrement.' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-8">
+      <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
+        <div>
+          <h1 className="text-3xl font-black uppercase tracking-tighter [font-family:var(--pf-font-display)] text-[var(--pf-text)]">
+            Gestion - Boutique
+          </h1>
+          <p className="mt-1 font-light [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+            Formations en vente, prix et pages de présentation
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          {dirty && (
+            <span className="text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-red)]">
+              Modifications non enregistrées
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={saveAll}
+            disabled={saving || !dirty}
+            className="rounded-[28px] border border-[var(--pf-line)] px-6 py-4 text-[10px] font-bold uppercase tracking-widest transition-all [font-family:var(--pf-font-body)] text-[var(--pf-text)] disabled:opacity-40"
+          >
+            {saving ? 'Enregistrement…' : 'Sauvegarder'}
+          </button>
+          <button
+            type="button"
+            onClick={() => openModal()}
+            className="flex items-center space-x-3 rounded-[28px] bg-[var(--pf-red)] px-8 py-4 text-xs font-black uppercase tracking-widest text-[var(--pf-on-red)] shadow-xl shadow-[var(--pf-red)]/20 transition-all hover:bg-[var(--pf-coral)] hover:text-[var(--pf-ink)]"
+          >
+            <PlusIcon className="h-5 w-5" />
+            <span>Nouvelle formation</span>
+          </button>
+        </div>
+      </div>
+
+      {feedback && (
+        <div
+          className="rounded-2xl border px-5 py-4 text-xs font-bold uppercase tracking-widest [font-family:var(--pf-font-body)]"
+          style={{
+            borderColor: feedback.type === 'success' ? 'rgba(21, 128, 61, 0.3)' : 'rgba(185, 28, 28, 0.3)',
+            color: feedback.type === 'success' ? 'var(--pf-status-good)' : 'var(--pf-status-bad)',
+            background: feedback.type === 'success' ? 'rgba(21, 128, 61, 0.08)' : 'rgba(185, 28, 28, 0.08)',
+          }}
+          role="status"
+        >
+          {feedback.message}
+        </div>
+      )}
+
+      {loading ? (
+        <div className="py-16 text-center text-xs font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+          Chargement…
+        </div>
+      ) : sortedProducts.length === 0 ? (
+        <div className="rounded-[28px] border border-[var(--pf-line)] bg-[var(--pf-panel)] py-16 text-center">
+          <p className="text-xs font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+            Aucune formation pour le moment.
+          </p>
+          <p className="mt-2 text-sm [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+            Cliquez sur « Nouvelle formation » pour créer votre première offre.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+          {sortedProducts.map((product) => (
+            <div
+              key={product.id}
+              className="flex gap-5 rounded-[28px] border border-[var(--pf-line)] bg-[var(--pf-panel)] p-5"
+            >
+              <div className="h-24 w-24 flex-none overflow-hidden rounded-2xl border border-[var(--pf-line)] bg-[var(--pf-ink)]">
+                {product.image ? (
+                  <img src={product.image} alt="" className="h-full w-full object-cover" />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center text-[10px] font-bold uppercase tracking-widest text-[var(--pf-text-soft)]">
+                    Visuel
+                  </div>
+                )}
+              </div>
+
+              <div className="min-w-0 flex-1">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h2 className="truncate font-black [font-family:var(--pf-font-body)] text-[var(--pf-text)]">
+                      {product.title}
+                    </h2>
+                    <p className="mt-1 line-clamp-1 text-xs [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                      {product.subtitle || product.description || '—'}
+                    </p>
+                  </div>
+
+                  <span
+                    className="flex-none rounded-full px-3 py-1 text-[9px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)]"
+                    style={{
+                      background: product.status === 'published' ? 'rgba(21, 128, 61, 0.1)' : 'var(--pf-line)',
+                      color: product.status === 'published' ? 'var(--pf-status-good)' : 'var(--pf-text-soft)',
+                    }}
+                  >
+                    {product.status === 'published' ? 'Publié' : 'Brouillon'}
+                  </span>
+                </div>
+
+                <div className="mt-3 flex flex-wrap items-center gap-3 text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                  <span className="text-[var(--pf-red)]">
+                    {formatPrice(product.price, product.currency, 'fr') || 'Sans prix'}
+                  </span>
+                  <span>Ordre {product.order}</span>
+                  {product.modules ? <span>{product.modules} modules</span> : null}
+                </div>
+
+                <div className="mt-4 flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => moveProduct(product, -1)}
+                    className="rounded-lg border border-[var(--pf-line)] p-2 text-[var(--pf-text-soft)] hover:text-[var(--pf-red)]"
+                    aria-label="Monter"
+                  >
+                    <ChevronUpIcon className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => moveProduct(product, 1)}
+                    className="rounded-lg border border-[var(--pf-line)] p-2 text-[var(--pf-text-soft)] hover:text-[var(--pf-red)]"
+                    aria-label="Descendre"
+                  >
+                    <ChevronDownIcon className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openModal(product)}
+                    className="ml-auto rounded-lg border border-[var(--pf-line)] p-2 text-[var(--pf-text-soft)] hover:text-[var(--pf-red)]"
+                    aria-label="Modifier"
+                  >
+                    <PencilIcon className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(product)}
+                    className="rounded-lg border border-[var(--pf-line)] p-2 text-[var(--pf-text-soft)] hover:text-[var(--pf-red)]"
+                    aria-label="Supprimer"
+                  >
+                    <TrashIcon className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <AnimatePresence>
+        {isModalOpen && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-6">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={closeModal}
+              className="pf-overlay"
+            />
+
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.96 }}
+              className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-[28px] border border-[var(--pf-line)] bg-[var(--pf-panel)] p-8 md:p-10"
+            >
+              <h2 className="mb-8 text-2xl font-black uppercase tracking-tighter [font-family:var(--pf-font-display)] text-[var(--pf-text)]">
+                {editingId ? 'Modifier' : 'Ajouter'} une formation
+              </h2>
+
+              <form onSubmit={handleSubmit}>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  {FIELDS.map((field) => (
+                    <div key={field.key} className={field.full ? 'md:col-span-2' : ''}>
+                      <label
+                        htmlFor={`shop-${field.key}`}
+                        className="ml-1 block text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]"
+                      >
+                        {field.label}{field.required ? ' *' : ''}
+                      </label>
+
+                      {field.type === 'textarea' ? (
+                        <textarea
+                          id={`shop-${field.key}`}
+                          rows={field.rows || 4}
+                          value={formData[field.key] ?? ''}
+                          onChange={(event) => setFormData({ ...formData, [field.key]: event.target.value })}
+                          placeholder={field.placeholder}
+                          className="mt-2 w-full rounded-lg border border-[var(--pf-line)] bg-[var(--pf-ink)] px-4 py-3 text-sm text-[var(--pf-text)] outline-none [font-family:var(--pf-font-body)] focus:border-[var(--pf-red)]"
+                        />
+                      ) : field.type === 'select' ? (
+                        <select
+                          id={`shop-${field.key}`}
+                          value={formData[field.key] ?? ''}
+                          onChange={(event) => setFormData({ ...formData, [field.key]: event.target.value })}
+                          className="mt-2 w-full rounded-lg border border-[var(--pf-line)] bg-[var(--pf-ink)] px-4 py-3 text-sm text-[var(--pf-text)] outline-none [font-family:var(--pf-font-body)] focus:border-[var(--pf-red)]"
+                        >
+                          {field.options.map(([value, label]) => (
+                            <option key={value} value={value}>{label}</option>
+                          ))}
+                        </select>
+                      ) : field.type === 'checkbox' ? (
+                        <label className="mt-3 flex items-center gap-3 text-sm [font-family:var(--pf-font-body)] text-[var(--pf-text)]">
+                          <input
+                            id={`shop-${field.key}`}
+                            type="checkbox"
+                            checked={Boolean(formData[field.key])}
+                            onChange={(event) => setFormData({ ...formData, [field.key]: event.target.checked })}
+                            className="h-4 w-4 rounded border-[var(--pf-line)] text-[var(--pf-red)] focus:ring-[var(--pf-red)]"
+                          />
+                          Afficher en avant sur la boutique
+                        </label>
+                      ) : (
+                        <input
+                          id={`shop-${field.key}`}
+                          type={field.type}
+                          value={formData[field.key] ?? ''}
+                          onChange={(event) => setFormData({ ...formData, [field.key]: event.target.value })}
+                          placeholder={field.placeholder}
+                          className="mt-2 w-full rounded-lg border border-[var(--pf-line)] bg-[var(--pf-ink)] px-4 py-3 text-sm text-[var(--pf-text)] outline-none [font-family:var(--pf-font-body)] focus:border-[var(--pf-red)]"
+                        />
+                      )}
+
+                      {field.key === 'image' && formData.image && (
+                        <img
+                          src={formData.image}
+                          alt=""
+                          className="mt-3 h-32 w-full rounded-lg border border-[var(--pf-line)] object-cover"
+                        />
+                      )}
+                    </div>
+                  ))}
+                </div>
+
+                <div className="mt-8 flex gap-4">
+                  <button
+                    type="button"
+                    onClick={closeModal}
+                    className="flex-1 rounded-lg border border-[var(--pf-line)] py-4 text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]"
+                  >
+                    Annuler
+                  </button>
+                  <button
+                    type="submit"
+                    className="flex-1 rounded-lg bg-[var(--pf-red)] py-4 text-[10px] font-black uppercase tracking-widest text-[var(--pf-on-red)] shadow-xl shadow-[var(--pf-red)]/20 [font-family:var(--pf-font-body)]"
+                  >
+                    Valider
+                  </button>
+                </div>
+              </form>
+
+              <p className="mt-4 text-center text-[10px] uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                Pensez à cliquer sur « Sauvegarder » pour publier les changements.
+              </p>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+};
+
+export default ShopManager;

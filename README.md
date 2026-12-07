@@ -7,9 +7,10 @@ A modern, highly performant, and fully responsive personal portfolio built to sh
 - **⚡ Blazing Fast Performance:** Code-splitting with React Lazy, optimized assets, and edge-first architecture (score of 100/100 on Lighthouse).
 - **🎨 Premium UI/UX:** Built with Tailwind CSS, utilizing Glassmorphism design, GSAP scroll animations, and Framer Motion page transitions.
 - **🌍 Internationalization (i18n):** Native support for English and French languages.
-- **🌓 Dark/Light Mode:** Seamless theme switching with system preference detection.
+- **☀️ Permanent Light Theme:** A single, consistent light design system (no dark mode) for a clean, readable experience.
 - **📊 Custom Analytics Engine:** Integrated real-time dashboard capturing unique visitors, geolocations, page views, and traffic sources via Turso Database.
 - **🛡️ Secure Admin Panel:** Protected routes to manage projects, testimonials, and SEO settings securely.
+- **🛒 Shop & Courses:** A public shop (`/:lang/boutique`) with course pages, managed from the admin panel, and hosted checkout payments via SebPay.
 - **📈 Advanced SEO:** Dynamic meta tags, auto-generated sitemap, and structured JSON-LD data.
 
 ## 🛠️ Technology Stack
@@ -35,6 +36,26 @@ A modern, highly performant, and fully responsive personal portfolio built to sh
 Make sure you have [Node.js](https://nodejs.org/) installed on your machine.
 
 
+
+## 🛒 Boutique & paiements SebPay
+
+Les formations sont gérées depuis **Admin → Boutique** (`/admin/shop`) et stockées dans la table Supabase `settings` (clé `shop_products`). La page publique est disponible sur `/:lang/boutique` et chaque formation possède sa page `/:lang/boutique/:slug`.
+
+Le paiement utilise le **Hosted Checkout** de SebPay :
+
+1. `POST /api/checkout/sebpay` crée une session côté serveur et renvoie `checkoutUrl`.
+2. Le client est redirigé vers la page SebPay (Mobile Money / carte).
+3. Au retour, `/api/checkout/verify` relit la session : la commande n'est confirmée que si `transaction_status === "approved"`.
+
+Variables d'environnement à définir (localement dans `.env`, et sur Vercel) :
+
+```bash
+SEBPAY_PUBLIC_KEY=pk_live_...
+SEBPAY_SECRET_KEY=sk_live_...
+SITE_URL=https://bationojonathan.me   # facultatif
+```
+
+Si SebPay n'est pas configuré, un lien de paiement de secours (`paymentLink`) renseigné sur la formation est utilisé. Sinon, la page affiche que le paiement est momentanément indisponible.
 
 ## 🧑‍💻 Author
 
