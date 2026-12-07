@@ -1,5 +1,5 @@
 import React, { Suspense, useEffect, useState } from 'react';
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { Routes, Route, Navigate, Outlet, useLocation, useParams } from 'react-router-dom';
 import { I18nextProvider } from 'react-i18next';
 import Header from './components/Header/Header';
 import Hero from './components/Hero/Hero';
@@ -17,6 +17,7 @@ import { useTranslation } from 'react-i18next';
 import { Analytics } from '@vercel/analytics/react';
 import { SpeedInsights } from '@vercel/speed-insights/react';
 import GoogleAnalytics from './components/Analytics/GoogleAnalytics';
+import { getPreferredLang, isSupportedLang, localizePath } from './utils/i18nRouting';
 
 const News = React.lazy(() => import('./components/News/News'));
 const NotFound = React.lazy(() => import('./components/NotFound/NotFound'));
@@ -31,11 +32,37 @@ const SkillManager = React.lazy(() => import('./components/Admin/CRUD/SkillManag
 const AboutManager = React.lazy(() => import('./components/Admin/CRUD/AboutManager'));
 
 const ScrollToTop = () => {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
   useEffect(() => {
+    if (hash) {
+      const target = document.getElementById(hash.slice(1));
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth' });
+        return;
+      }
+    }
     window.scrollTo(0, 0);
-  }, [pathname]);
+  }, [pathname, hash]);
   return null;
+};
+
+const LanguageLayout = () => {
+  const { lang } = useParams();
+  const { i18n } = useTranslation();
+
+  useEffect(() => {
+    if (!isSupportedLang(lang)) return;
+    if (!i18n.language?.startsWith(lang)) {
+      i18n.changeLanguage(lang);
+    }
+    document.documentElement.lang = lang;
+  }, [lang, i18n]);
+
+  if (!isSupportedLang(lang)) {
+    return <NotFound />;
+  }
+
+  return <Outlet />;
 };
 
 import { logVisit } from './utils/analytics';
@@ -109,21 +136,29 @@ function App() {
       <ScrollToTop />
       <Suspense fallback={<Loader />}>
         <Routes>
-          <Route path="/" element={
-            <>
-              <Header />
-              {settingsLoading || settings.show_hero !== false ? <Hero /> : null}
-              {settingsLoading || settings.show_about !== false ? <About /> : null}
-              {settingsLoading || settings.show_skills !== false ? <Skills /> : null}
-              {settingsLoading || settings.show_projects !== false ? <Projects /> : null}
-              {settingsLoading || settings.show_testimonials !== false ? <Testimonials /> : null}
-              {settingsLoading || settings.show_contact !== false ? <Contact /> : null}
-              <Footer />
-            </>
-          } />
-          <Route path="/news" element={<><Header /><News /><Footer /></>} />
-          <Route path="/projects" element={<><Header /><Projects archive /><Footer /></>} />
-          <Route path="/about" element={<><Header /><AboutPage /><Footer /></>} />
+          <Route path="/" element={<Navigate to={`/${getPreferredLang()}`} replace />} />
+          <Route path="/about" element={<Navigate to={localizePath('/about', getPreferredLang())} replace />} />
+          <Route path="/projects" element={<Navigate to={localizePath('/projects', getPreferredLang())} replace />} />
+          <Route path="/news" element={<Navigate to={localizePath('/news', getPreferredLang())} replace />} />
+
+          <Route path="/:lang" element={<LanguageLayout />}>
+            <Route index element={
+              <>
+                <Header />
+                {settingsLoading || settings.show_hero !== false ? <Hero /> : null}
+                {settingsLoading || settings.show_about !== false ? <About /> : null}
+                {settingsLoading || settings.show_skills !== false ? <Skills /> : null}
+                {settingsLoading || settings.show_projects !== false ? <Projects /> : null}
+                {settingsLoading || settings.show_testimonials !== false ? <Testimonials /> : null}
+                {settingsLoading || settings.show_contact !== false ? <Contact /> : null}
+                <Footer />
+              </>
+            } />
+            <Route path="news" element={<><Header /><News /><Footer /></>} />
+            <Route path="projects" element={<><Header /><Projects archive /><Footer /></>} />
+            <Route path="about" element={<><Header /><AboutPage /><Footer /></>} />
+            <Route path="*" element={<NotFound />} />
+          </Route>
 
           <Route path="/admin/login" element={<AdminLogin />} />
           <Route path="/admin" element={<ProtectedRoute />}>

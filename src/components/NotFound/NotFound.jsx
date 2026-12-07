@@ -1,11 +1,14 @@
 import React from 'react';
 import { Player } from '@lottiefiles/react-lottie-player';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { getLangFromPath, getPreferredLang, localizePath } from '../../utils/i18nRouting';
 
 const NotFound = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const location = useLocation();
+  const lang = getLangFromPath(location.pathname) || (i18n.language?.startsWith('en') ? 'en' : getPreferredLang());
 
   return (
     <div
@@ -39,10 +42,10 @@ const NotFound = () => {
         </div>
 
         <p className="text-2xl font-bold mb-8 [font-family:var(--pf-font-display)]" style={{ color: 'var(--pf-text)' }}>
-          Page introuvable
+          {t('notfound.title')}
         </p>
 
-        <Link to="/">
+        <Link to={localizePath('/', lang)}>
           <motion.button
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}

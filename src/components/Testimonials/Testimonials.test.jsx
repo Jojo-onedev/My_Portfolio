@@ -23,16 +23,16 @@ describe('Testimonials carousel', () => {
     vi.unstubAllGlobals();
   });
 
-  it('brings a side testimonial forward when it is clicked', async () => {
+  it('renders testimonials in the circular carousel and updates focus on click', async () => {
     render(<Testimonials />);
 
-    await screen.findByText('First verified quote');
+    await screen.findByText(/First verified quote/);
     const carousel = screen.getByLabelText('home.testimonials.carouselLabel');
-    const cards = carousel.querySelectorAll('figure');
+    const cards = carousel.querySelectorAll('[data-cc-index]');
 
+    expect(cards).toHaveLength(2);
     fireEvent.click(cards[1]);
 
-    await waitFor(() => expect(cards[1]).toHaveAttribute('aria-hidden', 'false'));
-    expect(cards[0]).toHaveAttribute('aria-hidden', 'true');
+    await waitFor(() => expect(screen.getByText('Client Two, 2 of 2')).toBeInTheDocument());
   });
 });

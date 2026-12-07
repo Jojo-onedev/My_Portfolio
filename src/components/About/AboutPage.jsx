@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useTranslation } from 'react-i18next';
 import ParticleWord from '../ParticleWord/ParticleWord';
+import SEO from '../SEO/SEO';
 import { getIcon } from './Timeline';
 import ExperienceStack from './ExperienceStack';
 import SkillsCarousel from './SkillsCarousel';
@@ -74,10 +75,14 @@ const AboutPage = () => {
 
   return (
     <>
+      <SEO
+        title={t('header.about')}
+        description={aboutDescription}
+      />
       <section id="about" className="portfolio-about py-20">
         <div className="portfolio-container portfolio-about-layout">
           <div className="portfolio-about-copy">
-            <ParticleWord word="À PROPOS" className="portfolio-section-word" />
+            <ParticleWord word={isEnglish ? 'ABOUT' : 'À PROPOS'} className="portfolio-section-word" />
             <h2 className="text-4xl font-black [font-family:var(--pf-font-display)] tracking-tighter text-[var(--pf-text)] mb-6 uppercase">{aboutTitle}</h2>
             <p className="portfolio-about-description text-[var(--pf-text-soft)] text-lg leading-relaxed mb-8 [font-family:var(--pf-font-body)]">{aboutDescription}</p>
             <a className="portfolio-text-link inline-block" href="#contact">
@@ -100,7 +105,9 @@ const AboutPage = () => {
       {academic.length > 0 && (
         <section id="about-academic" className="py-20 border-t border-[var(--pf-line)] bg-[var(--pf-panel)]">
           <div className="portfolio-container">
-            <SectionTitle word="FORMATION">Parcours Académique</SectionTitle>
+            <SectionTitle word={isEnglish ? 'EDUCATION' : 'FORMATION'}>
+              {isEnglish ? 'Academic Background' : 'Parcours Académique'}
+            </SectionTitle>
             <ExperienceStack items={academic} variant="academic" />
           </div>
         </section>
@@ -110,7 +117,9 @@ const AboutPage = () => {
       {professional.length > 0 && (
         <section id="about-professional" className="py-20 border-t border-[var(--pf-line)] bg-[var(--pf-panel)]">
           <div className="portfolio-container">
-            <SectionTitle word="EXPÉRIENCE">Expérience Professionnelle</SectionTitle>
+            <SectionTitle word={isEnglish ? 'EXPERIENCE' : 'EXPÉRIENCE'}>
+              {isEnglish ? 'Professional Experience' : 'Expérience Professionnelle'}
+            </SectionTitle>
             <ExperienceStack items={professional} variant="professional" />
           </div>
         </section>
@@ -121,7 +130,7 @@ const AboutPage = () => {
         <section id="about-skills" className="py-20 border-t border-[var(--pf-line)] bg-[var(--pf-panel)]">
           <div className="portfolio-container">
             <div className="portfolio-section-intro mx-auto text-center">
-              <ParticleWord word="COMPÉTENCES" className="portfolio-section-word mx-auto" />
+              <ParticleWord word={isEnglish ? 'SKILLS' : 'COMPÉTENCES'} className="portfolio-section-word mx-auto" />
             </div>
             <SkillsCarousel
               items={skills}
@@ -138,7 +147,9 @@ const AboutPage = () => {
       {certificates.length > 0 && (
         <section id="about-certificates" className="py-20 border-t border-[var(--pf-line)] bg-[var(--pf-panel)] pb-32">
           <div className="portfolio-container">
-            <SectionTitle word="CERTIFICATS">Certificats & Diplômes</SectionTitle>
+            <SectionTitle word={isEnglish ? 'CERTIFICATES' : 'CERTIFICATS'}>
+              {isEnglish ? 'Certificates & Diplomas' : 'Certificats & Diplômes'}
+            </SectionTitle>
             <div className="grid md:grid-cols-3 lg:grid-cols-4 gap-6">
               {certificates.map((item, index) => (
                 <motion.div

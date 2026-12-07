@@ -37,7 +37,7 @@ const About = () => {
     <>
       <section className="portfolio-friction">
         <div className="portfolio-container">
-          <ParticleWord word="FREINS" className="portfolio-section-word" />
+          <ParticleWord word={isEnglish ? 'FRICTION' : 'FREINS'} className="portfolio-section-word" />
           <div className="portfolio-section-intro">
             <h2>{t('home.friction.title')}</h2>
           </div>
@@ -65,7 +65,7 @@ const About = () => {
       <section id="about" className="portfolio-about">
         <div className="portfolio-container portfolio-about-layout">
           <div className="portfolio-about-copy">
-            <ParticleWord word="CROISSANCE" className="portfolio-section-word" />
+            <ParticleWord word={isEnglish ? 'GROWTH' : 'CROISSANCE'} className="portfolio-section-word" />
             <h2>{aboutTitle}</h2>
             <p className="portfolio-about-description">{aboutDescription}</p>
             <a className="portfolio-text-link" href="#contact">

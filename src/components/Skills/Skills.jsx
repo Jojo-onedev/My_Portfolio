@@ -9,7 +9,8 @@ gsap.registerPlugin(ScrollTrigger);
 const Skills = () => {
   const sectionRef = useRef(null);
   const trackRef = useRef(null);
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isEnglish = i18n.language?.startsWith('en');
   const steps = t('home.method.steps', { returnObjects: true });
 
   useEffect(() => {
@@ -90,7 +91,7 @@ const Skills = () => {
   return (
     <section id="methode" ref={sectionRef} className="portfolio-method">
       <div className="portfolio-container portfolio-method-heading">
-        <ParticleWord word="MÉTHODE" className="portfolio-section-word" />
+        <ParticleWord word={isEnglish ? 'PROCESS' : 'MÉTHODE'} className="portfolio-section-word" />
         <h2>{t('home.method.title')}</h2>
         <p>{t('home.method.description')}</p>
       </div>

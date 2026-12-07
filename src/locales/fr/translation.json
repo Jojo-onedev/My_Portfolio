@@ -119,7 +119,7 @@
     "sending": "Envoi en cours..."
   },
   "footer": {
-    "desc": "Je conçois des sites et des expériences numériques adaptés aux besoins de votre activité.",
+    "desc": "Création de solutions numériques sur mesure pour les PME, entreprises et particuliers.",
     "nav": "Navigation",
     "contact": "Contact",
     "location": "Burkina Faso",
@@ -127,9 +127,9 @@
   },
   "home": {
     "hero": {
-        "title": "Des sites et apps mobiles conçus pour",
+        "title": "Des solutions numériques pensées pour",
         "headline": "convertir",
-        "subtitle": "Je conçois des expériences numériques claires, utiles et alignées sur vos objectifs.",
+        "subtitle": "J’accompagne les PME, entreprises et particuliers dans la création de sites web, d’applications et d’outils numériques adaptés à leur activité.",
         "availability": "Disponible pour de nouveaux projets",
         "projects": "Voir mes projets",
         "contact": "Lancer mon projet",
@@ -138,51 +138,57 @@
         "experienceLabel": "Ans d'expérience"
     },
     "friction": {
-      "title": "Ce qui freine vos ventes aujourd’hui",
+      "title": "Ce qui freine votre activité au quotidien",
       "items": [
-        { "title": "Un site lent sur mobile", "description": "Une expérience fluide aide vos visiteurs à consulter vos pages sans attendre inutilement." },
-        { "title": "Un discours trop technique", "description": "Des mots clairs mettent en avant la valeur de votre offre et répondent aux questions de vos clients." },
-        { "title": "Un parcours sans prochaine étape", "description": "Un parcours bien pensé oriente naturellement les visiteurs vers l’action souhaitée." }
+        { "title": "Des outils inadaptés ou dispersés", "description": "Fichiers éparpillés, tâches manuelles répétitives : des outils sur mesure vous font gagner du temps chaque jour." },
+        { "title": "Une présence en ligne peu claire", "description": "Vos clients doivent comprendre en quelques secondes ce que vous proposez et comment travailler avec vous." },
+        { "title": "Un parcours bloqué sur mobile", "description": "Un site ou une application fluide permet à vos clients et équipes d’agir facilement depuis leur téléphone." }
       ]
     },
     "about": {
       "kicker": "À propos",
-      "title": "Je ne code pas seulement des pages. Je bâtis votre présence numérique.",
-      "description": "J’aide les PME, startups et commerces du Burkina Faso à créer des expériences numériques utiles.",
+      "title": "Plus que du code : des solutions utiles pour votre activité.",
+      "description": "J’aide les PME, entreprises et particuliers à concevoir des sites web, applications et outils numériques fiables, simples à utiliser et adaptés à leurs objectifs.",
       "cta": "Échanger sur votre projet",
       "portraitAlt": "Portrait de Jonathan Bationo",
       "pillars": [
-        { "title": "Code et copywriting", "description": "J’associe visuels et textes clairs pour présenter votre offre." },
-        { "title": "Des échanges sans jargon", "description": "Nous échangeons clairement sur vos besoins et objectifs." },
-        { "title": "Vous gardez la main", "description": "Je vous explique les choix pour faciliter la prise en main." }
+        { "title": "Sur mesure et utile", "description": "Chaque fonctionnalité répond à un besoin concret de votre activité, sans complexité inutile." },
+        { "title": "Un langage clair", "description": "Nous avançons sans jargon technique : vous comprenez chaque étape et chaque choix." },
+        { "title": "Autonomie durable", "description": "Vous gardez le contrôle sur vos outils, vos contenus et l’évolution de votre projet." }
       ]
     },
     "method": {
-      "kicker": "Une méthode claire",
-      "title": "Un projet en quatre phases.",
-      "description": "Un parcours clair, du cadrage à la mise en ligne.",
+      "kicker": "Méthode",
+      "title": "Votre projet en quatre étapes.",
+      "description": "Un accompagnement structuré, de l’idée initiale jusqu’à la mise en ligne.",
       "steps": [
-        { "duration": "2-3 jours", "title": "1. Audit et copywriting", "description": "Analyse de votre marché et rédaction de messages orientés conversion." },
-        { "duration": "3-5 jours", "title": "2. Architecture et UX", "description": "Maquettes interactives validées avant le développement." },
-        { "duration": "2-4 semaines", "title": "3. Ingénierie web et mobile", "description": "Développement web et mobile pensé pour les performances." },
-        { "duration": "En continu", "title": "4. Lancement et croissance", "description": "Mise en ligne et optimisations à partir des retours d’usage." }
+        { "duration": "2-3 jours", "title": "1. Cadrage et besoins", "description": "Analyse de votre activité, de vos objectifs et définition claire des fonctionnalités." },
+        { "duration": "3-5 jours", "title": "2. Design et parcours", "description": "Création des maquettes et validation de l’expérience utilisateur avant de coder." },
+        { "duration": "2-4 semaines", "title": "3. Développement sur mesure", "description": "Réalisation de votre site, application ou outil avec un focus sur la rapidité et la fiabilité." },
+        { "duration": "En continu", "title": "4. Mise en ligne et suivi", "description": "Déploiement, prise en main et ajustements selon les retours de vos utilisateurs." }
       ]
     },
     "skills": {
-      "title": "Stack technique",
-      "description": "Des technologies éprouvées pour garantir rapidité, sécurité et évolutivité.",
+      "title": "Technologies maîtrisées",
+      "description": "Des outils modernes et éprouvés pour bâtir des solutions rapides, sécurisées et évolutives.",
       "loadError": "Les technologies ne sont pas disponibles pour le moment."
     },
     "trust": {
-      "title": "Mes 4 garanties",
-      "description": "Délais respectés, budget fixe sans frais cachés, itérations incluses et réponse sous 24h.",
-      "cta": "Discuter de votre projet"
+      "title": "Mes 4 engagements",
+      "description": "Des bases claires et fiables pour avancer sereinement sur votre projet.",
+      "cta": "Discuter de votre projet",
+      "items": [
+        { "number": "01", "title": "Délais respectés", "description": "Un planning réaliste défini ensemble dès le départ et suivi à chaque étape." },
+        { "number": "02", "title": "Budget transparent", "description": "Un devis fixe et détaillé, sans frais cachés ni mauvaises surprises." },
+        { "number": "03", "title": "Ajustements inclus", "description": "Des itérations prévues pour affiner votre solution jusqu’à votre validation." },
+        { "number": "04", "title": "Réponse sous 24h", "description": "Un interlocuteur réactif et disponible pour répondre à vos questions." }
+      ]
     },
     "projects": {
-      "kicker": "Projets",
-      "title": "Des projets, des objectifs.",
+      "kicker": "Réalisations",
+      "title": "Des solutions concrètes, pour des besoins réels.",
       "archiveTitle": "Tous les projets",
-      "description": "Parcourez les réalisations et ouvrez un projet pour en découvrir les détails.",
+      "description": "Découvrez une sélection de projets réalisés pour des entreprises, PME et porteurs de projets.",
       "filterLabel": "Filtrer les projets",
       "carouselLabel": "Carrousel des projets",
       "details": "Découvrir le projet",
@@ -199,8 +205,8 @@
     },
     "testimonials": {
       "kicker": "Témoignages",
-      "title": "Ils font confiance à Jonathan.",
-      "description": "Des retours partagés par les personnes accompagnées.",
+      "title": "Ils m’ont confié leur projet.",
+      "description": "Retours d’entreprises, de PME et de particuliers accompagnés.",
       "loadError": "Les témoignages n’ont pas pu être chargés pour le moment.",
       "empty": "Aucun témoignage vérifié n’est publié pour le moment.",
       "carouselLabel": "Carrousel des témoignages",
@@ -209,8 +215,8 @@
     },
     "contact": {
       "kicker": "Contact",
-      "title": "Parlons de votre projet.",
-      "description": "Présentez votre idée et vos besoins. Nous pourrons définir ensemble la suite.",
+      "title": "Parlons de votre besoin.",
+      "description": "Que vous soyez une PME, une entreprise ou un particulier, décrivez votre projet pour que nous définissions ensemble la meilleure solution.",
       "emailLabel": "Écrivez-moi",
       "whatsappLabel": "Échangeons sur WhatsApp",
       "location": "Burkina Faso, à distance à l’international",
@@ -222,11 +228,11 @@
       "formType": "Type de projet",
       "typePlaceholder": "Choisissez une option",
       "projectTypes": [
-        { "value": "site-vitrine", "label": "Site vitrine" },
-        { "value": "e-commerce", "label": "E-commerce" },
-        { "value": "application-web", "label": "Application web" },
-        { "value": "refonte", "label": "Refonte de site" },
-        { "value": "autre", "label": "Autre projet" }
+        { "value": "site-vitrine", "label": "Site vitrine / Présentation" },
+        { "value": "e-commerce", "label": "Boutique en ligne / E-commerce" },
+        { "value": "application-web", "label": "Application web ou mobile" },
+        { "value": "refonte", "label": "Refonte / Modernisation" },
+        { "value": "autre", "label": "Outil sur mesure / Autre" }
       ],
       "formBudget": "Budget envisagé (facultatif)",
       "budgetPlaceholder": "À préciser",
@@ -239,9 +245,9 @@
       "openWhatsApp": "Ouvrir WhatsApp si l’onglet ne s’est pas ouvert",
       "faqTitle": "Questions fréquentes",
       "faqs": [
-        { "question": "Comment se déroule un projet ?", "answer": "Nous commençons par clarifier votre besoin, puis nous convenons ensemble de la direction, des étapes et du périmètre." },
-        { "question": "Puis-je demander une refonte ?", "answer": "Oui. Indiquez ce que vous souhaitez conserver, améliorer ou remplacer dans le formulaire." },
-        { "question": "Comment définir le budget ?", "answer": "Le budget dépend du périmètre et des besoins. Vous pouvez le préciser dans votre message ou indiquer qu’il reste à définir." }
+        { "question": "À qui s’adressent vos services ?", "answer": "J’accompagne les PME, les entreprises et les particuliers (indépendants, porteurs de projet) qui souhaitent créer ou moderniser leur présence et leurs outils numériques." },
+        { "question": "Comment se déroule un projet ?", "answer": "Nous commençons par un échange pour comprendre votre activité et vos besoins, puis nous validons ensemble les étapes, le design et le périmètre avant le développement." },
+        { "question": "Comment est défini le budget ?", "answer": "Le tarif dépend de la nature de la solution (site, application, outil métier) et de ses fonctionnalités. Vous pouvez indiquer votre enveloppe ou en discuter ensemble." }
       ]
     }
   },
@@ -251,7 +257,7 @@
     "button": "Retourner à l'accueil"
   },
   "seo": {
-    "title": "Jonathan | Développeur Web Full-Stack & Designer",
-    "description": "Ingénieur de solutions web haute performance. Je transforme la complexité technique en croissance business et d'expériences digitales immersives."
+    "title": "Jonathan Bationo | Solutions Numériques pour PME, Entreprises & Particuliers",
+    "description": "Conception de sites web, applications et outils numériques sur mesure pour accompagner l’activité des PME, entreprises et particuliers."
   }
 }

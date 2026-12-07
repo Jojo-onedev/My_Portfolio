@@ -119,7 +119,7 @@
     "sending": "Sending..."
   },
   "footer": {
-    "desc": "I design websites and digital experiences around the needs of your business.",
+    "desc": "Custom digital solutions for SMEs, businesses, and individuals.",
     "nav": "Navigation",
     "contact": "Contact",
     "location": "Burkina Faso",
@@ -127,9 +127,9 @@
   },
   "home": {
     "hero": {
-      "title": "Websites and mobile apps built to",
+      "title": "Digital solutions designed to",
       "headline": "convert",
-      "subtitle": "I design clear, useful digital experiences aligned with your goals.",
+      "subtitle": "I help SMEs, businesses, and individuals build websites, apps, and digital tools tailored to their operations.",
       "availability": "Available for new projects",
       "projects": "View my work",
       "contact": "Start a project",
@@ -138,51 +138,57 @@
       "experienceLabel": "Years"
     },
     "friction": {
-      "title": "What could be holding your website back?",
+      "title": "What slows down your business today",
       "items": [
-        { "title": "A slow mobile website", "description": "A smooth experience helps visitors explore your pages without unnecessary delays." },
-        { "title": "A message lost in jargon", "description": "Clear language highlights the value of your offer and answers your customers' questions." },
-        { "title": "No clear next step", "description": "A thoughtful journey helps visitors know how to take the next step." }
+        { "title": "Scattered or rigid tools", "description": "Disorganized files and repetitive manual tasks cost you time—custom tools streamline your daily work." },
+        { "title": "An unclear online presence", "description": "Your clients should understand in seconds what you offer and how to work with you." },
+        { "title": "A frustrating mobile experience", "description": "A smooth website or app lets your clients and team take action easily from any phone." }
       ]
     },
     "about": {
       "kicker": "About",
-      "title": "I do more than code pages. I shape your digital presence.",
-      "description": "Based in Burkina Faso, I help small businesses, startups and retailers build clear digital experiences.",
+      "title": "More than code: practical solutions for your business.",
+      "description": "I help SMEs, businesses, and individuals design reliable, easy-to-use websites, apps, and digital tools aligned with their goals.",
       "cta": "Discuss your project",
       "portraitAlt": "Portrait of Jonathan Bationo",
       "pillars": [
-        { "title": "Code and copywriting", "description": "I pair visual design with clear copy to explain your offer." },
-        { "title": "Clear communication", "description": "We discuss your needs and goals in plain language." },
-        { "title": "You stay in control", "description": "I explain decisions so you can manage what comes next." }
+        { "title": "Tailored & practical", "description": "Every feature solves a real operational need, without unnecessary complexity." },
+        { "title": "Clear communication", "description": "We work without technical jargon so you understand every step and decision." },
+        { "title": "Long-term autonomy", "description": "You stay in full control of your tools, content, and future growth." }
       ]
     },
     "method": {
-      "kicker": "A clear process",
-      "title": "A project in four phases.",
-      "description": "A clear path from discovery to launch.",
+      "kicker": "Process",
+      "title": "Your project in four steps.",
+      "description": "A structured path from your initial idea to launch.",
       "steps": [
-        { "duration": "2 to 3 days", "title": "1. Audit and copywriting", "description": "Market analysis and conversion-focused messaging." },
-        { "duration": "3 to 5 days", "title": "2. Architecture and UX", "description": "Interactive wireframes approved before development." },
-        { "duration": "2 to 4 weeks", "title": "3. Web and mobile development", "description": "Web and mobile development built for performance." },
-        { "duration": "Ongoing", "title": "4. Launch and growth", "description": "Launch and improvements informed by usage feedback." }
+        { "duration": "2 to 3 days", "title": "1. Discovery & scope", "description": "Review of your operations, goals, and clear definition of key features." },
+        { "duration": "3 to 5 days", "title": "2. Design & user flow", "description": "Interactive wireframes and UX validation before any development begins." },
+        { "duration": "2 to 4 weeks", "title": "3. Custom development", "description": "Building your website, app, or tool with a focus on speed and reliability." },
+        { "duration": "Ongoing", "title": "4. Launch & support", "description": "Deployment, onboarding, and refinements based on real-world usage." }
       ]
     },
     "skills": {
-      "title": "Technology stack",
-      "description": "Proven technologies for speed, security and scalability.",
+      "title": "Core technologies",
+      "description": "Modern, proven technologies for fast, secure, and scalable solutions.",
       "loadError": "Technologies are unavailable right now."
     },
     "trust": {
       "title": "My four commitments",
-      "description": "Agreed timelines, a fixed budget with no hidden fees, included revisions and a reply within 24 hours.",
-      "cta": "Discuss your project"
+      "description": "Clear, reliable standards so you can move forward with confidence.",
+      "cta": "Discuss your project",
+      "items": [
+        { "number": "01", "title": "Agreed timelines", "description": "A realistic schedule defined together from day one and tracked at every step." },
+        { "number": "02", "title": "Transparent budget", "description": "A clear, fixed quote with no hidden fees or unexpected extras." },
+        { "number": "03", "title": "Revisions included", "description": "Dedicated iterations to refine your solution until you are fully satisfied." },
+        { "number": "04", "title": "Reply within 24h", "description": "Direct, responsive communication whenever you have a question." }
+      ]
     },
     "projects": {
-      "kicker": "Projects",
-      "title": "Projects with purpose.",
+      "kicker": "Work",
+      "title": "Practical solutions for real needs.",
       "archiveTitle": "All projects",
-      "description": "Browse the work and open a project to read its details.",
+      "description": "Explore a selection of projects built for businesses, SMEs, and independent founders.",
       "filterLabel": "Filter projects",
       "carouselLabel": "Project carousel",
       "details": "Explore project",
@@ -199,8 +205,8 @@
     },
     "testimonials": {
       "kicker": "Testimonials",
-      "title": "Clients trust Jonathan.",
-      "description": "Feedback shared by people I have worked with.",
+      "title": "Trusted by clients.",
+      "description": "Feedback from businesses, SMEs, and individuals I have worked with.",
       "loadError": "Testimonials could not be loaded right now.",
       "empty": "No verified testimonials have been published yet.",
       "carouselLabel": "Testimonial carousel",
@@ -209,8 +215,8 @@
     },
     "contact": {
       "kicker": "Contact",
-      "title": "Let's talk about your project.",
-      "description": "Share your idea and what you need. We can work out the next steps together.",
+      "title": "Let's talk about your needs.",
+      "description": "Whether you are an SME, a company, or an individual, share your project so we can define the right solution together.",
       "emailLabel": "Email me",
       "whatsappLabel": "Message me on WhatsApp",
       "location": "Based in Burkina Faso, working remotely internationally",
@@ -223,10 +229,10 @@
       "typePlaceholder": "Choose an option",
       "projectTypes": [
         { "value": "site-vitrine", "label": "Business website" },
-        { "value": "e-commerce", "label": "E-commerce" },
-        { "value": "application-web", "label": "Web application" },
-        { "value": "refonte", "label": "Website redesign" },
-        { "value": "autre", "label": "Other project" }
+        { "value": "e-commerce", "label": "Online store / E-commerce" },
+        { "value": "application-web", "label": "Web or mobile application" },
+        { "value": "refonte", "label": "Redesign / Modernization" },
+        { "value": "autre", "label": "Custom tool / Other" }
       ],
       "formBudget": "Estimated budget (optional)",
       "budgetPlaceholder": "To be discussed",
@@ -239,9 +245,9 @@
       "openWhatsApp": "Open WhatsApp if the tab did not open",
       "faqTitle": "Frequently asked questions",
       "faqs": [
-        { "question": "How does a project work?", "answer": "We start by clarifying your needs, then agree on the direction, steps and scope together." },
-        { "question": "Can I request a redesign?", "answer": "Yes. Use the form to share what you would like to keep, improve or replace." },
-        { "question": "How do we set the budget?", "answer": "The budget depends on the scope and requirements. Include it in your message or say it is still to be determined." }
+        { "question": "Who are your services for?", "answer": "I work with SMEs, companies, and individuals (freelancers, project founders) looking to build or modernize their digital presence and tools." },
+        { "question": "How does a project work?", "answer": "We start with a discussion to understand your business and needs, then agree on the steps, design, and scope before development." },
+        { "question": "How is the budget defined?", "answer": "Pricing depends on the type of solution (website, app, business tool) and its features. You can share your budget or discuss it together." }
       ]
     }
   },
@@ -251,7 +257,7 @@
     "button": "Return to Home"
   },
   "seo": {
-    "title": "Jonathan | Full-Stack Web Developer & Designer",
-    "description": "High-performance web solutions engineer. I transform technical complexity into business growth and immersive digital experiences."
+    "title": "Jonathan Bationo | Digital Solutions for SMEs, Businesses & Individuals",
+    "description": "Custom websites, applications, and digital tools designed to support the operations of SMEs, businesses, and individuals."
   }
 }

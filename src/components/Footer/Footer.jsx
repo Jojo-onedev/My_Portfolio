@@ -1,15 +1,19 @@
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEnvelope, faPhone, faMapMarkerAlt } from '@fortawesome/free-solid-svg-icons';
 import { faGithub, faLinkedin, faFacebook } from '@fortawesome/free-brands-svg-icons';
+import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useState, useEffect } from 'react';
+import { isSupportedLang, localizePath } from '../../utils/i18nRouting';
 
 const DEFAULT_EMAIL = 'bationojonathan5@gmail.com';
 const DEFAULT_WHATSAPP = '22664740266';
 const DEFAULT_PHONE = '+226 64 74 02 66';
 
 const Footer = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const { lang: routeLang } = useParams();
+  const lang = isSupportedLang(routeLang) ? routeLang : (i18n.language?.startsWith('en') ? 'en' : 'fr');
   const currentYear = new Date().getFullYear();
   const [settings, setSettings] = useState({});
 
@@ -43,7 +47,7 @@ const Footer = () => {
       <div className="portfolio-container">
         <div className="portfolio-footer-main">
           <div className="portfolio-footer-brand">
-            <a className="portfolio-footer-wordmark" href="/#hero">Jonathan<span>.</span></a>
+            <Link className="portfolio-footer-wordmark" to={localizePath('/#hero', lang)}>Jonathan<span>.</span></Link>
             <p>{t('footer.desc')}</p>
             <div className="portfolio-footer-socials">
               {socialLinks.map((link) => (
@@ -56,10 +60,10 @@ const Footer = () => {
 
           <div className="portfolio-footer-column">
             <h2>{t('footer.nav')}</h2>
-            <a href="/#about">{t('header.about')}</a>
-            <a href="/#projects">{t('header.projects')}</a>
-            <a href="/projects">{t('home.projects.archiveTitle')}</a>
-            <a href="/news">{t('header.news')}</a>
+            <Link to={localizePath('/#about', lang)}>{t('header.about')}</Link>
+            <Link to={localizePath('/#projects', lang)}>{t('header.projects')}</Link>
+            <Link to={localizePath('/projects', lang)}>{t('home.projects.archiveTitle')}</Link>
+            <Link to={localizePath('/news', lang)}>{t('header.news')}</Link>
           </div>
 
           <div className="portfolio-footer-column portfolio-footer-contact">

@@ -155,7 +155,7 @@ const News = () => {
 
           {/* Error State with Retry */}
           {error && (
-            <div className="mb-12 p-6 bg-red-500/10 border border-red-500/20 text-red-600 dark:text-red-500 rounded-2xl">
+            <div className="mb-12 p-6 bg-red-500/10 border border-red-500/20 text-red-600 rounded-2xl">
               <div className="flex flex-col md:flex-row items-center justify-between gap-4">
                 <div className="flex items-center space-x-3">
                   <svg className="w-6 h-6 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -166,7 +166,7 @@ const News = () => {
                 <button
                   onClick={handleRetry}
                   disabled={loading}
-                  className="px-4 py-2 bg-red-500/20 text-red-500 dark:text-red-400 rounded-xl font-bold uppercase tracking-widest text-xs hover:bg-red-500/30 transition-all flex items-center space-x-2 disabled:opacity-50"
+                  className="px-4 py-2 bg-red-500/20 text-red-500 rounded-xl font-bold uppercase tracking-widest text-xs hover:bg-red-500/30 transition-all flex items-center space-x-2 disabled:opacity-50"
                 >
                   <RefreshIcon className="h-4 w-4" />
                   <span>{t('retry') || 'Réessayer'}</span>
@@ -177,11 +177,11 @@ const News = () => {
 
           {/* Empty State */}
           {isEmpty && !initialLoad && (
-            <div className="mb-12 p-12 bg-gray-50 dark:bg-[#1a1a1a] border border-gray-100 dark:border-white/5 rounded-2xl text-center">
+            <div className="mb-12 p-12 bg-gray-50#1a1a1a] border border-gray-100 rounded-2xl text-center">
               <svg className="w-16 h-16 mx-auto mb-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v12a2 2 0 01-2 2zM9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v12a2 2 0 01-2 2z" />
               </svg>
-              <p className="text-gray-500 dark:text-gray-400 font-light mb-4">
+              <p className="text-gray-500 font-light mb-4">
                 {selectedCategory === 'all' 
                   ? t('news_empty_all') || 'Aucun article trouvé pour le moment.'
                   : t('news_empty_category') || `Aucun article pour la catégorie "${selectedCategory}".`}
@@ -202,7 +202,7 @@ const News = () => {
                 key={article.uniqueId}
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="neumorph-card overflow-hidden group flex flex-col h-full hover:border-primary/20 transition-colors bg-gray-50 dark:bg-[#1a1a1a]"
+                className="neumorph-card overflow-hidden group flex flex-col h-full hover:border-primary/20 transition-colors bg-gray-50#1a1a1a]"
               >
                 {article.cover_image && (
                   <div className="relative h-48 overflow-hidden">
@@ -217,7 +217,7 @@ const News = () => {
                        <button 
                          aria-label="Partager l'article"
                          onClick={() => handleShare(article.url)}
-                         className="w-10 h-10 glass border-gray-100 dark:border-white/10 rounded-xl flex items-center justify-center text-gray-900 dark:text-white hover:bg-primary hover:text-white transition-colors shadow-2xl"
+                         className="w-10 h-10 glass border-gray-100 rounded-xl flex items-center justify-center text-gray-900 hover:bg-primary hover:text-white transition-colors shadow-2xl"
                        >
                         <ShareIcon className="h-5 w-5" />
                       </button>
@@ -230,17 +230,17 @@ const News = () => {
                       {new Date(article.published_at).toLocaleDateString(t('locale'))}
                     </span>
                   </div>
-                  <h3 className="text-xl font-black text-gray-900 dark:text-white mb-4 leading-tight group-hover:text-primary transition-colors min-h-[3.5rem]">
+                  <h3 className="text-xl font-black text-gray-900 mb-4 leading-tight group-hover:text-primary transition-colors min-h-[3.5rem]">
                     {article.title}
                   </h3>
-                  <p className="text-gray-500 dark:text-gray-400 font-light text-sm leading-relaxed mb-6 line-clamp-3">
+                  <p className="text-gray-500 font-light text-sm leading-relaxed mb-6 line-clamp-3">
                     {article.description.replace(/<[^>]*>?/gm, '')}
                   </p>
                   
-                  <div className="mt-auto pt-6 border-t border-gray-100 dark:border-white/5 flex items-center justify-between">
+                  <div className="mt-auto pt-6 border-t border-gray-100 flex items-center justify-between">
                     <div className="flex -space-x-2">
                        {article.tag_list?.slice(0, 3).map((tag, index) => (
-                        <span key={index} className="px-2 py-1 glass text-[8px] font-bold text-gray-500 dark:text-gray-400 rounded-lg border-gray-100 dark:border-white/5">
+                        <span key={index} className="px-2 py-1 glass text-[8px] font-bold text-gray-500 rounded-lg border-gray-100">
                           #{tag}
                         </span>
                       ))}
@@ -270,7 +270,7 @@ const News = () => {
                   setPage(prev => prev + 1);
                   fetchNews(page + 1);
                 }}
-                className="inline-block px-12 py-5 glass border-gray-100 dark:border-white/5 text-gray-900 dark:text-white rounded-2xl font-black uppercase tracking-widest hover:bg-gray-100 dark:hover:bg-white/5 hover:border-primary/20 transition-all shadow-xl shadow-black/5"
+                className="inline-block px-12 py-5 glass border-gray-100 text-gray-900 rounded-2xl font-black uppercase tracking-widest hover:bg-gray-100:bg-white/5 hover:border-primary/20 transition-all shadow-xl shadow-black/5"
               >
                 {t('load_more') || 'Charger plus'}
               </button>
@@ -280,7 +280,7 @@ const News = () => {
           {/* Loading indicator for load more */}
           {hasMore && loading && news.length > 0 && (
             <div className="text-center mt-12">
-              <div className="inline-flex items-center space-x-3 text-gray-500 dark:text-gray-400">
+              <div className="inline-flex items-center space-x-3 text-gray-500">
                 <svg className="animate-spin h-6 w-6 text-primary" fill="none" viewBox="0 0 24 24">
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />

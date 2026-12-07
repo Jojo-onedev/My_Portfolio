@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import ParticleWord from '../ParticleWord/ParticleWord';
+import DepthCarousel from '../DepthCarousel/DepthCarousel';
+import SEO from '../SEO/SEO';
+import { isSupportedLang, localizePath } from '../../utils/i18nRouting';
 
 const getSafeProjectUrl = (value) => {
   if (typeof value !== 'string' || !value.trim()) return null;
@@ -23,7 +26,10 @@ const Projects = ({ archive = false }) => {
   const closeButtonRef = useRef(null);
   const previousFocusRef = useRef(null);
   const pointerStartRef = useRef(null);
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const { lang: routeLang } = useParams();
+  const isEnglish = i18n.language?.startsWith('en');
+  const lang = isSupportedLang(routeLang) ? routeLang : (isEnglish ? 'en' : 'fr');
 
   useEffect(() => {
     let active = true;
@@ -56,6 +62,15 @@ const Projects = ({ archive = false }) => {
       ? projects
       : projects.filter((project) => project.category === selectedCategory)
   ), [projects, selectedCategory]);
+
+  const carouselItems = useMemo(() => filteredProjects.map((project, index) => ({
+    id: project.id || project.slug || `${project.title}-${index}`,
+    image: project.image || '',
+    alt: project.title || '',
+    project
+  })), [filteredProjects]);
+
+  const activeProject = filteredProjects[activeIndex] || filteredProjects[0] || null;
 
   useEffect(() => {
     if (!selectedProject) return undefined;
@@ -162,9 +177,15 @@ const Projects = ({ archive = false }) => {
 
   return (
     <section id={archive ? undefined : 'projects'} className={`portfolio-projects${archive ? ' portfolio-projects--archive' : ''}`}>
+      {archive && (
+        <SEO
+          title={t('home.projects.archiveTitle')}
+          description={t('home.projects.description')}
+        />
+      )}
       <div className="portfolio-container">
         {!archive && (
-          <ParticleWord word="PROJETS" className="portfolio-section-word" />
+          <ParticleWord word={isEnglish ? 'PROJECTS' : 'PROJETS'} className="portfolio-section-word" />
         )}
         <div className="portfolio-section-intro portfolio-projects-intro">
           <h2>{archive ? t('home.projects.archiveTitle') : t('home.projects.title')}</h2>
@@ -198,40 +219,45 @@ const Projects = ({ archive = false }) => {
           </div>
         ) : (
           <>
-            <div
-              className="portfolio-project-carousel"
-              aria-live="polite"
-              onPointerDown={(event) => { pointerStartRef.current = event.clientX; }}
-              onPointerUp={(event) => {
-                if (pointerStartRef.current === null) return;
-                const delta = event.clientX - pointerStartRef.current;
-                pointerStartRef.current = null;
-                if (Math.abs(delta) > 40) moveCarousel(delta < 0 ? 1 : -1);
-              }}
-              onPointerCancel={() => { pointerStartRef.current = null; }}
-              onKeyDown={(event) => {
-                if (event.key === 'ArrowRight') moveCarousel(1);
-                if (event.key === 'ArrowLeft') moveCarousel(-1);
-              }}
-              tabIndex="0"
-              aria-label={t('home.projects.carouselLabel')}
-            >
-              {filteredProjects.map((project, index) => {
-                const offset = getCarouselOffset(index);
-                if (Math.abs(offset) > 1) return null;
-                return renderProject(project, index, offset);
-              })}
+            <div className="portfolio-depth-stage">
+              <DepthCarousel
+                key={selectedCategory}
+                items={carouselItems}
+                depth={220}
+                spread={90}
+                tilt={22}
+                tiltDirection="right"
+                perspective={1400}
+                visibleCards={4}
+                falloff={0.2}
+                blur={6}
+                autoplay
+                loop
+                onChange={(index) => setActiveIndex(index)}
+                onActiveClick={(_, item, trigger) => {
+                  if (item?.project) showProject(item.project, trigger);
+                }}
+              />
             </div>
-            <div className="portfolio-project-controls">
-              <button type="button" onClick={() => moveCarousel(-1)} aria-label={t('home.projects.previous')} disabled={filteredProjects.length < 2}>
-                <span aria-hidden="true">←</span>
-              </button>
-              <p aria-live="polite">{String(activeIndex + 1).padStart(2, '0')} <span>/</span> {String(filteredProjects.length).padStart(2, '0')}</p>
-              <button type="button" onClick={() => moveCarousel(1)} aria-label={t('home.projects.next')} disabled={filteredProjects.length < 2}>
-                <span aria-hidden="true">→</span>
-              </button>
-            </div>
-            <Link to="/projects" className="portfolio-button portfolio-button--outline portfolio-projects-all">
+
+            {activeProject && (
+              <div className="portfolio-depth-caption">
+                <p className="portfolio-project-category">{activeProject.category || t('home.projects.category')}</p>
+                <h3>{activeProject.title}</h3>
+                {activeProject.description && (
+                  <p className="portfolio-project-description">{activeProject.description}</p>
+                )}
+                <button
+                  type="button"
+                  className="portfolio-text-link"
+                  onClick={(event) => showProject(activeProject, event.currentTarget)}
+                >
+                  {t('home.projects.details')} <span aria-hidden="true">↗</span>
+                </button>
+              </div>
+            )}
+
+            <Link to={localizePath('/projects', lang)} className="portfolio-button portfolio-button--outline portfolio-projects-all">
               {t('home.projects.viewAll')}
             </Link>
           </>

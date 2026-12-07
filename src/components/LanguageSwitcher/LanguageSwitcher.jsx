@@ -1,13 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
+import { getLangFromPath, localizePath, stripLangPrefix } from '../../utils/i18nRouting';
 
 const LanguageSwitcher = () => {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef(null);
   const reduceMotion = useReducedMotion();
   const { i18n, t } = useTranslation();
-  const currentLang = i18n.language?.startsWith('en') ? 'EN' : 'FR';
+  const location = useLocation();
+  const navigate = useNavigate();
+  const pathLang = getLangFromPath(location.pathname);
+  const currentLang = (pathLang || i18n.language)?.startsWith('en') ? 'EN' : 'FR';
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -20,6 +25,10 @@ const LanguageSwitcher = () => {
   const changeLanguage = (language) => {
     i18n.changeLanguage(language);
     setIsOpen(false);
+    if (getLangFromPath(location.pathname)) {
+      const target = localizePath(stripLangPrefix(location.pathname), language);
+      navigate(`${target}${location.search}${location.hash}`);
+    }
   };
 
   return (
