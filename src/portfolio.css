@@ -135,7 +135,6 @@
 
 .news-page .bg-gray-50,
 .news-page .bg-gray-50\/50,
-.news-page .dark\:bg-\[\#1a1a1a\],
 .news-page .bg-\[\#1a1a1a\] {
   background: var(--pf-panel);
 }
