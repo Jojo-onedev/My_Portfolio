@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -59,6 +59,8 @@ const CheckoutSuccess = () => {
 
   const [state, setState] = useState('loading');
   const [session, setSession] = useState(null);
+  const [emailStatus, setEmailStatus] = useState('idle');
+  const emailAttempted = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -96,6 +98,69 @@ const CheckoutSuccess = () => {
     verify();
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    if (state !== 'approved' || !session) return undefined;
+    if (emailAttempted.current) return undefined;
+
+    const toEmail = String(session.buyerEmail || '').trim();
+    if (!toEmail || !session.accessLink) return undefined;
+
+    const sentKey = `boutique-email-sent:${session.id}`;
+    let alreadySent = false;
+
+    try {
+      alreadySent = window.localStorage.getItem(sentKey) === 'sent';
+    } catch {
+      // localStorage unavailable: still allow one attempt per page load
+    }
+
+    if (alreadySent) {
+      Promise.resolve().then(() => setEmailStatus('sent'));
+      return undefined;
+    }
+
+    emailAttempted.current = true;
+    Promise.resolve().then(() => setEmailStatus('sending'));
+
+    try {
+      window.localStorage.setItem(sentKey, 'sending');
+    } catch {
+      // ignore storage failures
+    }
+
+    fetch('/api/checkout/deliver', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sessionId: session.id }),
+    })
+      .then(async (response) => {
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(data.message || "L'e-mail n'a pas pu être envoyé.");
+        }
+        return data;
+      })
+      .then(() => {
+        setEmailStatus('sent');
+        try {
+          window.localStorage.setItem(sentKey, 'sent');
+        } catch {
+          // ignore storage failures
+        }
+      })
+      .catch((error) => {
+        console.error('Course access email error:', error?.message || error);
+        setEmailStatus('failed');
+        try {
+          window.localStorage.removeItem(sentKey);
+        } catch {
+          // ignore storage failures
+        }
+      });
+
+    return undefined;
+  }, [state, session]);
 
   const visual = STATE_VISUALS[state];
   const amount = session ? formatPrice(session.amount, session.currency, lang) : '';
@@ -168,27 +233,49 @@ const CheckoutSuccess = () => {
                 )}
 
                 {state === 'approved' && (
-                  session?.accessLink ? (
-                    <div className="mx-auto mt-8 max-w-md">
-                      <a
-                        href={session.accessLink}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex w-full items-center justify-center gap-3 rounded-full px-6 py-4 text-[11px] font-black uppercase tracking-widest transition-opacity hover:opacity-90 [font-family:var(--pf-font-body)]"
-                        style={{ background: 'var(--pf-red)', color: 'var(--pf-on-red)' }}
-                      >
-                        {t('shop.success.access')}
-                        <FontAwesomeIcon icon={faArrowRight} aria-hidden="true" />
-                      </a>
-                      <p className="mt-3 text-[11px] leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
-                        {t('shop.success.accessHint')}
+                  <>
+                    {emailStatus === 'sending' && (
+                      <p className="mx-auto mt-6 flex max-w-md items-center justify-center gap-2 text-xs leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                        <FontAwesomeIcon icon={faSpinner} className="animate-spin" aria-hidden="true" />
+                        {t('shop.success.emailSending')}
                       </p>
-                    </div>
-                  ) : (
-                    <p className="mx-auto mt-6 max-w-md text-xs leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
-                      {t('shop.success.manualAccess')}
-                    </p>
-                  )
+                    )}
+                    {emailStatus === 'sent' && session?.buyerEmail && (
+                      <p
+                        className="mx-auto mt-6 max-w-md text-xs leading-relaxed [font-family:var(--pf-font-body)]"
+                        style={{ color: '#15803d' }}
+                      >
+                        {t('shop.success.emailSent', { email: session.buyerEmail })}
+                      </p>
+                    )}
+                    {emailStatus === 'failed' && (
+                      <p className="mx-auto mt-6 max-w-md text-xs leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-red)]">
+                        {t('shop.success.emailFailed')}
+                      </p>
+                    )}
+
+                    {session?.accessLink ? (
+                      <div className="mx-auto mt-8 max-w-md">
+                        <a
+                          href={session.accessLink}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex w-full items-center justify-center gap-3 rounded-full px-6 py-4 text-[11px] font-black uppercase tracking-widest transition-opacity hover:opacity-90 [font-family:var(--pf-font-body)]"
+                          style={{ background: 'var(--pf-red)', color: 'var(--pf-on-red)' }}
+                        >
+                          {t('shop.success.access')}
+                          <FontAwesomeIcon icon={faArrowRight} aria-hidden="true" />
+                        </a>
+                        <p className="mt-3 text-[11px] leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                          {t('shop.success.accessHint')}
+                        </p>
+                      </div>
+                    ) : (
+                      <p className="mx-auto mt-6 max-w-md text-xs leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                        {t('shop.success.manualAccess')}
+                      </p>
+                    )}
+                  </>
                 )}
 
                 <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">

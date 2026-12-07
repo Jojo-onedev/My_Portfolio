@@ -6,14 +6,18 @@ import {
   faArrowLeft,
   faCheck,
   faClock,
+  faEnvelope,
   faGraduationCap,
   faLayerGroup,
   faLock,
   faSpinner,
+  faXmark,
 } from '@fortawesome/free-solid-svg-icons';
 import SEO from '../SEO/SEO';
 import { formatPrice } from '../../utils/currency';
 import { isSupportedLang } from '../../utils/i18nRouting';
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 const ProductPage = () => {
   const { t, i18n } = useTranslation();
@@ -25,6 +29,26 @@ const ProductPage = () => {
   const [error, setError] = useState(false);
   const [buying, setBuying] = useState(false);
   const [purchaseError, setPurchaseError] = useState('');
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [buyerName, setBuyerName] = useState('');
+  const [buyerEmail, setBuyerEmail] = useState('');
+  const [emailError, setEmailError] = useState('');
+
+  useEffect(() => {
+    if (!checkoutOpen) return undefined;
+
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape' && !buying) setCheckoutOpen(false);
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    document.body.style.overflow = 'hidden';
+
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = '';
+    };
+  }, [checkoutOpen, buying]);
 
   useEffect(() => {
     let active = true;
@@ -56,8 +80,17 @@ const ProductPage = () => {
   const oldPrice = product?.oldPrice ? formatPrice(product.oldPrice, product.currency, lang) : '';
   const buyable = Boolean(product) && Number(product.price) > 0;
 
-  const handleBuy = async () => {
+  const handleBuy = async (event) => {
+    event?.preventDefault?.();
     if (!product || buying) return;
+
+    const email = buyerEmail.trim();
+    if (!EMAIL_PATTERN.test(email)) {
+      setEmailError(t('shop.checkout.emailInvalid'));
+      return;
+    }
+
+    setEmailError('');
     setPurchaseError('');
     setBuying(true);
 
@@ -65,7 +98,12 @@ const ProductPage = () => {
       const res = await fetch('/api/checkout/sebpay', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ productId: product.id, lang }),
+        body: JSON.stringify({
+          productId: product.id,
+          lang,
+          buyerEmail: email,
+          buyerName: buyerName.trim(),
+        }),
       });
 
       let data = {};
@@ -277,7 +315,10 @@ const ProductPage = () => {
 
               <button
                 type="button"
-                onClick={handleBuy}
+                onClick={() => {
+                  setPurchaseError('');
+                  setCheckoutOpen(true);
+                }}
                 disabled={!buyable || buying}
                 className="mt-8 flex w-full items-center justify-center gap-3 rounded-full px-6 py-4 text-[11px] font-black uppercase tracking-widest transition-all [font-family:var(--pf-font-body)] disabled:cursor-not-allowed disabled:opacity-50"
                 style={{ background: 'var(--pf-red)', color: 'var(--pf-on-red)' }}
@@ -306,6 +347,157 @@ const ProductPage = () => {
           </div>
         </div>
       </section>
+
+      {checkoutOpen && (
+        <div className="fixed inset-0 z-[120] flex items-end justify-center p-0 sm:items-center sm:p-4">
+          <div
+            className="absolute inset-0"
+            style={{ background: 'rgba(10, 10, 10, 0.55)', backdropFilter: 'blur(6px)' }}
+            onClick={() => {
+              if (!buying) setCheckoutOpen(false);
+            }}
+            aria-hidden="true"
+          />
+
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="checkout-title"
+            className="relative w-full max-w-md rounded-t-[28px] border p-7 sm:rounded-[28px] sm:p-8"
+            style={{
+              borderColor: 'var(--pf-line)',
+              background: 'var(--pf-panel)',
+              boxShadow: '0 24px 80px var(--pf-card-shadow)',
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => setCheckoutOpen(false)}
+              disabled={buying}
+              aria-label={t('shop.checkout.close')}
+              className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full border transition-colors disabled:opacity-40"
+              style={{ borderColor: 'var(--pf-line)', color: 'var(--pf-text-soft)' }}
+            >
+              <FontAwesomeIcon icon={faXmark} aria-hidden="true" />
+            </button>
+
+            <p className="text-[10px] font-bold uppercase tracking-[0.3em] [font-family:var(--pf-font-body)] text-[var(--pf-red)]">
+              {product.title}
+            </p>
+            <h2
+              id="checkout-title"
+              className="mt-3 pr-10 text-2xl font-black uppercase tracking-tighter [font-family:var(--pf-font-display)] text-[var(--pf-text)]"
+            >
+              {t('shop.checkout.title')}
+            </h2>
+            <p className="mt-2 text-xs leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+              {t('shop.checkout.subtitle')}
+            </p>
+
+            <div
+              className="mt-5 flex items-center justify-between rounded-2xl border px-4 py-3"
+              style={{ borderColor: 'var(--pf-line)' }}
+            >
+              <span className="text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                {t('shop.price')}
+              </span>
+              <span className="text-lg font-black [font-family:var(--pf-font-display)] text-[var(--pf-text)]">
+                {price}
+              </span>
+            </div>
+
+            <form className="mt-5 space-y-4" onSubmit={handleBuy} noValidate>
+              <div>
+                <label
+                  htmlFor="buyer-name"
+                  className="text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]"
+                >
+                  {t('shop.checkout.name')}
+                </label>
+                <input
+                  id="buyer-name"
+                  name="name"
+                  type="text"
+                  autoComplete="name"
+                  value={buyerName}
+                  onChange={(event) => setBuyerName(event.target.value)}
+                  placeholder={t('shop.checkout.namePlaceholder')}
+                  className="mt-2 w-full rounded-2xl border bg-transparent px-4 py-3 text-sm [font-family:var(--pf-font-body)] text-[var(--pf-text)] outline-none transition-colors focus:border-[var(--pf-red)]"
+                  style={{ borderColor: 'var(--pf-line)' }}
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="buyer-email"
+                  className="text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]"
+                >
+                  {t('shop.checkout.email')} *
+                </label>
+                <div className="relative mt-2">
+                  <FontAwesomeIcon
+                    icon={faEnvelope}
+                    className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-xs"
+                    style={{ color: 'var(--pf-text-soft)' }}
+                    aria-hidden="true"
+                  />
+                  <input
+                    id="buyer-email"
+                    name="email"
+                    type="email"
+                    required
+                    autoFocus
+                    autoComplete="email"
+                    value={buyerEmail}
+                    onChange={(event) => {
+                      setBuyerEmail(event.target.value);
+                      if (emailError) setEmailError('');
+                    }}
+                    placeholder={t('shop.checkout.emailPlaceholder')}
+                    aria-invalid={Boolean(emailError)}
+                    aria-describedby={emailError ? 'buyer-email-error' : undefined}
+                    className="w-full rounded-2xl border bg-transparent py-3 pl-11 pr-4 text-sm [font-family:var(--pf-font-body)] text-[var(--pf-text)] outline-none transition-colors focus:border-[var(--pf-red)]"
+                    style={{ borderColor: emailError ? 'var(--pf-red)' : 'var(--pf-line)' }}
+                  />
+                </div>
+                {emailError && (
+                  <p
+                    id="buyer-email-error"
+                    className="mt-2 text-xs leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-red)]"
+                    role="alert"
+                  >
+                    {emailError}
+                  </p>
+                )}
+              </div>
+
+              {purchaseError && (
+                <p
+                  className="text-xs leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-red)]"
+                  role="alert"
+                >
+                  {purchaseError}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={buying}
+                className="flex w-full items-center justify-center gap-3 rounded-full px-6 py-4 text-[11px] font-black uppercase tracking-widest transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 [font-family:var(--pf-font-body)]"
+                style={{ background: 'var(--pf-red)', color: 'var(--pf-on-red)' }}
+              >
+                {buying && <FontAwesomeIcon icon={faSpinner} className="animate-spin" aria-hidden="true" />}
+                {buying ? t('shop.buying') : t('shop.checkout.submit')}
+              </button>
+
+              <p className="flex items-start justify-center gap-2 text-center text-[10px] leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                <FontAwesomeIcon icon={faLock} className="mt-0.5" aria-hidden="true" />
+                {t('shop.checkout.securedBy')}
+              </p>
+            </form>
+          </div>
+        </div>
+      )}
     </>
   );
 };

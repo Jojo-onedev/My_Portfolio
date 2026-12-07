@@ -16,6 +16,8 @@ function normalizeOrigin(value) {
   }
 }
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
 function getOrigin(req) {
   const host = String(req.headers['x-forwarded-host'] || req.headers.host || '')
     .split(',')[0]
@@ -51,9 +53,18 @@ export default async function handler(req, res) {
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
     const productId = String(body.productId || '').trim();
     const lang = body.lang === 'en' ? 'en' : 'fr';
+    const buyerEmail = String(body.buyerEmail || '').trim();
+    const buyerName = String(body.buyerName || '').trim().slice(0, 120);
 
     if (!productId) {
       return res.status(400).json({ error: 'Missing productId' });
+    }
+
+    if (buyerEmail && !EMAIL_PATTERN.test(buyerEmail)) {
+      return res.status(400).json({
+        error: 'invalid_email',
+        message: 'Adresse e-mail invalide.',
+      });
     }
 
     const products = await readProducts();
@@ -84,9 +95,14 @@ export default async function handler(req, res) {
       cancel_url: `${origin}/${lang}/boutique`,
       description: product.title.slice(0, 255),
       external_reference: `course-${product.id}-${randomUUID()}`,
+      ...(buyerEmail ? { customer_email: buyerEmail } : {}),
+      ...(buyerName ? { customer_name: buyerName } : {}),
       metadata: {
         product_id: product.id,
         product_slug: product.slug,
+        lang,
+        ...(buyerEmail ? { buyer_email: buyerEmail } : {}),
+        ...(buyerName ? { buyer_name: buyerName } : {}),
       },
     });
 

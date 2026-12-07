@@ -1,0 +1,199 @@
+import { formatPrice } from '../src/utils/currency.js';
+
+const MAILEROO_API_URL = 'https://smtp.maileroo.com/api/v2/emails';
+
+export function getMailerooConfig() {
+  const apiKey = process.env.MAILEROO_API_KEY || '';
+  const fromEmail = process.env.MAILEROO_FROM_EMAIL || '';
+  const fromName = process.env.MAILEROO_FROM_NAME || 'Jonathan Bationo';
+  const replyTo = process.env.MAILEROO_REPLY_TO || fromEmail;
+
+  return { apiKey, fromEmail, fromName, replyTo, configured: Boolean(apiKey && fromEmail) };
+}
+
+export class MailerooError extends Error {
+  constructor(message, status, code, payload) {
+    super(message);
+    this.name = 'MailerooError';
+    this.status = status;
+    this.code = code;
+    this.payload = payload;
+  }
+}
+
+/** Escape user-provided values before injecting them in the HTML email. */
+function escapeHtml(value) {
+  return String(value == null ? '' : value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export function buildAccessEmail({
+  productTitle,
+  accessLink,
+  buyerName,
+  amount,
+  currency,
+  reference,
+  lang = 'fr',
+}) {
+  const isEnglish = lang === 'en';
+  const title = String(productTitle || '').trim();
+  const safeTitle = escapeHtml(title);
+  const safeName = escapeHtml(String(buyerName || '').trim());
+  const safeLink = escapeHtml(accessLink);
+  const price = amount ? formatPrice(amount, currency || 'XOF', lang) : '';
+  const safePrice = escapeHtml(price);
+  const safeReference = escapeHtml(reference || '');
+
+  const subject = isEnglish ? `Your access to "${title}"` : `Vos accès à « ${title} »`;
+  const hello = safeName
+    ? (isEnglish ? `Hi ${safeName},` : `Bonjour ${safeName},`)
+    : (isEnglish ? 'Hello,' : 'Bonjour,');
+  const intro = isEnglish
+    ? `Your payment${safePrice ? ` of ${safePrice}` : ''} has been confirmed. Here is your access to the course:`
+    : `Votre paiement${safePrice ? ` de ${safePrice}` : ''} a bien été confirmé. Voici votre accès à la formation :`;
+  const buttonLabel = isEnglish ? 'Access the course' : 'Accéder à la formation';
+  const fallback = isEnglish
+    ? 'If the button does not work, copy and paste this link into your browser:'
+    : 'Si le bouton ne fonctionne pas, copiez-collez ce lien dans votre navigateur :';
+  const keep = isEnglish
+    ? 'Keep this email: it contains your personal access link.'
+    : 'Conservez cet e-mail : il contient votre lien d’accès personnel.';
+  const refLabel = isEnglish ? 'Reference' : 'Référence';
+  const amountLabel = isEnglish ? 'Amount paid' : 'Montant réglé';
+
+  const html = `<!doctype html>
+<html lang="${isEnglish ? 'en' : 'fr'}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>${escapeHtml(subject)}</title>
+  </head>
+  <body style="margin:0;padding:0;background:#f6f3f1;font-family:Arial,Helvetica,sans-serif;color:#19050a;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6f3f1;padding:32px 16px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid #e8e1dd;border-radius:20px;overflow:hidden;">
+            <tr>
+              <td style="padding:28px 32px 0;">
+                <p style="margin:0;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#871a1a;font-weight:bold;">Jonathan Bationo</p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:18px 32px 0;">
+                <h1 style="margin:0;font-size:24px;line-height:1.2;color:#19050a;">${hello}</h1>
+                <p style="margin:14px 0 0;font-size:14px;line-height:1.7;color:#5c4a4f;">${intro}</p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:20px 32px 0;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#faf7f5;border:1px solid #e8e1dd;border-radius:14px;">
+                  <tr>
+                    <td style="padding:16px 18px;">
+                      <p style="margin:0;font-size:15px;font-weight:bold;color:#19050a;">${safeTitle}</p>
+                      ${safePrice ? `<p style="margin:6px 0 0;font-size:13px;color:#5c4a4f;">${escapeHtml(amountLabel)} : <strong>${safePrice}</strong></p>` : ''}
+                      ${safeReference ? `<p style="margin:4px 0 0;font-size:12px;color:#8b7a7f;">${escapeHtml(refLabel)} : ${safeReference}</p>` : ''}
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:24px 32px 0;">
+                <a href="${safeLink}" style="display:inline-block;background:#871a1a;color:#ffffff;text-decoration:none;font-size:12px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;padding:16px 24px;border-radius:999px;">${buttonLabel}</a>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:24px 32px 0;">
+                <p style="margin:0;font-size:12px;line-height:1.7;color:#8b7a7f;">${fallback}<br />
+                  <a href="${safeLink}" style="color:#871a1a;word-break:break-all;">${safeLink}</a>
+                </p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:24px 32px 32px;">
+                <p style="margin:0;font-size:12px;line-height:1.7;color:#8b7a7f;">${keep}</p>
+                <p style="margin:16px 0 0;font-size:12px;line-height:1.7;color:#8b7a7f;">Jonathan Bationo<br />
+                  <a href="https://bationojonathan.me" style="color:#871a1a;text-decoration:none;">bationojonathan.me</a>
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`;
+
+  const plain = [
+    hello,
+    '',
+    isEnglish
+      ? `Your payment${safePrice ? ` of ${safePrice}` : ''} has been confirmed.`
+      : `Votre paiement${safePrice ? ` de ${safePrice}` : ''} a bien été confirmé.`,
+    '',
+    isEnglish ? `Course: ${title}` : `Formation : ${title}`,
+    safePrice ? `${escapeHtml(amountLabel)}: ${safePrice}` : '',
+    safeReference ? `${escapeHtml(refLabel)}: ${reference}` : '',
+    '',
+    accessLink,
+    '',
+    keep,
+    '',
+    'Jonathan Bationo',
+    'https://bationojonathan.me',
+  ]
+    .filter((line, index, lines) => line !== '' || lines[index - 1] !== '')
+    .join('\n');
+
+  return { subject, html, plain };
+}
+
+/** Send a transactional email through the Maileroo API. */
+export async function sendMail({ to, toName, subject, html, plain, tags }) {
+  const { apiKey, fromEmail, fromName, replyTo, configured } = getMailerooConfig();
+
+  if (!configured) {
+    throw new MailerooError(
+      "L'envoi d'e-mails Maileroo n'est pas configuré.",
+      503,
+      'MAILEROO_NOT_CONFIGURED'
+    );
+  }
+
+  const response = await fetch(MAILEROO_API_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify({
+      from: { address: fromEmail, display_name: fromName },
+      to: [{ address: to, ...(toName ? { display_name: toName } : {}) }],
+      ...(replyTo ? { reply_to: { address: replyTo } } : {}),
+      subject,
+      html,
+      plain,
+      ...(tags ? { tags } : {}),
+    }),
+  });
+
+  let payload = null;
+  try {
+    payload = await response.json();
+  } catch {
+    // Non-JSON response: keep payload null
+  }
+
+  if (!response.ok || payload?.success === false) {
+    const message =
+      payload?.message || `Maileroo request failed (${response.status})`;
+    throw new MailerooError(message, response.status, 'MAILEROO_ERROR', payload);
+  }
+
+  return payload?.data ?? payload;
+}

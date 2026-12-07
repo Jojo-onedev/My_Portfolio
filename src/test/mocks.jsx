@@ -2,7 +2,7 @@ import { vi } from 'vitest';
 
 // Mock EmailJS
 vi.mock('@emailjs/browser', () => {
-  const send = vi.fn();
+  const send = vi.fn(() => Promise.resolve({ status: 200, text: 'OK' }));
   const init = vi.fn();
   return {
     __esModule: true,

@@ -24,7 +24,7 @@ A modern, highly performant, and fully responsive personal portfolio built to sh
 
 **Backend & Database:**
 - [Turso (LibSQL)](https://turso.tech/) for edge SQLite database
-- [EmailJS](https://www.emailjs.com/) for serverless email handling
+- [Maileroo](https://maileroo.com/) for transactional emails (course access)
 
 **Hosting & Integration:**
 - Deployed on [Vercel](https://vercel.com).
@@ -66,6 +66,27 @@ Chaque formation possède un champ **« Lien d'accès à la formation (privé) �
 - s'affiche alors sous forme de bouton **« Accéder à la formation »** sur la page de succès.
 
 Si aucun lien n'est renseigné, la page indique que l'accès sera envoyé manuellement par e-mail ou WhatsApp.
+
+### Envoi automatique des accès par e-mail (Maileroo)
+
+L'e-mail de l'acheteur est demandé **avant** le paiement, puis conservé dans les métadonnées de la session SebPay. Après confirmation du paiement, la page de succès appelle `POST /api/checkout/deliver` : le serveur relit la session chez SebPay et envoie l'accès via l'API Maileroo (`https://smtp.maileroo.com/api/v2/emails`).
+
+Variables d'environnement (serveur uniquement, jamais exposées au navigateur) :
+
+```bash
+MAILEROO_API_KEY=...
+MAILEROO_FROM_EMAIL=contact@bationojonathan.me
+MAILEROO_FROM_NAME=Jonathan Bationo
+MAILEROO_REPLY_TO=contact@bationojonathan.me   # facultatif
+```
+
+- Créez une **Sending Key** dans Maileroo (Account → Sending Keys).
+- Vérifiez le domaine expéditeur (enregistrements DNS) ou l'adresse `MAILEROO_FROM_EMAIL` avant le premier envoi.
+- Le plan gratuit Maileroo inclut environ 3 000 e-mails par mois.
+
+L'e-mail contient le titre de la formation, le montant, la référence et le bouton **« Accéder à la formation »**. En cas d'échec, la page de succès conserve ce bouton. L'anti-doublon est assuré côté client (`localStorage`) et côté serveur (mémoire de l'instance).
+
+> Pour un envoi garanti même si l'acheteur ferme son navigateur, ajoutez un webhook SebPay qui appelle une route serveur dédiée (même logique que `/api/checkout/deliver`).
 
 **Minimum SebPay :** 100 XOF. En dessous, l'API répond `422 — Le montant minimum est de 100 XOF`.
 

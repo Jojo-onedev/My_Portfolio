@@ -57,6 +57,8 @@ export default async function handler(req, res) {
       description: session.description,
       externalReference: session.external_reference,
       metadata: session.metadata,
+      buyerEmail: session.metadata?.buyer_email || null,
+      buyerName: session.metadata?.buyer_name || null,
       expiresAt: session.expires_at,
       accessLink: access.accessLink,
       productTitle: access.productTitle,
