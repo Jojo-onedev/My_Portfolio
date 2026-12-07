@@ -8,7 +8,7 @@ import {
   ChevronDownIcon,
 } from '@heroicons/react/outline';
 import { adminFetch } from '../../../lib/api';
-import { formatPrice } from '../../../utils/currency';
+import { formatPrice, getMinimumCheckoutAmount } from '../../../utils/currency';
 import { slugify } from '../../../utils/slug';
 
 const EMPTY_PRODUCT = {
@@ -31,6 +31,9 @@ const EMPTY_PRODUCT = {
   order: 0,
   featured: false,
 };
+
+/** Build a unique id outside of the render phase (React purity rule). */
+const createProductId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
 const FIELDS = [
   { key: 'title', label: 'Titre', type: 'text', required: true, full: true, placeholder: 'Ex : Lancer et vendre sa première formation en ligne' },
@@ -62,6 +65,8 @@ const ShopManager = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [formData, setFormData] = useState({ ...EMPTY_PRODUCT });
+
+  const minimumPrice = getMinimumCheckoutAmount(formData.currency);
 
   useEffect(() => {
     let active = true;
@@ -126,9 +131,21 @@ const ShopManager = () => {
       return;
     }
 
+    const priceValue = Number(formData.price) || 0;
+    if (minimumPrice && priceValue > 0 && priceValue < minimumPrice) {
+      alert(
+        `Le prix minimum pour un paiement Mobile Money est de ${formatPrice(
+          minimumPrice,
+          formData.currency,
+          'fr'
+        )}.`
+      );
+      return;
+    }
+
     const nextProduct = {
       ...formData,
-      id: editingId || `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      id: editingId || createProductId(),
       title: String(formData.title).trim(),
       slug: slugify(formData.slug || formData.title),
       price: Number(formData.price) || 0,
@@ -423,6 +440,13 @@ const ShopManager = () => {
                           alt=""
                           className="mt-3 h-32 w-full rounded-lg border border-[var(--pf-line)] object-cover"
                         />
+                      )}
+
+                      {field.key === 'price' && minimumPrice > 0 && (
+                        <p className="mt-2 text-[10px] uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                          Minimum {formatPrice(minimumPrice, formData.currency, 'fr')} pour un
+                          paiement Mobile Money.
+                        </p>
                       )}
                     </div>
                   ))}

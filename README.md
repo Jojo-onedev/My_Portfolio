@@ -88,7 +88,10 @@ L'e-mail contient le titre de la formation, le montant, la référence et le bou
 
 > Pour un envoi garanti même si l'acheteur ferme son navigateur, ajoutez un webhook SebPay qui appelle une route serveur dédiée (même logique que `/api/checkout/deliver`).
 
-**Minimum SebPay :** 100 XOF. En dessous, l'API répond `422 — Le montant minimum est de 100 XOF`.
+**Montants minimums :**
+- SebPay accepte une session à partir de **100 XOF**.
+- Mais les opérateurs Mobile Money ont leur propre minimum : **Orange Money Burkina Faso refuse les paiements « Biens et services » en dessous de 500 FCFA**. La boutique bloque donc les prix inférieurs à **500 FCFA (XOF)** pour éviter un `PAYMENT_DECLINED` sur la page SebPay.
+- Pour Orange BF, l'acheteur doit composer `*144*4*6*<montant>#` (le montant exact de la commande) pour obtenir l'OTP, puis le saisir sur la page SebPay.
 
 ## 🧑‍💻 Author
 

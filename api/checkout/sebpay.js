@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readProducts } from '../_shopData.js';
 import { createCheckoutSession, getSebpayConfig, SebpayError } from '../_sebpay.js';
+import { formatPrice, getMinimumCheckoutAmount } from '../../src/utils/currency.js';
 
 function normalizeOrigin(value) {
   const raw = String(value || '').trim();
@@ -78,6 +79,19 @@ export default async function handler(req, res) {
 
     if (!Number.isFinite(product.price) || product.price <= 0) {
       return res.status(400).json({ error: 'Product has no price' });
+    }
+
+    // SebPay accepts 100 XOF sessions, but Orange Money BF (and similar
+    // operators) refuse "goods and services" payments below 500 XOF.
+    const minimumAmount = getMinimumCheckoutAmount(product.currency);
+    if (minimumAmount && product.price < minimumAmount) {
+      return res.status(400).json({
+        error: 'amount_too_low',
+        message:
+          lang === 'en'
+            ? `The minimum amount for a Mobile Money payment is ${formatPrice(minimumAmount, product.currency, 'en')}.`
+            : `Le montant minimum pour un paiement Mobile Money est de ${formatPrice(minimumAmount, product.currency, 'fr')}.`,
+      });
     }
 
     const origin = getOrigin(req);
