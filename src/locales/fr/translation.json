@@ -286,7 +286,10 @@
     "comingSoon": "Bientôt disponible",
     "success": {
       "title": "Paiement confirmé",
-      "message": "Merci ! Votre paiement a bien été reçu. Vous recevrez les accès à votre formation par e-mail.",
+      "message": "Merci ! Votre paiement a bien été reçu.",
+      "access": "Accéder à la formation",
+      "accessHint": "Conservez cette page : le lien reste accessible dans l’historique de votre navigateur.",
+      "manualAccess": "Votre accès à la formation vous sera envoyé par e-mail ou WhatsApp après vérification du paiement.",
       "pendingTitle": "Paiement en cours de vérification",
       "pendingMessage": "Votre paiement n’est pas encore confirmé. Si vous venez de payer, patientez quelques instants puis rechargez cette page.",
       "failedTitle": "Paiement non confirmé",

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faArrowLeft,
+  faArrowRight,
   faCircleCheck,
   faClock,
   faSpinner,
@@ -164,6 +165,30 @@ const CheckoutSuccess = () => {
                       </p>
                     )}
                   </div>
+                )}
+
+                {state === 'approved' && (
+                  session?.accessLink ? (
+                    <div className="mx-auto mt-8 max-w-md">
+                      <a
+                        href={session.accessLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex w-full items-center justify-center gap-3 rounded-full px-6 py-4 text-[11px] font-black uppercase tracking-widest transition-opacity hover:opacity-90 [font-family:var(--pf-font-body)]"
+                        style={{ background: 'var(--pf-red)', color: 'var(--pf-on-red)' }}
+                      >
+                        {t('shop.success.access')}
+                        <FontAwesomeIcon icon={faArrowRight} aria-hidden="true" />
+                      </a>
+                      <p className="mt-3 text-[11px] leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                        {t('shop.success.accessHint')}
+                      </p>
+                    </div>
+                  ) : (
+                    <p className="mx-auto mt-6 max-w-md text-xs leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                      {t('shop.success.manualAccess')}
+                    </p>
+                  )
                 )}
 
                 <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">

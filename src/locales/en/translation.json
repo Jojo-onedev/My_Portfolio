@@ -286,7 +286,10 @@
     "comingSoon": "Coming soon",
     "success": {
       "title": "Payment confirmed",
-      "message": "Thank you! Your payment has been received. You will receive access to your course by email.",
+      "message": "Thank you! Your payment has been received.",
+      "access": "Access the course",
+      "accessHint": "Keep this page: the link stays available in your browser history.",
+      "manualAccess": "Your course access will be sent by email or WhatsApp after payment verification.",
       "pendingTitle": "Payment being verified",
       "pendingMessage": "Your payment is not confirmed yet. If you just paid, wait a moment and reload this page.",
       "failedTitle": "Payment not confirmed",

@@ -52,6 +52,7 @@ export function normalizeProduct(raw = {}, index = 0) {
     format: toText(raw.format),
     highlights: normalizeHighlights(raw.highlights),
     paymentLink: toText(raw.paymentLink),
+    accessLink: toText(raw.accessLink),
     status: SHOP_STATUSES.includes(raw.status) ? raw.status : 'published',
     order: Number.isFinite(Number(raw.order)) ? Number(raw.order) : index,
     featured: Boolean(raw.featured),
@@ -80,6 +81,13 @@ export function sortProducts(products = []) {
     if (a.order !== b.order) return a.order - b.order;
     return a.title.localeCompare(b.title);
   });
+}
+
+/** Remove fields that must never reach the browser before payment. */
+function toPublicProduct(product) {
+  const publicProduct = { ...product };
+  delete publicProduct.accessLink;
+  return publicProduct;
 }
 
 export async function readProducts() {
@@ -124,7 +132,11 @@ export async function publicShopHandler(req, res) {
 
   try {
     const products = await readProducts();
-    const published = sortProducts(products.filter((product) => product.status === 'published'));
+    const published = sortProducts(
+      products
+        .filter((product) => product.status === 'published')
+        .map(toPublicProduct)
+    );
     return res.status(200).json({ products: published });
   } catch (error) {
     return fail(res, error, 'Public shop error');

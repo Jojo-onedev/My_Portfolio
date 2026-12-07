@@ -57,6 +57,18 @@ SITE_URL=https://bationojonathan.me   # facultatif
 
 Si SebPay n'est pas configuré, un lien de paiement de secours (`paymentLink`) renseigné sur la formation est utilisé. Sinon, la page affiche que le paiement est momentanément indisponible.
 
+### Accès à la formation après paiement
+
+Chaque formation possède un champ **« Lien d'accès à la formation (privé) »** dans l'admin (Google Drive, Notion, espace membre…). Ce lien :
+
+- n'est **jamais** renvoyé par l'API publique de la boutique ;
+- n'est révélé par `/api/checkout/verify` que si SebPay confirme `transaction_status === "approved"` ;
+- s'affiche alors sous forme de bouton **« Accéder à la formation »** sur la page de succès.
+
+Si aucun lien n'est renseigné, la page indique que l'accès sera envoyé manuellement par e-mail ou WhatsApp.
+
+**Minimum SebPay :** 100 XOF. En dessous, l'API répond `422 — Le montant minimum est de 100 XOF`.
+
 ## 🧑‍💻 Author
 
 **Jonathan Bationo**

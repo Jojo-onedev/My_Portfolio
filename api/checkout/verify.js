@@ -1,4 +1,29 @@
+import { readProducts } from '../_shopData.js';
 import { getSebpayConfig, retrieveCheckoutSession, SebpayError } from '../_sebpay.js';
+
+/**
+ * Only expose the course access link once SebPay confirms the payment.
+ * The link is never returned by the public shop endpoint.
+ */
+async function getApprovedAccess(session) {
+  if (session.transaction_status !== 'approved') return { accessLink: null, productTitle: null };
+
+  const productId = session.metadata?.product_id;
+  if (!productId) return { accessLink: null, productTitle: null };
+
+  try {
+    const products = await readProducts();
+    const product = products.find((item) => String(item.id) === String(productId));
+
+    return {
+      accessLink: product?.accessLink || null,
+      productTitle: product?.title || null,
+    };
+  } catch (error) {
+    console.error('Access link lookup error:', error?.message || error);
+    return { accessLink: null, productTitle: null };
+  }
+}
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
@@ -21,6 +46,7 @@ export default async function handler(req, res) {
 
   try {
     const session = await retrieveCheckoutSession(sessionId);
+    const access = await getApprovedAccess(session);
 
     return res.status(200).json({
       id: session.id,
@@ -32,6 +58,8 @@ export default async function handler(req, res) {
       externalReference: session.external_reference,
       metadata: session.metadata,
       expiresAt: session.expires_at,
+      accessLink: access.accessLink,
+      productTitle: access.productTitle,
     });
   } catch (error) {
     if (error instanceof SebpayError) {
