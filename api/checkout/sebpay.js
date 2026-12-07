@@ -2,12 +2,35 @@ import { randomUUID } from 'node:crypto';
 import { readProducts } from '../_shopData.js';
 import { createCheckoutSession, getSebpayConfig, SebpayError } from '../_sebpay.js';
 
-function getOrigin(req) {
-  if (process.env.SITE_URL) return process.env.SITE_URL.replace(/\/$/, '');
+function normalizeOrigin(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return '';
 
-  const protocol = req.headers['x-forwarded-proto'] || 'https';
-  const host = req.headers['x-forwarded-host'] || req.headers.host;
-  return `${protocol}://${host}`;
+  const withScheme = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+
+  try {
+    const url = new URL(withScheme);
+    return `${url.protocol}//${url.host}`;
+  } catch {
+    return '';
+  }
+}
+
+function getOrigin(req) {
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '')
+    .split(',')[0]
+    .trim();
+  const protocol = String(req.headers['x-forwarded-proto'] || '')
+    .split(',')[0]
+    .trim();
+
+  // In local development, always come back to the local server even when
+  // SITE_URL points to the production domain.
+  if (/^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(host)) {
+    return `${protocol || 'http'}://${host}`;
+  }
+
+  return normalizeOrigin(process.env.SITE_URL) || (host ? `${protocol || 'https'}://${host}` : '');
 }
 
 export default async function handler(req, res) {
@@ -47,6 +70,13 @@ export default async function handler(req, res) {
     }
 
     const origin = getOrigin(req);
+    if (!origin) {
+      return res.status(500).json({
+        error: 'site_url_missing',
+        message: "Impossible de déterminer l'URL du site pour le retour de paiement.",
+      });
+    }
+
     const session = await createCheckoutSession({
       amount: Math.round(product.price),
       currency: product.currency || 'XOF',
