@@ -68,6 +68,8 @@ export function normalizeOrder(raw = {}) {
     manualDeliveryAt: toText(raw.manualDeliveryAt),
     manualDeliveryBy: toText(raw.manualDeliveryBy),
     couponCode: toText(raw.couponCode),
+    cartReminderSent: Boolean(raw.cartReminderSent),
+    cartReminderAt: toText(raw.cartReminderAt),
     deliveredAt: toText(raw.deliveredAt),
     createdAt: toText(raw.createdAt) || new Date().toISOString(),
     updatedAt: toText(raw.updatedAt) || new Date().toISOString(),

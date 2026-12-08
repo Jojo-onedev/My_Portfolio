@@ -176,6 +176,6 @@ CI GitHub Actions : lint + test + build sur chaque PR, et Sentry pour être aler
 Base de données : sortir shop_orders/shop_products du JSON settings vers de vraies tables Supabase si le volume grandit (index, pagination, requêtes).
 
 ----------------------------------
-Revoir le UI de l'onglet boutique car tout est melanger si possible separer en sous onglet
+Revoir le UI de l'onglet boutique car tout est melanger si possible separer en sous onglet (fait)
 Quand le mail d'acces a la formation est envoyer il contient https://bationojonathan.me/api/access?token=eyJ2IjoxLCJzaWQiOiIyNjEyMDcxNDA5MDU4MjU1MTQ5MCIsInBpZCI6IjE3OTY2MzU5OTE3MzEtMGJvd3I2IiwiZXhwIjoxODI4MjY3ODk5fQ.9jpDIk_ubu0DjLjR_ObqQeeCxuW7iXnnqGMXvPyrNRg
-j'ai cliquer dessus et la page 404 de mon site est sortie je ne sais pas si c'est parce que le nom de domaine est bationojonathan.me qui est en prod
+j'ai cliquer dessus et la page 404 de mon site est sortie je ne sais pas si c'est parce que le nom de domaine est bationojonathan.me qui est en prod ( fait )

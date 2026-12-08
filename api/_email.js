@@ -161,6 +161,40 @@ export function buildAccessEmail({
   return { subject, html, plain };
 }
 
+/** Build a simple payment receipt email. */
+export function buildReceiptEmail({ productTitle, amount, currency, reference, buyerName, lang = 'fr' }) {
+  const isEnglish = lang === 'en';
+  const title = String(productTitle || '').trim();
+  const price = amount ? formatPrice(amount, currency || 'XOF', lang) : '';
+  const subject = isEnglish ? `Payment receipt — ${title}` : `Reçu de paiement — ${title}`;
+  const hello = buyerName ? (isEnglish ? `Hi ${escapeHtml(buyerName)},` : `Bonjour ${escapeHtml(buyerName)},`) : (isEnglish ? 'Hello,' : 'Bonjour,');
+  const html = `<!doctype html><html><body style="font-family:Arial,sans-serif;color:#19050a;padding:24px;">
+    <h1 style="font-size:20px;">${hello}</h1>
+    <p>Votre paiement${price ? ` de <strong>${escapeHtml(price)}</strong>` : ''} pour <strong>${escapeHtml(title)}</strong> a bien été reçu.</p>
+    ${reference ? `<p>Référence : ${escapeHtml(reference)}</p>` : ''}
+    <p>Merci pour votre confiance.<br/>Jonathan Bationo</p>
+  </body></html>`;
+  const plain = `${hello}\n\nPaiement reçu${price ? ` de ${price}` : ''} pour ${title}.\n${reference ? `Référence : ${reference}\n` : ''}\nJonathan Bationo`;
+  return { subject, html, plain };
+}
+
+/** Build an abandoned cart reminder email. */
+export function buildAbandonedCartEmail({ productTitle, amount, currency, checkoutUrl, buyerName, lang = 'fr' }) {
+  const isEnglish = lang === 'en';
+  const title = String(productTitle || '').trim();
+  const price = amount ? formatPrice(amount, currency || 'XOF', lang) : '';
+  const subject = isEnglish ? `You left something behind — ${title}` : `Tu as laissé une formation en attente — ${title}`;
+  const hello = buyerName ? (isEnglish ? `Hi ${escapeHtml(buyerName)},` : `Bonjour ${escapeHtml(buyerName)},`) : (isEnglish ? 'Hello,' : 'Bonjour,');
+  const html = `<!doctype html><html><body style="font-family:Arial,sans-serif;color:#19050a;padding:24px;">
+    <h1 style="font-size:20px;">${hello}</h1>
+    <p>Tu as commencé l'inscription à <strong>${escapeHtml(title)}</strong>${price ? ` (${escapeHtml(price)})` : ''} mais le paiement n'a pas été finalisé.</p>
+    ${checkoutUrl ? `<p><a href="${escapeHtml(checkoutUrl)}" style="display:inline-block;background:#871a1a;color:#fff;padding:12px 20px;border-radius:999px;text-decoration:none;font-weight:bold;">Finaliser mon inscription</a></p>` : ''}
+    <p>Si tu as une question, réponds à cet e-mail.<br/>Jonathan Bationo</p>
+  </body></html>`;
+  const plain = `${hello}\n\nTu as laissé ${title} en attente.\n${checkoutUrl ? checkoutUrl + '\n' : ''}\nJonathan Bationo`;
+  return { subject, html, plain };
+}
+
 /** Send a transactional email through the Maileroo API. */
 export async function sendMail({ to, toName, subject, html, plain, tags }) {
   const { apiKey, fromEmail, fromName, replyTo, configured } = getMailerooConfig();

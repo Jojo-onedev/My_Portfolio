@@ -2,6 +2,7 @@ import { readOrders, recordOrder } from '../_shopOrders.js';
 import { deliverAccessEmail } from '../_delivery.js';
 import { retrieveCheckoutSession } from '../_sebpay.js';
 import { readRevocations } from '../_accessLinks.js';
+import { buildAbandonedCartEmail, sendMail } from '../_email.js';
 
 const MAX_ATTEMPTS = 5;
 const MAX_RETRIES_PER_RUN = 8;
@@ -141,11 +142,49 @@ export default async function handler(req, res) {
       });
     }
 
+    // Abandoned cart reminders: pending orders older than 1 hour, not yet reminded.
+    const ONE_HOUR = 60 * 60 * 1000;
+    const abandoned = refreshedOrders.filter(
+      (order) =>
+        order.paymentStatus === 'pending' &&
+        !order.cartReminderSent &&
+        now - timestamp(order.createdAt) > ONE_HOUR
+    ).slice(0, 5);
+
+    const abandonedResults = [];
+    for (const order of abandoned) {
+      try {
+        const session = await retrieveCheckoutSession(order.sessionId);
+        const checkoutUrl = session?.checkout_url || '';
+        const mail = buildAbandonedCartEmail({
+          productTitle: order.productTitle,
+          amount: order.amount,
+          currency: order.currency,
+          checkoutUrl,
+          buyerName: order.buyerName,
+          lang: order.lang,
+        });
+        await sendMail({
+          to: order.buyerEmail,
+          toName: order.buyerName,
+          subject: mail.subject,
+          html: mail.html,
+          plain: mail.plain,
+          tags: { type: 'abandoned_cart' },
+        });
+        await recordOrder({ sessionId: order.sessionId, cartReminderSent: true, cartReminderAt: new Date().toISOString() });
+        abandonedResults.push({ sessionId: order.sessionId, status: 'sent' });
+      } catch (error) {
+        abandonedResults.push({ sessionId: order.sessionId, status: 'failed', error: error?.message });
+      }
+    }
+
     return res.status(200).json({
       scanned: refreshedOrders.length,
       refreshedPayments: pendingToRefresh.length,
       retried: candidates.length,
       results,
+      abandoned: abandonedResults,
     });
   } catch (error) {
     console.error('Cron retry error:', error?.message || error);

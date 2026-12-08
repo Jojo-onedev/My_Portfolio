@@ -1,6 +1,6 @@
 import { readProducts } from './_shopData.js';
 import { retrieveCheckoutSession } from './_sebpay.js';
-import { buildAccessEmail, sendMail, getMailerooConfig, MailerooError } from './_email.js';
+import { buildAccessEmail, sendMail, getMailerooConfig, MailerooError, buildReceiptEmail } from './_email.js';
 import { recordOrder, findOrder, appendDeliveryLog } from './_shopOrders.js';
 import { buildAccessUrl, isAccessRevoked } from './_accessLinks.js';
 
@@ -303,9 +303,31 @@ export async function deliverAccessEmail({ sessionId, overrideEmail = '', force 
           }
         : {}),
     });
-    deliveredSessions.add(id);
+  deliveredSessions.add(id);
 
-    return {
+  // Send a separate payment receipt (best-effort, non-blocking).
+  try {
+    const receipt = buildReceiptEmail({
+      productTitle: product.title,
+      amount: session.amount,
+      currency: session.currency,
+      reference: session.external_reference,
+      buyerName,
+      lang,
+    });
+    await sendMail({
+      to: buyerEmail,
+      toName: buyerName,
+      subject: receipt.subject,
+      html: receipt.html,
+      plain: receipt.plain,
+      tags: { type: 'payment_receipt', product_id: String(product.id) },
+    });
+  } catch (error) {
+    console.error('Receipt email error:', error?.message || error);
+  }
+
+  return {
       delivered: true,
       sessionId: id,
       to: buyerEmail,

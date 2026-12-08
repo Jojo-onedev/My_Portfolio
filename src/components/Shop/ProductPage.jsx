@@ -271,7 +271,7 @@ const ProductPage = () => {
                 </p>
               )}
 
-              {highlights.length > 0 && (
+               {highlights.length > 0 && (
                 <div className="mt-12">
                   <h2 className="text-2xl font-black uppercase tracking-tighter [font-family:var(--pf-font-display)] text-[var(--pf-text)]">
                     {t('shop.program')}
@@ -295,6 +295,33 @@ const ProductPage = () => {
                   </ul>
                 </div>
               )}
+
+              <div className="mt-12 rounded-[28px] border p-6" style={{ borderColor: 'var(--pf-line)', background: 'var(--pf-panel)' }}>
+                <h2 className="text-xl font-black uppercase tracking-tighter [font-family:var(--pf-font-display)] text-[var(--pf-text)]">
+                  Garantie
+                </h2>
+                <p className="mt-3 text-sm leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                  Satisfait ou remboursé sous 7 jours. Si la formation ne te convient pas, contacte-moi et je te rembourse intégralement.
+                </p>
+              </div>
+
+              <div className="mt-12">
+                <h2 className="text-2xl font-black uppercase tracking-tighter [font-family:var(--pf-font-display)] text-[var(--pf-text)]">
+                  FAQ
+                </h2>
+                <div className="mt-6 space-y-4">
+                  {[
+                    ['Comment accéder à la formation ?', 'Après paiement confirmé, tu reçois un e-mail avec ton lien d’accès personnel.'],
+                    ['Le paiement est-il sécurisé ?', 'Oui, le paiement se fait via SebPay (Mobile Money / carte).'],
+                    ['Puis-je payer en plusieurs fois ?', 'Non, le paiement est unique.'],
+                  ].map(([q, a]) => (
+                    <details key={q} className="rounded-2xl border p-4" style={{ borderColor: 'var(--pf-line)' }}>
+                      <summary className="cursor-pointer text-sm font-bold [font-family:var(--pf-font-body)] text-[var(--pf-text)]">{q}</summary>
+                      <p className="mt-2 text-sm leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">{a}</p>
+                    </details>
+                  ))}
+                </div>
+              </div>
             </div>
 
             <aside
@@ -354,6 +381,24 @@ const ProductPage = () => {
           </div>
         </div>
       </section>
+
+      {/* Sticky mobile buy bar */}
+      {buyable && (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-[var(--pf-panel)] p-3 md:hidden" style={{ borderColor: 'var(--pf-line)' }}>
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-lg font-black [font-family:var(--pf-font-display)] text-[var(--pf-text)]">{price}</span>
+            <button
+              type="button"
+              onClick={() => { setPurchaseError(''); setCheckoutOpen(true); }}
+              disabled={buying}
+              className="flex-1 rounded-full px-6 py-3 text-[11px] font-black uppercase tracking-widest [font-family:var(--pf-font-body)]"
+              style={{ background: 'var(--pf-red)', color: 'var(--pf-on-red)' }}
+            >
+              {t('shop.buy')}
+            </button>
+          </div>
+        </div>
+      )}
 
       {checkoutOpen && (
         <div className="fixed inset-0 z-[120] flex items-end justify-center p-0 sm:items-center sm:p-4">
