@@ -9,6 +9,8 @@ const PRIVATE_KEYS = new Set([
   'shop_orders',
   'shop_access_revocations',
   'shop_webhook_events',
+  'shop_coupons',
+  'admin_audit_log',
 ]);
 
 const isPrivateKey = (key) => PRIVATE_KEYS.has(key) || String(key || '').startsWith('shop_');

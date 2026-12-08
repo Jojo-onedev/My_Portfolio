@@ -152,3 +152,30 @@ Le portfolio a une identité visuelle cohérente, une navigation claire, un affi
 | 2026-11-27 | Auth admin -> Supabase Auth | Login email + mot de passe via `supabase.auth.signInWithPassword` ; verification d'appartenance a `admin_users` cote serveur (`api/_adminAuth.js`, `api/admin/session.js`). Toutes les routes admin + stats exigent un Bearer token valide. Ancien hash local, script `admin:set-key` et `VITE_ADMIN_PASSWORD_HASH` supprimes. Composants admin branches sur `adminFetch`. |
 | 2026-11-28 | Fix affichage Skills/Admin | `isMounted.current` jamais remis a `true` au re-montage (StrictMode dev) : les `setState` etaient ignores, la section Competences restait sur << INITIALISATION DE LA STACK >> et les listes admin restaient vides. Corrige dans Skills, ProjectManager, SkillManager, TestimonialManager, SettingsManager, Dashboard. Verifie : tuiles competences rendues (HTML/CSS), /api/* 200. |
 | 2026-11-28 | Curseur personnalise supprime | Composant `CustomCursor` et son override CSS supprimes (curseur juge trop lent) ; curseur natif restaure sur tout le site. |
+
+
+------------------------------------------------------------------
+
+Admin et pilotage
+Recherche/filtres commandes (e-mail, statut, période) + export CSV.
+Mini tableau de bord revenus : CA du mois, nombre de ventes, panier moyen, taux visite → achat.
+Notes internes par commande ou statut « livré manuellement (WhatsApp) ».
+Coupons/promotions : tu as déjà oldPrice, mais pas de code promo réel. Très efficace pour les lancements.
+Journal d'actions admin (qui a modifié quoi).
+4. Expérience acheteur et conversion
+E-mails complémentaires : reçu de paiement, relance panier abandonné (sessions pending), relance J+2 si le lien d'accès n'a pas été ouvert (nécessite un tracking du lien).
+Page produit plus vendeuse : témoignages d'élèves, FAQ, programme détaillé, garantie, bouton d'achat sticky en mobile.
+Paiement en plusieurs devises (XOF/XAF/EUR selon le pays) plutôt qu'un prix fixe par devise.
+Page succès sans dépendance JS : afficher le lien d'accès dès le rendu serveur, pour éviter toute perte si le JS échoue.
+5. SEO, performance et qualité
+Prerendering : le site est une SPA, donc l'indexation Google des formations est limitée. Un prerender (Vercel/react-snap) ou du SSG améliorerait beaucoup le référencement.
+JSON-LD Course/Product, sitemap, hreflang FR/EN, images Open Graph par formation.
+Nettoyage du bundle : @emailjs/browser semble inutilisé depuis le passage à Maileroo, et axios/recharts/react-query méritent un audit. Gain immédiat sur la vitesse.
+Tests : il n'y a que 4 fichiers de test. Ajouter des tests API sur la livraison/commandes/currency et un test E2E Playwright du tunnel d'achat avec SebPay mocké.
+CI GitHub Actions : lint + test + build sur chaque PR, et Sentry pour être alerté des 5xx en production.
+Base de données : sortir shop_orders/shop_products du JSON settings vers de vraies tables Supabase si le volume grandit (index, pagination, requêtes).
+
+----------------------------------
+Revoir le UI de l'onglet boutique car tout est melanger si possible separer en sous onglet
+Quand le mail d'acces a la formation est envoyer il contient https://bationojonathan.me/api/access?token=eyJ2IjoxLCJzaWQiOiIyNjEyMDcxNDA5MDU4MjU1MTQ5MCIsInBpZCI6IjE3OTY2MzU5OTE3MzEtMGJvd3I2IiwiZXhwIjoxODI4MjY3ODk5fQ.9jpDIk_ubu0DjLjR_ObqQeeCxuW7iXnnqGMXvPyrNRg
+j'ai cliquer dessus et la page 404 de mon site est sortie je ne sais pas si c'est parce que le nom de domaine est bationojonathan.me qui est en prod

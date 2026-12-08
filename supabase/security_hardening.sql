@@ -29,7 +29,7 @@ alter table public.admin_users enable row level security;
 drop policy if exists settings_public_read on public.settings;
 create policy settings_public_read on public.settings
   for select to anon, authenticated
-  using (left(key, 5) <> 'shop_');
+  using (left(key, 5) <> 'shop_' and key <> 'admin_audit_log');
 
 -- The anon role only ever needs read access; writes stay with the service role.
 revoke insert, update, delete on public.settings from anon, authenticated;

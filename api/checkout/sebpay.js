@@ -2,8 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { readProducts } from '../_shopData.js';
 import { createCheckoutSession, getSebpayConfig, SebpayError } from '../_sebpay.js';
 import { recordOrder } from '../_shopOrders.js';
-import { enforceRateLimit } from '../_rateLimit.js';
 import { formatPrice, getMinimumCheckoutAmount } from '../../src/utils/currency.js';
+import { readCoupons, validateCoupon, applyCoupon, incrementCouponUsage } from '../_coupons.js';
 
 function normalizeOrigin(value) {
   const raw = String(value || '').trim();
@@ -66,8 +66,9 @@ export default async function handler(req, res) {
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
     const productId = String(body.productId || '').trim();
     const lang = body.lang === 'en' ? 'en' : 'fr';
-    const buyerEmail = String(body.buyerEmail || '').trim();
-    const buyerName = String(body.buyerName || '').trim().slice(0, 120);
+  const buyerEmail = String(body.buyerEmail || '').trim();
+  const buyerName = String(body.buyerName || '').trim().slice(0, 120);
+  const couponCode = String(body.couponCode || '').trim().toUpperCase();
 
     if (!productId) {
       return res.status(400).json({ error: 'Missing productId' });
@@ -103,18 +104,32 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Product has no price' });
     }
 
-    // SebPay accepts 100 XOF sessions, but Orange Money BF (and similar
-    // operators) refuse "goods and services" payments below 500 XOF.
-    const minimumAmount = getMinimumCheckoutAmount(product.currency);
-    if (minimumAmount && product.price < minimumAmount) {
-      return res.status(400).json({
-        error: 'amount_too_low',
-        message:
-          lang === 'en'
-            ? `The minimum amount for a Mobile Money payment is ${formatPrice(minimumAmount, product.currency, 'en')}.`
-            : `Le montant minimum pour un paiement Mobile Money est de ${formatPrice(minimumAmount, product.currency, 'fr')}.`,
-      });
+  let finalPrice = Math.round(product.price);
+  let appliedCoupon = '';
+
+  if (couponCode) {
+    const coupons = await readCoupons();
+    const coupon = coupons.find((c) => c.code === couponCode);
+    const v = validateCoupon(coupon);
+    if (!v.ok) {
+      return res.status(400).json({ error: 'invalid_coupon', message: 'Code promo invalide ou expiré.' });
     }
+    finalPrice = applyCoupon(coupon, product.price);
+    appliedCoupon = coupon.code;
+  }
+
+  // SebPay accepts 100 XOF sessions, but Orange Money BF (and similar
+  // operators) refuse "goods and services" payments below 500 XOF.
+  const minimumAmount = getMinimumCheckoutAmount(product.currency);
+  if (minimumAmount && finalPrice < minimumAmount) {
+    return res.status(400).json({
+      error: 'amount_too_low',
+      message:
+        lang === 'en'
+          ? `The minimum amount for a Mobile Money payment is ${formatPrice(minimumAmount, product.currency, 'en')}.`
+          : `Le montant minimum pour un paiement Mobile Money est de ${formatPrice(minimumAmount, product.currency, 'fr')}.`,
+    });
+  }
 
     const origin = getOrigin(req);
     if (!origin) {
@@ -131,7 +146,7 @@ export default async function handler(req, res) {
       : '';
 
     const session = await createCheckoutSession({
-      amount: Math.round(product.price),
+      amount: finalPrice,
       currency: product.currency || 'XOF',
       redirect_url: `${origin}/${lang}/boutique/succes`,
       cancel_url: `${origin}/${lang}/boutique`,
@@ -148,6 +163,7 @@ export default async function handler(req, res) {
         terms_version: '2026-12-08',
         ...(buyerEmail ? { buyer_email: buyerEmail } : {}),
         ...(buyerName ? { buyer_name: buyerName } : {}),
+        ...(appliedCoupon ? { coupon_code: appliedCoupon } : {}),
       },
     });
 
@@ -159,11 +175,20 @@ export default async function handler(req, res) {
       productId: product.id,
       productTitle: product.title,
       productSlug: product.slug,
-      amount: Math.round(product.price),
+      amount: finalPrice,
       currency: product.currency || 'XOF',
       lang,
       paymentStatus: 'pending',
+      couponCode: appliedCoupon,
     });
+
+    if (appliedCoupon) {
+      try {
+        await incrementCouponUsage(appliedCoupon);
+      } catch (error) {
+        console.error('Coupon usage increment error:', error?.message || error);
+      }
+    }
 
     return res.status(200).json({
       checkoutUrl: session.checkout_url,

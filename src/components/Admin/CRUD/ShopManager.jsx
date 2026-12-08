@@ -76,16 +76,45 @@ const ShopManager = () => {
   const [refreshingOrders, setRefreshingOrders] = useState(false);
   const [busyOrder, setBusyOrder] = useState('');
   const [accessBusy, setAccessBusy] = useState('');
+  const [orderSearch, setOrderSearch] = useState('');
+  const [orderPaymentFilter, setOrderPaymentFilter] = useState('');
+  const [orderDeliveryFilter, setOrderDeliveryFilter] = useState('');
+  const [orderFrom, setOrderFrom] = useState('');
+  const [orderTo, setOrderTo] = useState('');
+  const [coupons, setCoupons] = useState([]);
+  const [couponsLoading, setCouponsLoading] = useState(false);
+  const [couponForm, setCouponForm] = useState({ code: '', type: 'percent', value: '', maxUses: '', expiresAt: '', active: true });
+  const [couponFeedback, setCouponFeedback] = useState(null);
+  const [auditEntries, setAuditEntries] = useState([]);
+  const [auditLoading, setAuditLoading] = useState(false);
+  const [noteDrafts, setNoteDrafts] = useState({});
+  const [shopTab, setShopTab] = useState('products');
+  const [totalVisits, setTotalVisits] = useState(0);
 
   const minimumPrice = getMinimumCheckoutAmount(formData.currency);
 
-  const loadOrders = useCallback(async ({ refresh = false, silent = false } = {}) => {
+  const loadOrders = useCallback(async ({ refresh = false, silent = false, filters = null } = {}) => {
     if (refresh) setRefreshingOrders(true);
     else if (!silent) setOrdersLoading(true);
     setOrdersError('');
 
     try {
-      const res = await adminFetch(`/api/admin/shop/orders${refresh ? '?refresh=1' : ''}`);
+      const f = filters || {
+        search: orderSearch,
+        paymentStatus: orderPaymentFilter,
+        deliveryStatus: orderDeliveryFilter,
+        from: orderFrom,
+        to: orderTo,
+      };
+      const params = new URLSearchParams();
+      if (refresh) params.set('refresh', '1');
+      if (f.search) params.set('search', f.search);
+      if (f.paymentStatus) params.set('paymentStatus', f.paymentStatus);
+      if (f.deliveryStatus) params.set('deliveryStatus', f.deliveryStatus);
+      if (f.from) params.set('from', f.from);
+      if (f.to) params.set('to', f.to);
+      const qs = params.toString();
+      const res = await adminFetch(`/api/admin/shop/orders${qs ? `?${qs}` : ''}`);
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.message || 'Impossible de charger les commandes.');
       setOrders(Array.isArray(data.orders) ? data.orders : []);
@@ -95,7 +124,7 @@ const ShopManager = () => {
       setOrdersLoading(false);
       setRefreshingOrders(false);
     }
-  }, []);
+  }, [orderSearch, orderPaymentFilter, orderDeliveryFilter, orderFrom, orderTo]);
 
   useEffect(() => {
     let active = true;
@@ -119,9 +148,95 @@ const ShopManager = () => {
     return () => { active = false; };
   }, []);
 
+  const loadCoupons = useCallback(async () => {
+    setCouponsLoading(true);
+    try {
+      const res = await adminFetch('/api/admin/shop/coupons');
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) setCoupons(Array.isArray(data.coupons) ? data.coupons : []);
+    } catch {
+      // ignore
+    } finally {
+      setCouponsLoading(false);
+    }
+  }, []);
+
+  const loadAudit = useCallback(async () => {
+    setAuditLoading(true);
+    try {
+      const res = await adminFetch('/api/admin/audit');
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) setAuditEntries(Array.isArray(data.entries) ? data.entries : []);
+    } catch {
+      // ignore
+    } finally {
+      setAuditLoading(false);
+    }
+  }, []);
+
+  const createCoupon = async (e) => {
+    e.preventDefault();
+    setCouponFeedback(null);
+    const code = String(couponForm.code || '').trim().toUpperCase();
+    if (!code) {
+      setCouponFeedback({ type: 'error', message: 'Code requis.' });
+      return;
+    }
+    try {
+      const payload = {
+        code,
+        type: couponForm.type,
+        value: Number(couponForm.value) || 0,
+        maxUses: Number(couponForm.maxUses) || 0,
+        expiresAt: couponForm.expiresAt || '',
+        active: couponForm.active,
+      };
+      const next = [...coupons, payload];
+      const res = await adminFetch('/api/admin/shop/coupons', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items: next }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || 'Erreur');
+      setCoupons(Array.isArray(data.coupons) ? data.coupons : next);
+      setCouponForm({ code: '', type: 'percent', value: '', maxUses: '', expiresAt: '', active: true });
+      setCouponFeedback({ type: 'success', message: 'Code promo créé.' });
+    } catch (error) {
+      setCouponFeedback({ type: 'error', message: error.message });
+    }
+  };
+
+  const deleteCoupon = async (code) => {
+    try {
+      const res = await adminFetch(`/api/admin/shop/coupons?code=${encodeURIComponent(code)}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error('Erreur');
+      setCoupons((prev) => prev.filter((c) => c.code !== code));
+    } catch (error) {
+      setCouponFeedback({ type: 'error', message: error.message });
+    }
+  };
+
   useEffect(() => {
     Promise.resolve().then(() => loadOrders());
-  }, [loadOrders]);
+    Promise.resolve().then(() => loadCoupons());
+    Promise.resolve().then(() => loadAudit());
+  }, [loadOrders, loadCoupons, loadAudit]);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const res = await adminFetch('/api/analytics/stats');
+        const data = await res.json().catch(() => ({}));
+        const total = data?.stats?.[0]?.value;
+        if (active && total) setTotalVisits(parseInt(String(total).replace(/\s/g, ''), 10) || 0);
+      } catch {
+        // ignore
+      }
+    })();
+    return () => { active = false; };
+  }, []);
 
   const sortedProducts = useMemo(
     () => [...products].sort((a, b) => {
@@ -314,6 +429,58 @@ const ShopManager = () => {
     await loadOrders({ refresh: true });
   };
 
+  const applyFilters = () => {
+    void loadOrders({ filters: { search: orderSearch, paymentStatus: orderPaymentFilter, deliveryStatus: orderDeliveryFilter, from: orderFrom, to: orderTo } });
+  };
+
+  const exportCsv = () => {
+    const params = new URLSearchParams();
+    if (orderSearch) params.set('search', orderSearch);
+    if (orderPaymentFilter) params.set('paymentStatus', orderPaymentFilter);
+    if (orderDeliveryFilter) params.set('deliveryStatus', orderDeliveryFilter);
+    if (orderFrom) params.set('from', orderFrom);
+    if (orderTo) params.set('to', orderTo);
+    params.set('format', 'csv');
+    window.open(`/api/admin/shop/orders?${params.toString()}`, '_blank');
+  };
+
+  const saveNote = async (order) => {
+    const note = noteDrafts[order.sessionId] ?? order.adminNote ?? '';
+    setBusyOrder(order.sessionId);
+    try {
+      const res = await adminFetch('/api/admin/shop/orders', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId: order.sessionId, adminNote: note }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || 'Erreur');
+      setOrders((prev) => prev.map((o) => (o.sessionId === order.sessionId ? { ...o, adminNote: note } : o)));
+    } catch (error) {
+      setOrdersFeedback({ type: 'error', message: error.message });
+    } finally {
+      setBusyOrder('');
+    }
+  };
+
+  const markManual = async (order) => {
+    setBusyOrder(order.sessionId);
+    try {
+      const res = await adminFetch('/api/admin/shop/orders', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId: order.sessionId, manualDelivery: true }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || 'Erreur');
+      setOrders((prev) => prev.map((o) => (o.sessionId === order.sessionId ? { ...o, ...data.order } : o)));
+    } catch (error) {
+      setOrdersFeedback({ type: 'error', message: error.message });
+    } finally {
+      setBusyOrder('');
+    }
+  };
+
   const toggleAccess = async (order) => {
     if (!order?.sessionId) return;
     const revoke = !order.accessRevoked;
@@ -382,6 +549,17 @@ const ShopManager = () => {
     (order) => order.paymentStatus === 'approved' && order.deliveryStatus !== 'sent'
   ).length;
 
+  const now = new Date();
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+  const approvedOrders = orders.filter((o) => o.paymentStatus === 'approved');
+  const monthOrders = approvedOrders.filter((o) => {
+    const t = Date.parse(o.createdAt || '');
+    return Number.isFinite(t) && t >= monthStart;
+  });
+  const monthRevenue = monthOrders.reduce((sum, o) => sum + (Number(o.amount) || 0), 0);
+  const avgCart = monthOrders.length ? Math.round(monthRevenue / monthOrders.length) : 0;
+  const conversion = totalVisits ? ((approvedOrders.length / totalVisits) * 100).toFixed(2) : '0.00';
+
   return (
     <div className="space-y-8">
       <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
@@ -419,6 +597,24 @@ const ShopManager = () => {
         </div>
       </div>
 
+      <div className="flex flex-wrap gap-2">
+        {[
+          ['products', 'Formations'],
+          ['orders', 'Commandes'],
+          ['coupons', 'Codes promo'],
+          ['audit', 'Journal'],
+        ].map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setShopTab(key)}
+            className={`rounded-full px-4 py-2 text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] ${shopTab === key ? 'bg-[var(--pf-red)] text-[var(--pf-on-red)]' : 'border border-[var(--pf-line)] text-[var(--pf-text)]'}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
       {feedback && (
         <div
           className="rounded-2xl border px-5 py-4 text-xs font-bold uppercase tracking-widest [font-family:var(--pf-font-body)]"
@@ -433,7 +629,7 @@ const ShopManager = () => {
         </div>
       )}
 
-      <div className="rounded-[28px] border border-[var(--pf-line)] bg-[var(--pf-panel)] p-6">
+      <div className={`rounded-[28px] border border-[var(--pf-line)] bg-[var(--pf-panel)] p-6 ${shopTab !== 'orders' ? 'hidden' : ''}`}>
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
             <h2 className="text-lg font-black uppercase tracking-tighter [font-family:var(--pf-font-display)] text-[var(--pf-text)]">
@@ -474,6 +670,54 @@ const ShopManager = () => {
           </p>
         )}
 
+        <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-4">
+          <div className="rounded-2xl border border-[var(--pf-line)] bg-[var(--pf-ink)] p-4">
+            <p className="text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">CA du mois</p>
+            <p className="mt-1 text-lg font-black text-[var(--pf-text)] [font-family:var(--pf-font-display)]">{monthRevenue} XOF</p>
+          </div>
+          <div className="rounded-2xl border border-[var(--pf-line)] bg-[var(--pf-ink)] p-4">
+            <p className="text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">Ventes du mois</p>
+            <p className="mt-1 text-lg font-black text-[var(--pf-text)] [font-family:var(--pf-font-display)]">{monthOrders.length}</p>
+          </div>
+          <div className="rounded-2xl border border-[var(--pf-line)] bg-[var(--pf-ink)] p-4">
+            <p className="text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">Panier moyen</p>
+            <p className="mt-1 text-lg font-black text-[var(--pf-text)] [font-family:var(--pf-font-display)]">{avgCart} XOF</p>
+          </div>
+          <div className="rounded-2xl border border-[var(--pf-line)] bg-[var(--pf-ink)] p-4">
+            <p className="text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">Conversion</p>
+            <p className="mt-1 text-lg font-black text-[var(--pf-text)] [font-family:var(--pf-font-display)]">{conversion}%</p>
+          </div>
+        </div>
+
+        <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-6">
+          <input
+            type="text"
+            value={orderSearch}
+            onChange={(e) => setOrderSearch(e.target.value)}
+            placeholder="Recherche (e-mail, nom, référence…)"
+            className="md:col-span-2 rounded-lg border border-[var(--pf-line)] bg-[var(--pf-ink)] px-3 py-2 text-xs text-[var(--pf-text)] [font-family:var(--pf-font-body)]"
+          />
+          <select value={orderPaymentFilter} onChange={(e) => setOrderPaymentFilter(e.target.value)} className="rounded-lg border border-[var(--pf-line)] bg-[var(--pf-ink)] px-3 py-2 text-xs text-[var(--pf-text)] [font-family:var(--pf-font-body)]">
+            <option value="">Paiement : tous</option>
+            <option value="approved">Approuvé</option>
+            <option value="pending">En attente</option>
+            <option value="declined">Refusé</option>
+            <option value="cancelled">Annulé</option>
+          </select>
+          <select value={orderDeliveryFilter} onChange={(e) => setOrderDeliveryFilter(e.target.value)} className="rounded-lg border border-[var(--pf-line)] bg-[var(--pf-ink)] px-3 py-2 text-xs text-[var(--pf-text)] [font-family:var(--pf-font-body)]">
+            <option value="">Livraison : toutes</option>
+            <option value="sent">Envoyé</option>
+            <option value="failed">Échec</option>
+            <option value="pending">En attente</option>
+          </select>
+          <input type="date" value={orderFrom} onChange={(e) => setOrderFrom(e.target.value)} className="rounded-lg border border-[var(--pf-line)] bg-[var(--pf-ink)] px-3 py-2 text-xs text-[var(--pf-text)] [font-family:var(--pf-font-body)]" />
+          <input type="date" value={orderTo} onChange={(e) => setOrderTo(e.target.value)} className="rounded-lg border border-[var(--pf-line)] bg-[var(--pf-ink)] px-3 py-2 text-xs text-[var(--pf-text)] [font-family:var(--pf-font-body)]" />
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button type="button" onClick={applyFilters} className="rounded-full border border-[var(--pf-line)] px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-[var(--pf-text)] [font-family:var(--pf-font-body)]">Filtrer</button>
+          <button type="button" onClick={exportCsv} className="rounded-full border border-[var(--pf-line)] px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-[var(--pf-text)] [font-family:var(--pf-font-body)]">Exporter CSV</button>
+        </div>
+
         {ordersLoading ? (
           <p className="py-8 text-center text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
             Chargement des commandes…
@@ -508,6 +752,27 @@ const ShopManager = () => {
                       {order.deliveryError}
                     </p>
                   ) : null}
+                  {order.adminNote ? (
+                    <p className="mt-1 line-clamp-2 text-[10px] [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]" title={order.adminNote}>
+                      Note : {order.adminNote}
+                    </p>
+                  ) : null}
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <input
+                      type="text"
+                      value={noteDrafts[order.sessionId] ?? order.adminNote ?? ''}
+                      onChange={(e) => setNoteDrafts((prev) => ({ ...prev, [order.sessionId]: e.target.value }))}
+                      placeholder="Note interne…"
+                      className="min-w-[160px] flex-1 rounded-lg border border-[var(--pf-line)] bg-[var(--pf-ink)] px-2 py-1 text-[10px] text-[var(--pf-text)] [font-family:var(--pf-font-body)]"
+                    />
+                    <button type="button" onClick={() => saveNote(order)} disabled={busyOrder === order.sessionId} className="rounded-full border border-[var(--pf-line)] px-3 py-1 text-[9px] font-bold uppercase tracking-widest text-[var(--pf-text)] [font-family:var(--pf-font-body)]">Note</button>
+                    {order.paymentStatus === 'approved' && !order.manualDelivery ? (
+                      <button type="button" onClick={() => markManual(order)} disabled={busyOrder === order.sessionId} className="rounded-full border border-[var(--pf-line)] px-3 py-1 text-[9px] font-bold uppercase tracking-widest text-[var(--pf-text)] [font-family:var(--pf-font-body)]">Livré manuellement</button>
+                    ) : null}
+                    {order.manualDelivery ? (
+                      <span className="text-[9px] font-bold uppercase tracking-widest text-[var(--pf-status-good)] [font-family:var(--pf-font-body)]">Livré manuellement</span>
+                    ) : null}
+                  </div>
                 </div>
 
                 <div className="flex flex-none flex-wrap items-center gap-3">
@@ -548,7 +813,7 @@ const ShopManager = () => {
         )}
       </div>
 
-      <div className="rounded-[28px] border border-[var(--pf-line)] bg-[var(--pf-panel)] p-6">
+      <div className={`rounded-[28px] border border-[var(--pf-line)] bg-[var(--pf-panel)] p-6 ${shopTab !== 'orders' ? 'hidden' : ''}`}>
         <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
           <div>
             <h2 className="text-lg font-black uppercase tracking-tighter [font-family:var(--pf-font-display)] text-[var(--pf-text)]">
@@ -608,7 +873,8 @@ const ShopManager = () => {
         )}
       </div>
 
-      {loading ? (
+      <div className={shopTab !== 'products' ? 'hidden' : ''}>
+        {loading ? (
         <div className="py-16 text-center text-xs font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
           Chargement…
         </div>
@@ -707,6 +973,7 @@ const ShopManager = () => {
           ))}
         </div>
       )}
+      </div>
 
       <AnimatePresence>
         {isModalOpen && (
@@ -824,6 +1091,62 @@ const ShopManager = () => {
           </div>
         )}
       </AnimatePresence>
+      <div className={`rounded-[28px] border border-[var(--pf-line)] bg-[var(--pf-panel)] p-6 ${shopTab !== 'coupons' ? 'hidden' : ''}`}>
+        <h2 className="text-lg font-black uppercase tracking-tighter [font-family:var(--pf-font-display)] text-[var(--pf-text)]">
+          Codes promo
+        </h2>
+        {couponFeedback && (
+          <p className="mt-3 text-xs [font-family:var(--pf-font-body)]" style={{ color: couponFeedback.type === 'success' ? 'var(--pf-status-good)' : 'var(--pf-status-bad)' }}>
+            {couponFeedback.message}
+          </p>
+        )}
+        <form onSubmit={createCoupon} className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-6">
+          <input value={couponForm.code} onChange={(e) => setCouponForm((p) => ({ ...p, code: e.target.value }))} placeholder="CODE" className="rounded-lg border border-[var(--pf-line)] bg-[var(--pf-ink)] px-3 py-2 text-xs text-[var(--pf-text)] [font-family:var(--pf-font-body)]" />
+          <select value={couponForm.type} onChange={(e) => setCouponForm((p) => ({ ...p, type: e.target.value }))} className="rounded-lg border border-[var(--pf-line)] bg-[var(--pf-ink)] px-3 py-2 text-xs text-[var(--pf-text)] [font-family:var(--pf-font-body)]">
+            <option value="percent">Pourcentage</option>
+            <option value="fixed">Montant fixe</option>
+          </select>
+          <input type="number" value={couponForm.value} onChange={(e) => setCouponForm((p) => ({ ...p, value: e.target.value }))} placeholder="Valeur" className="rounded-lg border border-[var(--pf-line)] bg-[var(--pf-ink)] px-3 py-2 text-xs text-[var(--pf-text)] [font-family:var(--pf-font-body)]" />
+          <input type="number" value={couponForm.maxUses} onChange={(e) => setCouponForm((p) => ({ ...p, maxUses: e.target.value }))} placeholder="Max utilisations (0=∞)" className="rounded-lg border border-[var(--pf-line)] bg-[var(--pf-ink)] px-3 py-2 text-xs text-[var(--pf-text)] [font-family:var(--pf-font-body)]" />
+          <input type="date" value={couponForm.expiresAt} onChange={(e) => setCouponForm((p) => ({ ...p, expiresAt: e.target.value }))} className="rounded-lg border border-[var(--pf-line)] bg-[var(--pf-ink)] px-3 py-2 text-xs text-[var(--pf-text)] [font-family:var(--pf-font-body)]" />
+          <button type="submit" className="rounded-full bg-[var(--pf-red)] px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-[var(--pf-on-red)] [font-family:var(--pf-font-body)]">Créer</button>
+        </form>
+        {couponsLoading ? (
+          <p className="mt-4 text-xs text-[var(--pf-text-soft)] [font-family:var(--pf-font-body)]">Chargement…</p>
+        ) : coupons.length === 0 ? (
+          <p className="mt-4 text-xs text-[var(--pf-text-soft)] [font-family:var(--pf-font-body)]">Aucun code promo.</p>
+        ) : (
+          <div className="mt-4 space-y-2">
+            {coupons.map((c) => (
+              <div key={c.code} className="flex items-center justify-between rounded-xl border border-[var(--pf-line)] px-4 py-2 text-xs [font-family:var(--pf-font-body)] text-[var(--pf-text)]">
+                <span>{c.code} — {c.type === 'percent' ? `${c.value}%` : `${c.value} XOF`} — {c.usedCount}/{c.maxUses || '∞'} utilisations{c.expiresAt ? ` — expire ${c.expiresAt}` : ''}</span>
+                <button type="button" onClick={() => deleteCoupon(c.code)} className="text-[var(--pf-status-bad)]">Supprimer</button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className={`rounded-[28px] border border-[var(--pf-line)] bg-[var(--pf-panel)] p-6 ${shopTab !== 'audit' ? 'hidden' : ''}`}>
+        <h2 className="text-lg font-black uppercase tracking-tighter [font-family:var(--pf-font-display)] text-[var(--pf-text)]">
+          Journal d'actions admin
+        </h2>
+        {auditLoading ? (
+          <p className="mt-4 text-xs text-[var(--pf-text-soft)] [font-family:var(--pf-font-body)]">Chargement…</p>
+        ) : auditEntries.length === 0 ? (
+          <p className="mt-4 text-xs text-[var(--pf-text-soft)] [font-family:var(--pf-font-body)]">Aucune action enregistrée.</p>
+        ) : (
+          <div className="mt-4 max-h-80 overflow-auto space-y-2">
+            {auditEntries.map((e, i) => (
+              <div key={i} className="rounded-xl border border-[var(--pf-line)] px-4 py-2 text-[10px] [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                <span className="font-bold text-[var(--pf-text)]">{e.actor}</span> · {e.action} · {e.target} · {new Date(e.at).toLocaleString('fr-FR')}
+                {e.details ? <span className="ml-2">({e.details})</span> : null}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
     </div>
   );
 };
