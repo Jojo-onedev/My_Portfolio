@@ -81,10 +81,21 @@ MAILEROO_REPLY_TO=contact@bationojonathan.me   # facultatif
 ```
 
 - Créez une **Sending Key** dans Maileroo (Account → Sending Keys).
-- Vérifiez le domaine expéditeur (enregistrements DNS) ou l'adresse `MAILEROO_FROM_EMAIL` avant le premier envoi.
+- `MAILEROO_FROM_EMAIL` doit être une **adresse complète** (ex. `no-reply@mondomaine.com`), jamais un simple domaine : Maileroo refuse l'envoi avec `invalid email address in the 'from' field`.
+- Vérifiez le domaine expéditeur (enregistrements DNS) ou l'adresse expéditrice avant le premier envoi.
 - Le plan gratuit Maileroo inclut environ 3 000 e-mails par mois.
 
-L'e-mail contient le titre de la formation, le montant, la référence et le bouton **« Accéder à la formation »**. En cas d'échec, la page de succès conserve ce bouton. L'anti-doublon est assuré côté client (`localStorage`) et côté serveur (mémoire de l'instance).
+L'e-mail contient le titre de la formation, le montant, la référence et le bouton **« Accéder à la formation »**. En cas d'échec, la page de succès conserve ce bouton et propose **« Renvoyer l'e-mail »**. L'anti-doublon est assuré côté client (`localStorage`) et côté serveur (`shop_orders`, persistant).
+
+### Suivi des paiements et renvoi manuel (admin)
+
+Chaque paiement est enregistré dans Supabase (`settings` → clé `shop_orders`) avec l'acheteur, la formation, le montant, le statut du paiement et le statut de l'e-mail (`sent`, `failed`, `pending`).
+
+Dans **Admin → Boutique**, le bloc **« Paiements & envois d'accès »** liste les commandes :
+
+- **Actualiser les paiements** interroge SebPay pour les commandes encore en attente ou en échec.
+- **Renvoyer** réexpédie l'accès à l'acheteur (utile quand un paiement est confirmé mais que l'e-mail a échoué).
+- Le formulaire **« Renvoyer un accès »** accepte un `checkout_session_id` SebPay pour les anciens paiements qui n'ont pas encore été enregistrés, avec un e-mail de remplacement facultatif.
 
 > Pour un envoi garanti même si l'acheteur ferme son navigateur, ajoutez un webhook SebPay qui appelle une route serveur dédiée (même logique que `/api/checkout/deliver`).
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   PlusIcon,
@@ -69,8 +69,32 @@ const ShopManager = () => {
   const [resendEmail, setResendEmail] = useState('');
   const [resending, setResending] = useState(false);
   const [resendFeedback, setResendFeedback] = useState(null);
+  const [orders, setOrders] = useState([]);
+  const [ordersLoading, setOrdersLoading] = useState(true);
+  const [ordersError, setOrdersError] = useState('');
+  const [ordersFeedback, setOrdersFeedback] = useState(null);
+  const [refreshingOrders, setRefreshingOrders] = useState(false);
+  const [busyOrder, setBusyOrder] = useState('');
 
   const minimumPrice = getMinimumCheckoutAmount(formData.currency);
+
+  const loadOrders = useCallback(async ({ refresh = false, silent = false } = {}) => {
+    if (refresh) setRefreshingOrders(true);
+    else if (!silent) setOrdersLoading(true);
+    setOrdersError('');
+
+    try {
+      const res = await adminFetch(`/api/admin/shop/orders${refresh ? '?refresh=1' : ''}`);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || 'Impossible de charger les commandes.');
+      setOrders(Array.isArray(data.orders) ? data.orders : []);
+    } catch (error) {
+      setOrdersError(error.message || 'Impossible de charger les commandes.');
+    } finally {
+      setOrdersLoading(false);
+      setRefreshingOrders(false);
+    }
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -93,6 +117,10 @@ const ShopManager = () => {
     loadProducts();
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    Promise.resolve().then(() => loadOrders());
+  }, [loadOrders]);
 
   const sortedProducts = useMemo(
     () => [...products].sort((a, b) => {
@@ -240,12 +268,83 @@ const ShopManager = () => {
         type: 'success',
         message: `Accès envoyés à ${data.to || resendEmail || 'l’acheteur'} (${data.productTitle || 'formation'}).`,
       });
+      setResendSessionId('');
+      setResendEmail('');
+      void loadOrders({ silent: true });
     } catch (error) {
       setResendFeedback({ type: 'error', message: error.message || "L'e-mail n'a pas pu être envoyé." });
     } finally {
       setResending(false);
     }
   };
+
+  const resendOrder = async (order) => {
+    if (!order?.sessionId) return;
+    setBusyOrder(order.sessionId);
+    setOrdersFeedback(null);
+
+    try {
+      const res = await adminFetch('/api/admin/shop/deliver', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId: order.sessionId }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.message || data.error || "L'e-mail n'a pas pu être envoyé.");
+      }
+      setOrdersFeedback({
+        type: 'success',
+        message: `Accès renvoyés à ${data.to || order.buyerEmail || 'l’acheteur'} (${data.productTitle || order.productTitle || 'formation'}).`,
+      });
+    } catch (error) {
+      setOrdersFeedback({
+        type: 'error',
+        message: error.message || "L'e-mail n'a pas pu être envoyé.",
+      });
+    } finally {
+      setBusyOrder('');
+      void loadOrders({ silent: true });
+    }
+  };
+
+  const refreshPayments = async () => {
+    setOrdersFeedback(null);
+    await loadOrders({ refresh: true });
+  };
+
+  const formatOrderDate = (value) => {
+    if (!value) return '—';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '—';
+    return date.toLocaleString('fr-FR', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  };
+
+  const orderStatusLabel = (order) => {
+    if (order.paymentStatus !== 'approved') {
+      return order.paymentStatus === 'pending' ? 'Paiement en attente' : 'Paiement non confirmé';
+    }
+    if (order.deliveryStatus === 'sent') return 'E-mail envoyé';
+    if (order.deliveryStatus === 'failed') return 'E-mail échoué';
+    return 'À envoyer';
+  };
+
+  const orderStatusColor = (order) => {
+    if (order.paymentStatus !== 'approved') return 'var(--pf-text-soft)';
+    if (order.deliveryStatus === 'sent') return 'var(--pf-status-good)';
+    if (order.deliveryStatus === 'failed') return 'var(--pf-status-bad)';
+    return 'var(--pf-red)';
+  };
+
+  const undeliveredCount = orders.filter(
+    (order) => order.paymentStatus === 'approved' && order.deliveryStatus !== 'sent'
+  ).length;
 
   return (
     <div className="space-y-8">
@@ -297,6 +396,105 @@ const ShopManager = () => {
           {feedback.message}
         </div>
       )}
+
+      <div className="rounded-[28px] border border-[var(--pf-line)] bg-[var(--pf-panel)] p-6">
+        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+          <div>
+            <h2 className="text-lg font-black uppercase tracking-tighter [font-family:var(--pf-font-display)] text-[var(--pf-text)]">
+              Paiements &amp; envois d’accès
+            </h2>
+            <p className="mt-1 text-xs leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+              Retrouvez les achats et vérifiez si l’e-mail d’accès a bien été envoyé.
+              {undeliveredCount > 0 ? (
+                <span className="ml-1 font-bold text-[var(--pf-red)]">
+                  {undeliveredCount} accès à renvoyer.
+                </span>
+              ) : null}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={refreshPayments}
+            disabled={refreshingOrders}
+            className="rounded-[28px] border border-[var(--pf-line)] px-5 py-3 text-[10px] font-bold uppercase tracking-widest transition-all [font-family:var(--pf-font-body)] text-[var(--pf-text)] disabled:opacity-40"
+          >
+            {refreshingOrders ? 'Vérification…' : 'Actualiser les paiements'}
+          </button>
+        </div>
+
+        {ordersError && (
+          <p className="mt-4 text-xs font-bold [font-family:var(--pf-font-body)] text-[var(--pf-status-bad)]" role="status">
+            {ordersError}
+          </p>
+        )}
+
+        {ordersFeedback && (
+          <p
+            className="mt-4 text-xs font-bold [font-family:var(--pf-font-body)]"
+            style={{ color: ordersFeedback.type === 'success' ? 'var(--pf-status-good)' : 'var(--pf-status-bad)' }}
+            role="status"
+          >
+            {ordersFeedback.message}
+          </p>
+        )}
+
+        {ordersLoading ? (
+          <p className="py-8 text-center text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+            Chargement des commandes…
+          </p>
+        ) : orders.length === 0 ? (
+          <p className="mt-5 rounded-2xl border border-[var(--pf-line)] px-5 py-6 text-center text-xs [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+            Aucune commande enregistrée pour le moment. Les nouveaux paiements apparaîtront ici
+            automatiquement. Pour un ancien paiement, utilisez le renvoi par ID ci-dessous.
+          </p>
+        ) : (
+          <div className="mt-5 space-y-3">
+            {orders.map((order) => (
+              <div
+                key={order.sessionId}
+                className="flex flex-col gap-4 rounded-2xl border border-[var(--pf-line)] bg-[var(--pf-ink)] p-4 md:flex-row md:items-center md:justify-between"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-bold [font-family:var(--pf-font-body)] text-[var(--pf-text)]">
+                    {order.productTitle || 'Formation'}
+                  </p>
+                  <p className="mt-1 truncate text-xs [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                    {order.buyerName ? `${order.buyerName} · ` : ''}
+                    {order.buyerEmail || 'E-mail inconnu'}
+                  </p>
+                  <p className="mt-1 text-[10px] uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                    {formatOrderDate(order.createdAt)} · {formatPrice(order.amount || 0, order.currency, 'fr')}
+                    {' · '}
+                    <span className="normal-case tracking-normal">{order.sessionId}</span>
+                  </p>
+                  {order.deliveryStatus === 'failed' && order.deliveryError ? (
+                    <p className="mt-1 line-clamp-2 text-[10px] [font-family:var(--pf-font-body)] text-[var(--pf-status-bad)]" title={order.deliveryError}>
+                      {order.deliveryError}
+                    </p>
+                  ) : null}
+                </div>
+
+                <div className="flex flex-none items-center gap-3">
+                  <span
+                    className="text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)]"
+                    style={{ color: orderStatusColor(order) }}
+                  >
+                    {orderStatusLabel(order)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => resendOrder(order)}
+                    disabled={busyOrder === order.sessionId || order.paymentStatus !== 'approved'}
+                    className="rounded-full border border-[var(--pf-line)] px-4 py-2 text-[10px] font-bold uppercase tracking-widest transition-opacity hover:opacity-70 disabled:opacity-40 [font-family:var(--pf-font-body)] text-[var(--pf-text)]"
+                  >
+                    {busyOrder === order.sessionId ? 'Envoi…' : 'Renvoyer'}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
       <div className="rounded-[28px] border border-[var(--pf-line)] bg-[var(--pf-panel)] p-6">
         <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">

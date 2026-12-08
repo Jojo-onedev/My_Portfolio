@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readProducts } from '../_shopData.js';
 import { createCheckoutSession, getSebpayConfig, SebpayError } from '../_sebpay.js';
+import { recordOrder } from '../_shopOrders.js';
 import { formatPrice, getMinimumCheckoutAmount } from '../../src/utils/currency.js';
 
 function normalizeOrigin(value) {
@@ -118,6 +119,20 @@ export default async function handler(req, res) {
         ...(buyerEmail ? { buyer_email: buyerEmail } : {}),
         ...(buyerName ? { buyer_name: buyerName } : {}),
       },
+    });
+
+    await recordOrder({
+      sessionId: session.id,
+      reference: session.external_reference,
+      buyerEmail,
+      buyerName,
+      productId: product.id,
+      productTitle: product.title,
+      productSlug: product.slug,
+      amount: Math.round(product.price),
+      currency: product.currency || 'XOF',
+      lang,
+      paymentStatus: 'pending',
     });
 
     return res.status(200).json({
