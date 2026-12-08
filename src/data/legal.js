@@ -9,11 +9,9 @@ export const LEGAL_ENTITY = {
   name: 'Jonathan Bationo',
   status: 'Développeur web indépendant',
   country: 'Burkina Faso',
-  address: '[À COMPLÉTER : adresse complète]',
+  address: 'Secteur 2, Réo, Burkina Faso',
   email: 'bationojonathan5@gmail.com',
   phone: '+226 64 74 02 66',
-  ifu: '[À COMPLÉTER : numéro IFU]',
-  rccm: '[À COMPLÉTER : numéro RCCM]',
   hostName: 'Vercel Inc.',
   hostAddress: '440 N Barranca Ave #4133, Covina, CA 91723, États-Unis',
   hostUrl: 'https://vercel.com',
@@ -37,8 +35,7 @@ const DOCS = {
           paragraphs: [
             `Le site est édité par ${LEGAL_ENTITY.name}, ${LEGAL_ENTITY.status}, établi au ${LEGAL_ENTITY.country}.`,
             `Adresse : ${LEGAL_ENTITY.address}`,
-            `E-mail : ${LEGAL_ENTITY.email} — Téléphone / WhatsApp : ${LEGAL_ENTITY.phone}`,
-            `Numéro d’identification fiscale (IFU) : ${LEGAL_ENTITY.ifu} — Registre du commerce (RCCM) : ${LEGAL_ENTITY.rccm}`,
+            `E-mail : ${LEGAL_ENTITY.email} - Téléphone / WhatsApp : ${LEGAL_ENTITY.phone}`,
           ],
         },
         {
@@ -94,7 +91,6 @@ const DOCS = {
             `This website is published by ${LEGAL_ENTITY.name}, ${LEGAL_ENTITY.status}, based in ${LEGAL_ENTITY.country}.`,
             `Address: ${LEGAL_ENTITY.address}`,
             `Email: ${LEGAL_ENTITY.email} — Phone / WhatsApp: ${LEGAL_ENTITY.phone}`,
-            `Tax ID (IFU): ${LEGAL_ENTITY.ifu} — Trade register (RCCM): ${LEGAL_ENTITY.rccm}`,
           ],
         },
         {
@@ -335,7 +331,7 @@ const DOCS = {
           heading: '1. Responsable du traitement',
           paragraphs: [
             `Le responsable du traitement est ${LEGAL_ENTITY.name}, ${LEGAL_ENTITY.status}, ${LEGAL_ENTITY.country}.`,
-            `Contact : ${LEGAL_ENTITY.email} — ${LEGAL_ENTITY.phone}`,
+            `Contact : ${LEGAL_ENTITY.email} - ${LEGAL_ENTITY.phone}`,
           ],
         },
         {
@@ -421,7 +417,7 @@ const DOCS = {
           heading: '1. Data controller',
           paragraphs: [
             `The data controller is ${LEGAL_ENTITY.name}, ${LEGAL_ENTITY.status}, ${LEGAL_ENTITY.country}.`,
-            `Contact: ${LEGAL_ENTITY.email} — ${LEGAL_ENTITY.phone}`,
+            `Contact: ${LEGAL_ENTITY.email} - ${LEGAL_ENTITY.phone}`,
           ],
         },
         {

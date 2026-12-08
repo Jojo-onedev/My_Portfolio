@@ -1,10 +1,27 @@
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { logVisit } from '../utils/analytics';
 
+const originalLocation = window.location;
+
+/**
+ * `logVisit` skips the ipapi.co call on localhost, but jsdom reports
+ * `localhost` by default. Tests override the location so the geolocation
+ * branch (the one they assert on) actually runs.
+ */
+const mockHostname = (hostname) => {
+  Object.defineProperty(window, 'location', {
+    configurable: true,
+    writable: true,
+    value: { ...originalLocation, hostname },
+  });
+};
+
 describe('logVisit', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
+    sessionStorage.clear();
+    mockHostname('example.com');
     global.fetch = vi.fn()
       .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ country_name: 'France', city: 'Paris' }) })
       .mockResolvedValueOnce({ ok: true });
@@ -14,6 +31,11 @@ describe('logVisit', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      writable: true,
+      value: originalLocation,
+    });
   });
 
   it('generates and stores visitorId in localStorage', async () => {
