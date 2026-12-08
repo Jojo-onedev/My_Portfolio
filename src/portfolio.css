@@ -1323,6 +1323,11 @@ body {
 }
 
 .portfolio-footer-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding-top: 20px;
   border-top: 1px solid var(--pf-rule);
   color: var(--pf-text-soft);
@@ -1331,6 +1336,23 @@ body {
 
 .portfolio-footer-bottom p {
   margin-bottom: 0;
+}
+
+.portfolio-footer-legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  font-size: 12px;
+}
+
+.portfolio-footer-legal a {
+  color: var(--pf-text-soft);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.portfolio-footer-legal a:hover {
+  color: var(--pf-red);
 }
 
 .sr-only {

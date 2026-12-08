@@ -124,7 +124,11 @@
     "nav": "Navigation",
     "contact": "Contact",
     "location": "Burkina Faso",
-    "copyright": "All rights reserved."
+    "copyright": "All rights reserved.",
+    "legal": "Legal",
+    "legalNotice": "Legal notice",
+    "terms": "Terms of sale",
+    "privacy": "Privacy"
   },
   "home": {
     "hero": {
@@ -292,6 +296,11 @@
       "email": "Email address",
       "emailPlaceholder": "you@example.com",
       "emailInvalid": "Enter a valid email address to receive your access.",
+      "consentRequired": "Please accept the terms of sale and the privacy policy before paying.",
+      "consentPrefix": "I accept the",
+      "consentTerms": "terms of sale",
+      "consentAnd": "and the",
+      "consentPrivacy": "privacy policy",
       "close": "Close",
       "submit": "Continue to payment",
       "securedBy": "Secure payment by SebPay (Mobile Money or card)."

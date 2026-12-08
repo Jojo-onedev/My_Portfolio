@@ -1,9 +1,10 @@
 import { readProducts } from '../_shopData.js';
 import { getSebpayConfig, retrieveCheckoutSession, SebpayError } from '../_sebpay.js';
+import { buildAccessUrl, isAccessRevoked } from '../_accessLinks.js';
 
 /**
- * Only expose the course access link once SebPay confirms the payment.
- * The link is never returned by the public shop endpoint.
+ * Only expose a per-buyer signed access URL once SebPay confirms the payment.
+ * The raw access link is never returned by the public shop endpoint.
  */
 async function getApprovedAccess(session) {
   if (session.transaction_status !== 'approved') return { accessLink: null, productTitle: null };
@@ -14,10 +15,23 @@ async function getApprovedAccess(session) {
   try {
     const products = await readProducts();
     const product = products.find((item) => String(item.id) === String(productId));
+    if (!product?.accessLink) {
+      return { accessLink: null, productTitle: product?.title || null };
+    }
+
+    if (await isAccessRevoked(session.id)) {
+      return { accessLink: null, productTitle: product.title || null };
+    }
+
+    const signed = buildAccessUrl({
+      sessionId: session.id,
+      productId: product.id,
+    });
 
     return {
-      accessLink: product?.accessLink || null,
-      productTitle: product?.title || null,
+      // Never fall back to the raw link here: it must stay private.
+      accessLink: signed || null,
+      productTitle: product.title || null,
     };
   } catch (error) {
     console.error('Access link lookup error:', error?.message || error);

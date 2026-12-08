@@ -2,9 +2,16 @@ import { supabase, missingConfig, configError, fail } from '../_supabase.js';
 
 /**
  * Settings owned by dedicated endpoints. The public settings payload must not
- * leak them (draft courses, payment links, etc.).
+ * leak them (draft courses, payment links, buyer orders, access revocations).
  */
-const PRIVATE_KEYS = new Set(['shop_products']);
+const PRIVATE_KEYS = new Set([
+  'shop_products',
+  'shop_orders',
+  'shop_access_revocations',
+  'shop_webhook_events',
+]);
+
+const isPrivateKey = (key) => PRIVATE_KEYS.has(key) || String(key || '').startsWith('shop_');
 
 /**
  * Public read-only settings endpoint.
@@ -26,7 +33,7 @@ export default async function handler(req, res) {
 
     const settings = {};
     (data || []).forEach((row) => {
-      if (PRIVATE_KEYS.has(row.key)) return;
+      if (isPrivateKey(row.key)) return;
 
       const raw = row.value;
       // Parse JSON-encoded values (used by the About page lists / booleans),

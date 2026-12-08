@@ -75,6 +75,7 @@ const ShopManager = () => {
   const [ordersFeedback, setOrdersFeedback] = useState(null);
   const [refreshingOrders, setRefreshingOrders] = useState(false);
   const [busyOrder, setBusyOrder] = useState('');
+  const [accessBusy, setAccessBusy] = useState('');
 
   const minimumPrice = getMinimumCheckoutAmount(formData.currency);
 
@@ -313,6 +314,39 @@ const ShopManager = () => {
     await loadOrders({ refresh: true });
   };
 
+  const toggleAccess = async (order) => {
+    if (!order?.sessionId) return;
+    const revoke = !order.accessRevoked;
+    setAccessBusy(order.sessionId);
+    setOrdersFeedback(null);
+
+    try {
+      const res = await adminFetch('/api/admin/shop/access', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId: order.sessionId, revoke }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.message || data.error || "Impossible de mettre à jour l'accès.");
+      }
+      setOrdersFeedback({
+        type: 'success',
+        message: revoke
+          ? "Accès révoqué : le lien déjà envoyé ne fonctionne plus."
+          : "Accès rétabli : le lien envoyé fonctionne à nouveau.",
+      });
+    } catch (error) {
+      setOrdersFeedback({
+        type: 'error',
+        message: error.message || "Impossible de mettre à jour l'accès.",
+      });
+    } finally {
+      setAccessBusy('');
+      void loadOrders({ silent: true });
+    }
+  };
+
   const formatOrderDate = (value) => {
     if (!value) return '—';
     const date = new Date(value);
@@ -330,6 +364,7 @@ const ShopManager = () => {
     if (order.paymentStatus !== 'approved') {
       return order.paymentStatus === 'pending' ? 'Paiement en attente' : 'Paiement non confirmé';
     }
+    if (order.accessRevoked) return 'Accès révoqué';
     if (order.deliveryStatus === 'sent') return 'E-mail envoyé';
     if (order.deliveryStatus === 'failed') return 'E-mail échoué';
     return 'À envoyer';
@@ -337,6 +372,7 @@ const ShopManager = () => {
 
   const orderStatusColor = (order) => {
     if (order.paymentStatus !== 'approved') return 'var(--pf-text-soft)';
+    if (order.accessRevoked) return 'var(--pf-status-bad)';
     if (order.deliveryStatus === 'sent') return 'var(--pf-status-good)';
     if (order.deliveryStatus === 'failed') return 'var(--pf-status-bad)';
     return 'var(--pf-red)';
@@ -474,7 +510,7 @@ const ShopManager = () => {
                   ) : null}
                 </div>
 
-                <div className="flex flex-none items-center gap-3">
+                <div className="flex flex-none flex-wrap items-center gap-3">
                   <span
                     className="text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)]"
                     style={{ color: orderStatusColor(order) }}
@@ -488,6 +524,22 @@ const ShopManager = () => {
                     className="rounded-full border border-[var(--pf-line)] px-4 py-2 text-[10px] font-bold uppercase tracking-widest transition-opacity hover:opacity-70 disabled:opacity-40 [font-family:var(--pf-font-body)] text-[var(--pf-text)]"
                   >
                     {busyOrder === order.sessionId ? 'Envoi…' : 'Renvoyer'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => toggleAccess(order)}
+                    disabled={accessBusy === order.sessionId || order.paymentStatus !== 'approved'}
+                    className="rounded-full border px-4 py-2 text-[10px] font-bold uppercase tracking-widest transition-opacity hover:opacity-70 disabled:opacity-40 [font-family:var(--pf-font-body)]"
+                    style={{
+                      borderColor: order.accessRevoked ? 'var(--pf-status-bad)' : 'var(--pf-line)',
+                      color: order.accessRevoked ? 'var(--pf-status-bad)' : 'var(--pf-text)',
+                    }}
+                  >
+                    {accessBusy === order.sessionId
+                      ? '…'
+                      : order.accessRevoked
+                        ? 'Rétablir'
+                        : 'Révoquer'}
                   </button>
                 </div>
               </div>

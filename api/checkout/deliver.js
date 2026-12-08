@@ -1,10 +1,7 @@
 import { SebpayError } from '../_sebpay.js';
 import { MailerooError } from '../_email.js';
 import { deliverAccessEmail, DeliveryError } from '../_delivery.js';
-
-const RATE_WINDOW_MS = 10 * 60 * 1000;
-const RATE_MAX_REQUESTS = 20;
-const requestLog = new Map();
+import { enforceRateLimit } from '../_rateLimit.js';
 
 function readBody(body) {
   if (typeof body === 'string') {
@@ -15,37 +12,6 @@ function readBody(body) {
     }
   }
   return body || {};
-}
-
-function clientIp(req) {
-  const forwarded = String(req.headers['x-forwarded-for'] || '')
-    .split(',')[0]
-    .trim();
-  return forwarded || req.socket?.remoteAddress || 'unknown';
-}
-
-/** Small in-memory guard against abuse of the public delivery endpoint. */
-function isRateLimited(key) {
-  const now = Date.now();
-  const recent = (requestLog.get(key) || []).filter((time) => now - time < RATE_WINDOW_MS);
-
-  if (recent.length >= RATE_MAX_REQUESTS) {
-    requestLog.set(key, recent);
-    return true;
-  }
-
-  recent.push(now);
-  requestLog.set(key, recent);
-
-  if (requestLog.size > 1000) {
-    for (const [entryKey, entries] of requestLog) {
-      if (!entries.some((time) => now - time < RATE_WINDOW_MS)) {
-        requestLog.delete(entryKey);
-      }
-    }
-  }
-
-  return false;
 }
 
 export default async function handler(req, res) {
@@ -62,11 +28,14 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'missing_session_id' });
   }
 
-  if (isRateLimited(clientIp(req))) {
-    return res.status(429).json({
-      error: 'rate_limited',
-      message: 'Trop de demandes. Réessayez dans quelques minutes.',
-    });
+  if (
+    !(await enforceRateLimit(req, res, {
+      namespace: 'checkout:deliver',
+      limit: 20,
+      windowSeconds: 600,
+    }))
+  ) {
+    return undefined;
   }
 
   try {

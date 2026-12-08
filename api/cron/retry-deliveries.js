@@ -1,6 +1,7 @@
 import { readOrders, recordOrder } from '../_shopOrders.js';
 import { deliverAccessEmail } from '../_delivery.js';
 import { retrieveCheckoutSession } from '../_sebpay.js';
+import { readRevocations } from '../_accessLinks.js';
 
 const MAX_ATTEMPTS = 5;
 const MAX_RETRIES_PER_RUN = 8;
@@ -102,6 +103,7 @@ export default async function handler(req, res) {
     await Promise.allSettled(pendingToRefresh.map(refreshPendingPayment));
 
     const refreshedOrders = pendingToRefresh.length > 0 ? await readOrders() : orders;
+    const revocations = await readRevocations();
 
     const candidates = refreshedOrders
       .filter(
@@ -109,6 +111,7 @@ export default async function handler(req, res) {
           order.paymentStatus === 'approved' &&
           ['failed', 'pending', 'sending'].includes(order.deliveryStatus) &&
           (order.deliveryAttempts || 0) < MAX_ATTEMPTS &&
+          !revocations[order.sessionId] &&
           now - timestamp(order.updatedAt || order.createdAt) > STALE_MS
       )
       .slice(0, MAX_RETRIES_PER_RUN);

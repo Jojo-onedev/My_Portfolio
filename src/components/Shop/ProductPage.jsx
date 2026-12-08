@@ -33,6 +33,7 @@ const ProductPage = () => {
   const [buyerName, setBuyerName] = useState('');
   const [buyerEmail, setBuyerEmail] = useState('');
   const [emailError, setEmailError] = useState('');
+  const [consent, setConsent] = useState(false);
 
   useEffect(() => {
     if (!checkoutOpen) return undefined;
@@ -90,6 +91,11 @@ const ProductPage = () => {
       return;
     }
 
+    if (!consent) {
+      setPurchaseError(t('shop.checkout.consentRequired'));
+      return;
+    }
+
     setEmailError('');
     setPurchaseError('');
     setBuying(true);
@@ -103,6 +109,7 @@ const ProductPage = () => {
           lang,
           buyerEmail: email,
           buyerName: buyerName.trim(),
+          consent: true,
         }),
       });
 
@@ -469,6 +476,42 @@ const ProductPage = () => {
                     {emailError}
                   </p>
                 )}
+              </div>
+
+              <div>
+                <label className="flex items-start gap-3 text-[11px] leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                  <input
+                    type="checkbox"
+                    checked={consent}
+                    onChange={(event) => {
+                      setConsent(event.target.checked);
+                      if (event.target.checked && purchaseError) setPurchaseError('');
+                    }}
+                    required
+                    className="mt-0.5 h-4 w-4 flex-none rounded border-[var(--pf-line)] text-[var(--pf-red)] focus:ring-[var(--pf-red)]"
+                  />
+                  <span>
+                    {t('shop.checkout.consentPrefix')}{' '}
+                    <Link
+                      to={`/${lang}/cgv`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline decoration-[var(--pf-line)] underline-offset-2 hover:text-[var(--pf-red)]"
+                    >
+                      {t('shop.checkout.consentTerms')}
+                    </Link>{' '}
+                    {t('shop.checkout.consentAnd')}{' '}
+                    <Link
+                      to={`/${lang}/confidentialite`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline decoration-[var(--pf-line)] underline-offset-2 hover:text-[var(--pf-red)]"
+                    >
+                      {t('shop.checkout.consentPrivacy')}
+                    </Link>
+                    .
+                  </span>
+                </label>
               </div>
 
               {purchaseError && (

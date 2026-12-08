@@ -2,6 +2,7 @@ import { readProducts } from './_shopData.js';
 import { retrieveCheckoutSession } from './_sebpay.js';
 import { buildAccessEmail, sendMail, getMailerooConfig, MailerooError } from './_email.js';
 import { recordOrder, findOrder, appendDeliveryLog } from './_shopOrders.js';
+import { buildAccessUrl, isAccessRevoked } from './_accessLinks.js';
 
 /**
  * In-memory fast path. Persistent dedupe lives in `shop_orders` so a restart
@@ -229,9 +230,32 @@ export async function deliverAccessEmail({ sessionId, overrideEmail = '', force 
     );
   }
 
+  try {
+    if (await isAccessRevoked(id)) {
+      throw new DeliveryError(
+        "L'accès à cette formation a été révoqué.",
+        403,
+        'access_revoked'
+      );
+    }
+  } catch (error) {
+    if (error instanceof DeliveryError) throw error;
+    console.error('Access revocation check error:', error?.message || error);
+  }
+
+  // Email a per-buyer signed link. If the site origin is not configured we
+  // fall back to the raw link so the customer is not blocked.
+  const signedAccessLink = buildAccessUrl({
+    sessionId: id,
+    productId: product.id,
+  });
+  if (!signedAccessLink) {
+    console.warn('Access email sent with the raw link (SITE_URL or secret missing).');
+  }
+
   const email = buildAccessEmail({
     productTitle: product.title,
-    accessLink: product.accessLink,
+    accessLink: signedAccessLink || product.accessLink,
     buyerName,
     amount: session.amount,
     currency: session.currency,

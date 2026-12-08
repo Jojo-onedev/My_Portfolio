@@ -4,7 +4,8 @@ import {
   getWebhookSecret,
 } from '../_sebpay.js';
 import { deliverAccessEmail } from '../_delivery.js';
-import { recordOrder } from '../_shopOrders.js';
+import { recordOrder, readOrders } from '../_shopOrders.js';
+import { hasHandledEvent, markEventHandled } from '../_webhookEvents.js';
 
 // SebPay signs the raw bytes we received, so the JSON body must not be
 // re-serialized before the signature check.
@@ -36,17 +37,35 @@ async function readRawBody(req) {
   return Buffer.concat(chunks).toString('utf8');
 }
 
-function extractSessionId(body) {
-  return String(
+/**
+ * SebPay sends `checkout_session_id` for checkout events. Fall back to the
+ * order recorded at session creation (matched on our external reference) when
+ * an older event does not include it.
+ */
+async function resolveSessionId(body) {
+  const direct = String(
     body.checkout_session_id ||
       body.checkoutSessionId ||
       body.session_id ||
       body.sessionId ||
       body.data?.checkout_session_id ||
       body.data?.session_id ||
-      body.external_reference ||
       ''
   ).trim();
+
+  if (direct) return direct;
+
+  const reference = String(body.external_reference || '').trim();
+  if (!reference) return '';
+
+  try {
+    const orders = await readOrders();
+    const match = orders.find((order) => order.reference === reference);
+    return match?.sessionId || '';
+  } catch (error) {
+    console.error('Webhook order lookup error:', error?.message || error);
+    return '';
+  }
 }
 
 function orderPatchFromPayload(body, sessionId, paymentStatus) {
@@ -63,6 +82,15 @@ function orderPatchFromPayload(body, sessionId, paymentStatus) {
     paymentStatus,
     ...(paymentStatus === 'approved' ? { paymentApprovedAt: new Date().toISOString() } : {}),
   };
+}
+
+async function markHandled(eventId) {
+  if (!eventId) return;
+  try {
+    await markEventHandled(eventId);
+  } catch (error) {
+    console.error('Webhook event dedupe write error:', error?.message || error);
+  }
 }
 
 export default async function handler(req, res) {
@@ -94,7 +122,20 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'invalid_json' });
   }
 
-  const sessionId = extractSessionId(body);
+  const eventId = String(body.event_id || '').trim();
+
+  // SebPay retries (and the dashboard can resend) with the same event id.
+  if (eventId) {
+    try {
+      if (await hasHandledEvent(eventId)) {
+        return res.status(200).json({ ok: true, duplicate: true, eventId });
+      }
+    } catch (error) {
+      console.error('Webhook event dedupe read error:', error?.message || error);
+    }
+  }
+
+  const sessionId = await resolveSessionId(body);
   if (!sessionId) {
     return res.status(400).json({ error: 'missing_session_id' });
   }
@@ -103,6 +144,7 @@ export default async function handler(req, res) {
   const payloadStatus = toPaymentStatus(body.status);
   if (payloadStatus === 'declined' || payloadStatus === 'cancelled') {
     await recordOrder(orderPatchFromPayload(body, sessionId, payloadStatus));
+    await markHandled(eventId);
     return res.status(200).json({ ok: true, ignored: true, status: payloadStatus });
   }
 
@@ -128,11 +170,13 @@ export default async function handler(req, res) {
       currency: session.currency,
       reference: session.external_reference,
     });
+    await markHandled(eventId);
     return res.status(200).json({ ok: true, ignored: true, status: sessionStatus });
   }
 
   try {
     const result = await deliverAccessEmail({ sessionId });
+    await markHandled(eventId);
     return res.status(200).json({ ok: true, ...result });
   } catch (error) {
     console.error('Webhook delivery error:', error?.code || error?.message || error);

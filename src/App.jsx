@@ -34,6 +34,7 @@ const ShopManager = React.lazy(() => import('./components/Admin/CRUD/ShopManager
 const ShopPage = React.lazy(() => import('./components/Shop/ShopPage'));
 const ProductPage = React.lazy(() => import('./components/Shop/ProductPage'));
 const CheckoutSuccess = React.lazy(() => import('./components/Shop/CheckoutSuccess'));
+const LegalPage = React.lazy(() => import('./components/Legal/LegalPage'));
 
 const ScrollToTop = () => {
   const { pathname, hash } = useLocation();
@@ -145,6 +146,9 @@ function App() {
           <Route path="/projects" element={<Navigate to={localizePath('/projects', getPreferredLang())} replace />} />
           <Route path="/news" element={<Navigate to={localizePath('/news', getPreferredLang())} replace />} />
           <Route path="/boutique" element={<Navigate to={localizePath('/boutique', getPreferredLang())} replace />} />
+          <Route path="/cgv" element={<Navigate to={localizePath('/cgv', getPreferredLang())} replace />} />
+          <Route path="/mentions-legales" element={<Navigate to={localizePath('/mentions-legales', getPreferredLang())} replace />} />
+          <Route path="/confidentialite" element={<Navigate to={localizePath('/confidentialite', getPreferredLang())} replace />} />
 
           <Route path="/:lang" element={<LanguageLayout />}>
             <Route index element={
@@ -165,6 +169,9 @@ function App() {
             <Route path="boutique" element={<><Header /><ShopPage /><Footer /></>} />
             <Route path="boutique/succes" element={<><Header /><CheckoutSuccess /><Footer /></>} />
             <Route path="boutique/:slug" element={<><Header /><ProductPage /><Footer /></>} />
+            <Route path="cgv" element={<><Header /><LegalPage doc="cgv" /><Footer /></>} />
+            <Route path="mentions-legales" element={<><Header /><LegalPage doc="mentions" /><Footer /></>} />
+            <Route path="confidentialite" element={<><Header /><LegalPage doc="privacy" /><Footer /></>} />
             <Route path="*" element={<NotFound />} />
           </Route>
 

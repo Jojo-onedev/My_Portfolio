@@ -93,9 +93,14 @@ create policy testimonials_public_read on public.testimonials
 
 drop policy if exists settings_public_read on public.settings;
 create policy settings_public_read on public.settings
-  for select to anon, authenticated using (true);
+  for select to anon, authenticated
+  using (left(key, 5) <> 'shop_');
 
 -- analytics has no anon policy: reads and writes go through the service role.
+--
+-- Sensitive shop rows (orders, private access links, revocations, webhook
+-- events) are stored as `shop_*` keys in public.settings and must never be
+-- readable with the public key. See supabase/security_hardening.sql.
 
 grant select on public.projects to anon, authenticated;
 grant select on public.skills to anon, authenticated;

@@ -1,6 +1,7 @@
 import { requireAdmin } from '../../../_adminAuth.js';
 import { readOrders, recordOrder } from '../../../_shopOrders.js';
 import { retrieveCheckoutSession } from '../../../_sebpay.js';
+import { readRevocations } from '../../../_accessLinks.js';
 
 const PAYMENT_STATUS_MAP = {
   approved: 'approved',
@@ -68,7 +69,15 @@ export default async function handler(req, res) {
     }
 
     const orders = await readOrders();
-    return res.status(200).json({ orders });
+    const revocations = await readRevocations();
+
+    return res.status(200).json({
+      orders: orders.map((order) => ({
+        ...order,
+        accessRevoked: Boolean(revocations[order.sessionId]),
+        accessRevokedAt: revocations[order.sessionId]?.revokedAt || '',
+      })),
+    });
   } catch (error) {
     console.error('Admin orders error:', error?.message || error);
     return res.status(500).json({

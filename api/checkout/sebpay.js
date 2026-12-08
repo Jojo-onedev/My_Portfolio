@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { readProducts } from '../_shopData.js';
 import { createCheckoutSession, getSebpayConfig, SebpayError } from '../_sebpay.js';
 import { recordOrder } from '../_shopOrders.js';
+import { enforceRateLimit } from '../_rateLimit.js';
 import { formatPrice, getMinimumCheckoutAmount } from '../../src/utils/currency.js';
 
 function normalizeOrigin(value) {
@@ -43,6 +44,16 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
+  if (
+    !(await enforceRateLimit(req, res, {
+      namespace: 'checkout:sebpay',
+      limit: 15,
+      windowSeconds: 600,
+    }))
+  ) {
+    return undefined;
+  }
+
   const { configured } = getSebpayConfig();
   if (!configured) {
     return res.status(503).json({
@@ -60,6 +71,16 @@ export default async function handler(req, res) {
 
     if (!productId) {
       return res.status(400).json({ error: 'Missing productId' });
+    }
+
+    if (body.consent !== true) {
+      return res.status(400).json({
+        error: 'consent_required',
+        message:
+          lang === 'en'
+            ? 'Please accept the terms of sale and the privacy policy before paying.'
+            : 'Veuillez accepter les CGV et la politique de confidentialité avant de payer.',
+      });
     }
 
     if (buyerEmail && !EMAIL_PATTERN.test(buyerEmail)) {
@@ -123,6 +144,8 @@ export default async function handler(req, res) {
         product_id: product.id,
         product_slug: product.slug,
         lang,
+        terms_accepted_at: new Date().toISOString(),
+        terms_version: '2026-12-08',
         ...(buyerEmail ? { buyer_email: buyerEmail } : {}),
         ...(buyerName ? { buyer_name: buyerName } : {}),
       },

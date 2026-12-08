@@ -85,6 +85,11 @@ const Footer = () => {
         </div>
         <div className="portfolio-footer-bottom">
           <p>{footerCopyright}</p>
+          <nav className="portfolio-footer-legal" aria-label={t('footer.legal')}>
+            <Link to={localizePath('/mentions-legales', lang)}>{t('footer.legalNotice')}</Link>
+            <Link to={localizePath('/cgv', lang)}>{t('footer.terms')}</Link>
+            <Link to={localizePath('/confidentialite', lang)}>{t('footer.privacy')}</Link>
+          </nav>
         </div>
       </div>
     </footer>

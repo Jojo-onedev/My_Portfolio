@@ -62,8 +62,17 @@ Si SebPay n'est pas configuré, un lien de paiement de secours (`paymentLink`) r
 Chaque formation possède un champ **« Lien d'accès à la formation (privé) »** dans l'admin (Google Drive, Notion, espace membre…). Ce lien :
 
 - n'est **jamais** renvoyé par l'API publique de la boutique ;
-- n'est révélé par `/api/checkout/verify` que si SebPay confirme `transaction_status === "approved"` ;
-- s'affiche alors sous forme de bouton **« Accéder à la formation »** sur la page de succès.
+- n'est jamais exposé par `/api/settings` (`shop_*` filtré) ;
+- n'est révélé par `/api/checkout/verify` que si SebPay confirme `transaction_status === "approved"`.
+
+L'e-mail d'accès contient un **lien signé propre à chaque acheteur** (`/api/access?token=…`) au lieu du lien brut. Le token est un HMAC-SHA256 qui embarque la session de paiement, la formation et l'e-mail de l'acheteur. Le serveur vérifie la signature, l'expiration et la révocation avant de rediriger vers le lien stocké en base — la destination n'est jamais fournie par le client (pas d'open redirect).
+
+```bash
+ACCESS_LINK_SECRET=...        # secret HMAC (voir .env.example)
+ACCESS_LINK_TTL_DAYS=365      # durée de validité du lien
+```
+
+Depuis **Admin → Boutique**, le bouton **Révoquer** d'une commande invalide immédiatement le lien déjà envoyé (le bouton **Rétablir** le réactive).
 
 Si aucun lien n'est renseigné, la page indique que l'accès sera envoyé manuellement par e-mail ou WhatsApp.
 
@@ -132,6 +141,45 @@ Après **2 échecs d'envoi**, une alerte est envoyée :
 - et/ou via `ADMIN_ALERT_WEBHOOK_URL` (Slack, Discord, WhatsApp CallMeBot…), canal indépendant de Maileroo.
 
 L'alerte n'est marquée comme envoyée dans la commande que si au moins un canal a réussi.
+
+### Sécurité et conformité
+
+**Limitation de débit (rate limiting)**
+
+Les endpoints sensibles sont protégés par un limiteur partagé (`api/_rateLimit.js`), via **Upstash Redis** en production et un fallback mémoire en local :
+
+| Endpoint | Limite |
+| --- | --- |
+| `POST /api/checkout/sebpay` | 15 requêtes / 10 min / IP |
+| `POST /api/checkout/deliver` | 20 requêtes / 10 min / IP |
+| `GET /api/admin/session` | 60 requêtes / min / IP |
+
+```bash
+UPSTASH_REDIS_REST_URL=https://...upstash.io
+UPSTASH_REDIS_REST_TOKEN=...
+```
+
+Sans Upstash, la limite ne protège qu'une seule instance serverless (suffisant en local, insuffisant en production).
+
+**Webhooks et doublons**
+
+Le webhook SebPay vérifie la signature HMAC avant tout traitement, revalide la session via l'API, et ignore les événements déjà traités (`event_id` stocké dans `shop_webhook_events`).
+
+**Supabase / RLS**
+
+La clé publique (anon/publishable) est présente dans le bundle : tout ce que le rôle `anon` peut lire est public. Les commandes (`shop_orders`, e-mails des acheteurs), les liens d'accès privés (`shop_products`) et les révocations sont stockés dans `public.settings`. La politique `settings_public_read` est donc restreinte aux clés **hors `shop_*`** et les écritures sont réservées au service role.
+
+> Exécutez `supabase/security_hardening.sql` dans le SQL Editor Supabase (idempotent). Les routes API utilisent `SUPABASE_SERVICE_ROLE_KEY`, jamais la clé publique, et cette clé de service n'est jamais exposée au navigateur.
+
+**Pages légales et consentement**
+
+- `/:lang/cgv` — conditions générales de vente
+- `/:lang/mentions-legales` — mentions légales
+- `/:lang/confidentialite` — politique de confidentialité
+
+Les liens sont ajoutés au pied de page. Avant paiement, l'acheteur doit cocher une case acceptant les CGV et la politique de confidentialité ; le serveur refuse la création de session sans `consent: true` et horodate l'acceptation dans les métadonnées SebPay (`terms_accepted_at`, `terms_version`).
+
+Le contenu éditable se trouve dans `src/data/legal.js`. **Complétez les identifiants de l'éditeur** (`address`, `ifu`, `rccm`) avant la mise en ligne.
 
 **Montants minimums :**
 - SebPay accepte une session à partir de **100 XOF**.
