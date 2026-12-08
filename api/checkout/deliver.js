@@ -2,6 +2,10 @@ import { SebpayError } from '../_sebpay.js';
 import { MailerooError } from '../_email.js';
 import { deliverAccessEmail, DeliveryError } from '../_delivery.js';
 
+const RATE_WINDOW_MS = 10 * 60 * 1000;
+const RATE_MAX_REQUESTS = 20;
+const requestLog = new Map();
+
 function readBody(body) {
   if (typeof body === 'string') {
     try {
@@ -13,6 +17,37 @@ function readBody(body) {
   return body || {};
 }
 
+function clientIp(req) {
+  const forwarded = String(req.headers['x-forwarded-for'] || '')
+    .split(',')[0]
+    .trim();
+  return forwarded || req.socket?.remoteAddress || 'unknown';
+}
+
+/** Small in-memory guard against abuse of the public delivery endpoint. */
+function isRateLimited(key) {
+  const now = Date.now();
+  const recent = (requestLog.get(key) || []).filter((time) => now - time < RATE_WINDOW_MS);
+
+  if (recent.length >= RATE_MAX_REQUESTS) {
+    requestLog.set(key, recent);
+    return true;
+  }
+
+  recent.push(now);
+  requestLog.set(key, recent);
+
+  if (requestLog.size > 1000) {
+    for (const [entryKey, entries] of requestLog) {
+      if (!entries.some((time) => now - time < RATE_WINDOW_MS)) {
+        requestLog.delete(entryKey);
+      }
+    }
+  }
+
+  return false;
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', ['POST']);
@@ -21,13 +56,23 @@ export default async function handler(req, res) {
 
   const body = readBody(req.body);
   const sessionId = String(body.sessionId || '').trim();
+  const force = Boolean(body.force);
 
   if (!sessionId) {
     return res.status(400).json({ error: 'missing_session_id' });
   }
 
+  if (isRateLimited(clientIp(req))) {
+    return res.status(429).json({
+      error: 'rate_limited',
+      message: 'Trop de demandes. Réessayez dans quelques minutes.',
+    });
+  }
+
   try {
-    const result = await deliverAccessEmail({ sessionId });
+    // `overrideEmail` is intentionally NOT accepted here: only the admin
+    // endpoint may redirect a private access link to another address.
+    const result = await deliverAccessEmail({ sessionId, force });
 
     if (result.duplicate) {
       return res.status(200).json(result);

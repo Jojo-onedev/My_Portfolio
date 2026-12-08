@@ -103,11 +103,18 @@ export default async function handler(req, res) {
       });
     }
 
+    // SebPay only accepts a public https callback URL. In local dev (http) the
+    // webhook is skipped and the success page still delivers the access email.
+    const webhookUrl = origin.startsWith('https://')
+      ? `${origin}/api/checkout/webhook`
+      : '';
+
     const session = await createCheckoutSession({
       amount: Math.round(product.price),
       currency: product.currency || 'XOF',
       redirect_url: `${origin}/${lang}/boutique/succes`,
       cancel_url: `${origin}/${lang}/boutique`,
+      ...(webhookUrl ? { callback_url: webhookUrl } : {}),
       description: product.title.slice(0, 255),
       external_reference: `course-${product.id}-${randomUUID()}`,
       ...(buyerEmail ? { customer_email: buyerEmail } : {}),

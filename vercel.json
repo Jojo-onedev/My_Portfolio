@@ -1,4 +1,10 @@
 {
+  "crons": [
+    {
+      "path": "/api/cron/retry-deliveries",
+      "schedule": "*/15 * * * *"
+    }
+  ],
   "rewrites": [
     {
       "source": "/(.*)",

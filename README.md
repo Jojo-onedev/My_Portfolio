@@ -97,7 +97,41 @@ Dans **Admin → Boutique**, le bloc **« Paiements & envois d'accès »** liste
 - **Renvoyer** réexpédie l'accès à l'acheteur (utile quand un paiement est confirmé mais que l'e-mail a échoué).
 - Le formulaire **« Renvoyer un accès »** accepte un `checkout_session_id` SebPay pour les anciens paiements qui n'ont pas encore été enregistrés, avec un e-mail de remplacement facultatif.
 
-> Pour un envoi garanti même si l'acheteur ferme son navigateur, ajoutez un webhook SebPay qui appelle une route serveur dédiée (même logique que `/api/checkout/deliver`).
+Le renvoi manuel (page succès ou admin) est limité à **1 fois toutes les 5 minutes** par commande.
+
+### Webhook SebPay (livraison garantie)
+
+À la création de chaque session, le serveur envoie `callback_url = <SITE_URL>/api/checkout/webhook`. SebPay appelle cette route dès que le paiement atteint un statut final, même si l'acheteur a fermé son navigateur.
+
+```bash
+SITE_URL=https://bationojonathan.me
+SEBPAY_WEBHOOK_SECRET=whsec_...
+```
+
+- Générez le **Webhook signing secret** dans le dashboard SebPay (page API) et renseignez `SEBPAY_WEBHOOK_SECRET`.
+- Le serveur vérifie la signature `X-SebPay-Webhook-Signature` (HMAC-SHA256 de `<timestamp>.<body brut>`, fenêtre de 5 minutes) avant tout traitement.
+- Le webhook **revalide toujours** la session via `GET /checkout/sessions/{id}` avant d'envoyer l'accès.
+- Il répond `2xx` en cas de succès ; en cas d'échec temporaire (SebPay/Maileroo), il répond `5xx` pour déclencher les retries SebPay (3 tentatives).
+- En local (`http://`), `callback_url` n'est pas envoyé : seul le retour de la page succès déclenche l'envoi.
+
+### Relance automatique (Vercel Cron)
+
+`GET /api/cron/retry-deliveries` tourne toutes les 15 minutes (configuré dans `vercel.json`) :
+
+- revérifie chez SebPay les commandes restées `pending` depuis plus de 10 minutes ;
+- renvoie l'accès des commandes `approved` dont l'e-mail est `failed`, `pending` ou `sending` (5 tentatives maximum) ;
+- protège l'endpoint avec `Authorization: Bearer $CRON_SECRET` (obligatoire en production).
+
+> Le plan Vercel Hobby ne permet pas un cron toutes les 15 minutes (1 exécution/jour) ; ce rythme nécessite le plan Pro.
+
+### Alertes admin
+
+Après **2 échecs d'envoi**, une alerte est envoyée :
+
+- par e-mail à `ADMIN_ALERT_EMAIL` (via Maileroo) ;
+- et/ou via `ADMIN_ALERT_WEBHOOK_URL` (Slack, Discord, WhatsApp CallMeBot…), canal indépendant de Maileroo.
+
+L'alerte n'est marquée comme envoyée dans la commande que si au moins un canal a réussi.
 
 **Montants minimums :**
 - SebPay accepte une session à partir de **100 XOF**.

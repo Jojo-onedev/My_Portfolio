@@ -95,11 +95,21 @@ export function devApiRoutes() {
           if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
             const raw = await readBody(req);
             const contentType = req.headers['content-type'] || '';
-            req.body = raw.length
-              ? (contentType.includes('application/json')
-                  ? JSON.parse(raw.toString('utf8'))
-                  : raw.toString('utf8'))
-              : {};
+            const rawText = raw.toString('utf8');
+            // Keep the untouched body for webhook signature verification.
+            req.rawBody = rawText;
+
+            if (!raw.length) {
+              req.body = {};
+            } else if (contentType.includes('application/json')) {
+              try {
+                req.body = JSON.parse(rawText);
+              } catch {
+                req.body = {};
+              }
+            } else {
+              req.body = rawText;
+            }
           } else {
             req.body = {};
           }

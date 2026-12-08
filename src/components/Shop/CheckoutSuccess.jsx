@@ -128,7 +128,10 @@ const CheckoutSuccess = () => {
       const response = await fetch('/api/checkout/deliver', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sessionId: sessionToSend.id }),
+        body: JSON.stringify({
+          sessionId: sessionToSend.id,
+          ...(manual ? { force: true } : {}),
+        }),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
@@ -248,12 +251,23 @@ const CheckoutSuccess = () => {
                       </p>
                     )}
                     {emailStatus === 'sent' && session?.buyerEmail && (
-                      <p
-                        className="mx-auto mt-6 max-w-md text-xs leading-relaxed [font-family:var(--pf-font-body)]"
-                        style={{ color: '#15803d' }}
-                      >
-                        {t('shop.success.emailSent', { email: session.buyerEmail })}
-                      </p>
+                      <div className="mx-auto mt-6 max-w-md space-y-3">
+                        <p
+                          className="text-xs leading-relaxed [font-family:var(--pf-font-body)]"
+                          style={{ color: '#15803d' }}
+                        >
+                          {t('shop.success.emailSent', { email: session.buyerEmail })}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => { emailAttempted.current = true; void sendAccessEmail(session, { manual: true }); }}
+                          disabled={emailStatus === 'sending'}
+                          className="inline-flex items-center gap-2 rounded-full border px-5 py-2.5 text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] transition-opacity hover:opacity-80 disabled:opacity-50"
+                          style={{ borderColor: 'var(--pf-line)', color: 'var(--pf-text)' }}
+                        >
+                          {t('shop.success.retryEmail')}
+                        </button>
+                      </div>
                     )}
                     {emailStatus === 'failed' && (
                       <div className="mx-auto mt-6 max-w-md space-y-3">

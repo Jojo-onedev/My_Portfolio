@@ -1,13 +1,16 @@
 import { readProducts } from './_shopData.js';
 import { retrieveCheckoutSession } from './_sebpay.js';
-import { buildAccessEmail, sendMail } from './_email.js';
-import { recordOrder, findOrder } from './_shopOrders.js';
+import { buildAccessEmail, sendMail, getMailerooConfig, MailerooError } from './_email.js';
+import { recordOrder, findOrder, appendDeliveryLog } from './_shopOrders.js';
 
 /**
  * In-memory fast path. Persistent dedupe lives in `shop_orders` so a restart
  * (or another serverless instance) still knows an email was already sent.
  */
 const deliveredSessions = new Set();
+
+const RESEND_COOLDOWN_MS = 5 * 60 * 1000;
+const ALERT_AFTER_ATTEMPTS = 2;
 
 const PAYMENT_STATUS_MAP = {
   approved: 'approved',
@@ -44,6 +47,83 @@ async function safeFindOrder(sessionId) {
   }
 }
 
+function escapeHtml(value) {
+  return String(value == null ? '' : value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function buildAlertText({ order, attempts }) {
+  return [
+    'Commande payée non livrée',
+    `Session : ${order.sessionId}`,
+    `Formation : ${order.productTitle || '—'}`,
+    `Acheteur : ${order.buyerEmail || '—'}`,
+    `Tentatives : ${attempts}`,
+    `Erreur : ${order.deliveryError || 'inconnue'}`,
+  ].join('\n');
+}
+
+/** Optional second channel (Slack, Discord, WhatsApp via CallMeBot, etc.). */
+async function postAlertWebhook(text, order, attempts) {
+  const url = String(process.env.ADMIN_ALERT_WEBHOOK_URL || '').trim();
+  if (!url) return false;
+
+  try {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        text,
+        sessionId: order.sessionId,
+        productTitle: order.productTitle || '',
+        buyerEmail: order.buyerEmail || '',
+        deliveryError: order.deliveryError || '',
+        attempts,
+      }),
+    });
+    return response.ok;
+  } catch (error) {
+    console.error('Admin alert webhook failed:', error?.message || error);
+    return false;
+  }
+}
+
+async function sendAdminAlert({ order, attempts }) {
+  const text = buildAlertText({ order, attempts });
+  let delivered = false;
+
+  const { configured } = getMailerooConfig();
+  const adminEmail = String(
+    process.env.ADMIN_ALERT_EMAIL ||
+      process.env.MAILEROO_REPLY_TO ||
+      process.env.MAILEROO_FROM_EMAIL ||
+      ''
+  ).trim();
+
+  if (configured && adminEmail) {
+    const subject = `⚠️ Commande payée non livrée — ${order.productTitle || order.sessionId}`;
+    const html = `<p>La commande <strong>${escapeHtml(order.sessionId)}</strong>
+(${escapeHtml(order.productTitle || 'formation')}) a été payée mais l'e-mail d'accès
+n'a pas pu être envoyé après ${Number(attempts)} tentative(s).</p>
+<p>Erreur : ${escapeHtml(order.deliveryError || 'inconnue')}</p>
+<p>Acheteur : ${escapeHtml(order.buyerEmail || '—')}</p>`;
+
+    try {
+      await sendMail({ to: adminEmail, subject, html, plain: text });
+      delivered = true;
+    } catch (error) {
+      console.error('Admin alert email failed:', error?.message || error);
+    }
+  }
+
+  if (await postAlertWebhook(text, order, attempts)) delivered = true;
+  return delivered;
+}
+
 /**
  * Verify a SebPay checkout session and send the course access email.
  * Every attempt (success or failure) is persisted so the admin can see which
@@ -67,7 +147,19 @@ export async function deliverAccessEmail({ sessionId, overrideEmail = '', force 
     };
   }
 
+  if (force && existingOrder?.lastResendAt) {
+    const lastResend = Date.parse(existingOrder.lastResendAt);
+    if (Number.isFinite(lastResend) && Date.now() - lastResend < RESEND_COOLDOWN_MS) {
+      throw new DeliveryError(
+        "Veuillez patienter quelques minutes avant de renvoyer l'e-mail.",
+        429,
+        'resend_rate_limited'
+      );
+    }
+  }
+
   const attempts = Number(existingOrder?.deliveryAttempts) || 0;
+  const now = new Date().toISOString();
 
   const session = await retrieveCheckoutSession(id);
   const productId = session.metadata?.product_id;
@@ -98,6 +190,13 @@ export async function deliverAccessEmail({ sessionId, overrideEmail = '', force 
     lang,
     paymentStatus,
     deliveryAttempts: attempts,
+    paymentApprovedAt:
+      paymentStatus === 'approved'
+        ? existingOrder?.paymentApprovedAt || now
+        : existingOrder?.paymentApprovedAt || '',
+    // Written at the start of a manual resend so failed attempts are also
+    // rate-limited (1 resend / 5 min max).
+    ...(force ? { lastResendAt: now } : {}),
   };
 
   await recordOrder(orderBase);
@@ -143,7 +242,7 @@ export async function deliverAccessEmail({ sessionId, overrideEmail = '', force 
   const nextAttempts = attempts + 1;
 
   try {
-    await sendMail({
+    const mailResult = await sendMail({
       to: buyerEmail,
       toName: buyerName,
       subject: email.subject,
@@ -154,31 +253,78 @@ export async function deliverAccessEmail({ sessionId, overrideEmail = '', force 
         product_id: String(product.id),
       },
     });
+
+    const mailId =
+      mailResult?.id || mailResult?.reference_id || mailResult?.message_id || '';
+
+    const successLog = appendDeliveryLog(existingOrder, {
+      at: new Date().toISOString(),
+      status: 'sent',
+      code: 'MAILEROO_OK',
+      httpStatus: 200,
+      message: mailId ? `Email sent (Maileroo id: ${mailId})` : 'Email sent successfully',
+    });
+
+    await recordOrder({
+      ...orderBase,
+      deliveryStatus: 'sent',
+      deliveryError: '',
+      deliveryAttempts: nextAttempts,
+      deliveryLog: successLog,
+      deliveredAt: new Date().toISOString(),
+      ...(force
+        ? {
+            resendCount: (existingOrder?.resendCount || 0) + 1,
+            lastResendAt: new Date().toISOString(),
+          }
+        : {}),
+    });
+    deliveredSessions.add(id);
+
+    return {
+      delivered: true,
+      sessionId: id,
+      to: buyerEmail,
+      productTitle: product.title,
+      amount: session.amount,
+      currency: session.currency,
+    };
   } catch (error) {
+    const rawMessage =
+      (error instanceof MailerooError && error.payload?.message) ||
+      error?.message ||
+      "L'e-mail n'a pas pu être envoyé.";
+    const logEntry = {
+      at: new Date().toISOString(),
+      status: 'failed',
+      code: error instanceof MailerooError ? error.code : 'delivery_error',
+      httpStatus: error instanceof MailerooError ? error.status : 500,
+      message: rawMessage,
+    };
+    const mergedLog = appendDeliveryLog(existingOrder, logEntry);
+
     await recordOrder({
       ...orderBase,
       deliveryStatus: 'failed',
-      deliveryError: error?.message || "L'e-mail n'a pas pu être envoyé.",
+      deliveryError: rawMessage,
       deliveryAttempts: nextAttempts,
+      deliveryLog: mergedLog,
     });
+
+    if (nextAttempts >= ALERT_AFTER_ATTEMPTS && !existingOrder?.adminAlerted) {
+      const alerted = await sendAdminAlert({
+        order: { ...orderBase, deliveryError: rawMessage },
+        attempts: nextAttempts,
+      });
+      if (alerted) {
+        await recordOrder({
+          ...orderBase,
+          deliveryAttempts: nextAttempts,
+          adminAlerted: true,
+        });
+      }
+    }
+
     throw error;
   }
-
-  await recordOrder({
-    ...orderBase,
-    deliveryStatus: 'sent',
-    deliveryError: '',
-    deliveryAttempts: nextAttempts,
-    deliveredAt: new Date().toISOString(),
-  });
-  deliveredSessions.add(id);
-
-  return {
-    delivered: true,
-    sessionId: id,
-    to: buyerEmail,
-    productTitle: product.title,
-    amount: session.amount,
-    currency: session.currency,
-  };
 }

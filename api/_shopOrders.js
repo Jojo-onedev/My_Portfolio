@@ -13,6 +13,26 @@ const toText = (value) => (value == null ? '' : String(value).trim());
 
 const DELIVERY_STATUSES = ['pending', 'sending', 'sent', 'failed'];
 const PAYMENT_STATUSES = ['pending', 'approved', 'declined', 'cancelled', 'unknown'];
+const MAX_LOG_ENTRIES = 20;
+
+const toNumber = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0);
+
+function normalizeDeliveryLog(value) {
+  if (!Array.isArray(value)) return [];
+  return value
+    .map((entry) => {
+      if (!entry || typeof entry !== 'object') return null;
+      return {
+        at: toText(entry.at) || new Date().toISOString(),
+        status: toText(entry.status) || 'unknown',
+        code: toText(entry.code),
+        httpStatus: Number.isFinite(Number(entry.httpStatus)) ? Number(entry.httpStatus) : null,
+        message: toText(entry.message),
+      };
+    })
+    .filter(Boolean)
+    .slice(-MAX_LOG_ENTRIES);
+}
 
 export function normalizeOrder(raw = {}) {
   const sessionId = toText(raw.sessionId);
@@ -37,13 +57,20 @@ export function normalizeOrder(raw = {}) {
     paymentStatus,
     deliveryStatus,
     deliveryError: toText(raw.deliveryError),
-    deliveryAttempts: Number.isFinite(Number(raw.deliveryAttempts))
-      ? Number(raw.deliveryAttempts)
-      : 0,
+    deliveryAttempts: toNumber(raw.deliveryAttempts),
+    deliveryLog: normalizeDeliveryLog(raw.deliveryLog),
+    resendCount: toNumber(raw.resendCount),
+    lastResendAt: toText(raw.lastResendAt),
+    adminAlerted: Boolean(raw.adminAlerted),
+    paymentApprovedAt: toText(raw.paymentApprovedAt),
     deliveredAt: toText(raw.deliveredAt),
     createdAt: toText(raw.createdAt) || new Date().toISOString(),
     updatedAt: toText(raw.updatedAt) || new Date().toISOString(),
   };
+}
+
+export function appendDeliveryLog(order, entry) {
+  return normalizeDeliveryLog([...(order?.deliveryLog || []), entry]);
 }
 
 export async function readOrders() {
