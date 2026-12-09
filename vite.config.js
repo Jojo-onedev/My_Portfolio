@@ -20,7 +20,6 @@ export default defineConfig({
           'vendor-charts': ['recharts'],
           'vendor-icons': ['@fortawesome/react-fontawesome', '@fortawesome/free-solid-svg-icons'],
           'vendor-i18n': ['react-i18next', 'i18next'],
-          'vendor-email': ['@emailjs/browser'],
           'vendor-lottie': ['@lottiefiles/react-lottie-player'],
           admin: [
             './src/components/Admin/Dashboard/Dashboard.jsx',

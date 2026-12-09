@@ -197,6 +197,25 @@ const ProductPage = () => {
         type="article"
       />
 
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            '@context': 'https://schema.org',
+            '@type': 'Course',
+            name: product.title,
+            description: product.subtitle || product.description || '',
+            provider: { '@type': 'Person', name: 'Jonathan Bationo' },
+            offers: {
+              '@type': 'Offer',
+              price: product.price,
+              priceCurrency: product.currency || 'XOF',
+              availability: 'https://schema.org/InStock',
+            },
+          }),
+        }}
+      />
+
       <section className="portfolio-about py-16 md:py-20">
         <div className="portfolio-container">
           <Link
