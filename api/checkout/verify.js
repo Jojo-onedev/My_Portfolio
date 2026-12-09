@@ -1,6 +1,7 @@
 import { readProducts } from '../_shopData.js';
 import { getSebpayConfig, retrieveCheckoutSession, SebpayError } from '../_sebpay.js';
 import { buildAccessUrl, isAccessRevoked } from '../_accessLinks.js';
+import { enforceRateLimit } from '../_rateLimit.js';
 
 /**
  * Only expose a per-buyer signed access URL once SebPay confirms the payment.
@@ -17,6 +18,10 @@ async function getApprovedAccess(session) {
     const product = products.find((item) => String(item.id) === String(productId));
     if (!product?.accessLink) {
       return { accessLink: null, productTitle: product?.title || null };
+    }
+
+    if (String(session?.metadata?.product_id || '') !== String(product.id)) {
+      return { accessLink: null, productTitle: product.title || null };
     }
 
     if (await isAccessRevoked(session.id)) {
@@ -43,6 +48,16 @@ export default async function handler(req, res) {
   if (req.method !== 'GET') {
     res.setHeader('Allow', ['GET']);
     return res.status(405).json({ error: 'Method not allowed' });
+  }
+
+  if (
+    !(await enforceRateLimit(req, res, {
+      namespace: 'checkout:verify',
+      limit: 30,
+      windowSeconds: 600,
+    }))
+  ) {
+    return undefined;
   }
 
   const { configured } = getSebpayConfig();

@@ -1,19 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import {
-  faGraduationCap,
-  faBriefcase,
-  faBuilding,
-  faCalendarAlt,
-  faTrophy,
-  faAward,
-  faCertificate,
-  faCode,
-  faUsers,
-  faComments,
-  faLightbulb,
-} from '@fortawesome/free-solid-svg-icons';
+import { faCalendarAlt, faCode } from '@fortawesome/free-solid-svg-icons';
+import { getIcon } from './icons';
 
 /**
  * Timeline immersive adaptée du composant "Timeline" d'Aceternity UI :
@@ -23,23 +12,6 @@ import {
  * Adaptée au design system du portfolio (variables --pf-*) et utilisant
  * FontAwesome pour les icônes (aucun emoji).
  */
-const ICONS = {
-  graduationCap: faGraduationCap,
-  briefcase: faBriefcase,
-  building: faBuilding,
-  calendar: faCalendarAlt,
-  trophy: faTrophy,
-  award: faAward,
-  certificate: faCertificate,
-  code: faCode,
-  users: faUsers,
-  comments: faComments,
-  lightbulb: faLightbulb,
-};
-
-export const ICON_CHOICES = Object.keys(ICONS);
-
-export const getIcon = (name, fallback) => ICONS[name] || ICONS[fallback] || faAward;
 
 const TECH_TOKENS = [
   'React', 'Tailwind', 'Python', 'Flask', 'JavaScript', 'HTML', 'CSS',

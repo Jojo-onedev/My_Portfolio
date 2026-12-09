@@ -1,5 +1,8 @@
 import { readProducts } from '../_shopData.js';
 import { verifyAccessToken, isAccessRevoked } from '../_accessLinks.js';
+import { retrieveCheckoutSession } from '../_sebpay.js';
+import { enforceRateLimit } from '../_rateLimit.js';
+import { recordOrder } from '../_shopOrders.js';
 
 function renderPage({ title, message, tone = 'error' }) {
   const accent = tone === 'error' ? '#871a1a' : '#15803d';
@@ -53,6 +56,16 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
+  if (
+    !(await enforceRateLimit(req, res, {
+      namespace: 'access:redirect',
+      limit: 30,
+      windowSeconds: 600,
+    }))
+  ) {
+    return undefined;
+  }
+
   const token = String(req.query?.token || '').trim();
   if (!token) {
     return send(
@@ -99,6 +112,46 @@ export default async function handler(req, res) {
     console.error('Access revocation check error:', error?.message || error);
   }
 
+  // Defense in depth: even with a valid signature, only redirect when the
+  // original SebPay session is approved and matches the product in the token.
+  let session;
+  try {
+    session = await retrieveCheckoutSession(sid);
+  } catch (error) {
+    console.error('Access link session lookup error:', error?.message || error);
+    return send(
+      res,
+      503,
+      renderPage({
+        title: 'Vérification impossible',
+        message:
+          "Impossible de vérifier cet accès pour le moment. Réessayez dans quelques instants.",
+      })
+    );
+  }
+
+  if (String(session?.transaction_status || '').toLowerCase() !== 'approved') {
+    return send(
+      res,
+      403,
+      renderPage({
+        title: 'Paiement non confirmé',
+        message: "Ce paiement n'est pas confirmé. L'accès n'est pas disponible.",
+      })
+    );
+  }
+
+  if (String(session?.metadata?.product_id || '') !== String(pid)) {
+    return send(
+      res,
+      403,
+      renderPage({
+        title: 'Lien invalide',
+        message: "Ce lien d'accès ne correspond pas à cet achat.",
+      })
+    );
+  }
+
   let product = null;
   try {
     const products = await readProducts();
@@ -124,5 +177,17 @@ export default async function handler(req, res) {
   res.setHeader('Referrer-Policy', 'no-referrer');
   res.status(302);
   res.setHeader('Location', product.accessLink);
+
+  // Track the first open so the maintenance job can send a J+2 reminder only
+  // to buyers who never clicked their access link.
+  try {
+    await recordOrder({
+      sessionId: sid,
+      accessOpenedAt: new Date().toISOString(),
+    });
+  } catch (error) {
+    console.error('Access open tracking error:', error?.message || error);
+  }
+
   return res.end();
 }

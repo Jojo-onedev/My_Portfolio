@@ -269,6 +269,24 @@ const CheckoutSuccess = () => {
                         </button>
                       </div>
                     )}
+                    {(emailStatus === 'idle' || emailStatus === 'sending') && session?.buyerEmail && session?.accessLink && (
+                      <div className="mx-auto mt-6 max-w-md space-y-3">
+                        {emailStatus !== 'sending' && (
+                          <p className="text-xs leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                            {t('shop.success.emailNotReceived')}
+                          </p>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => { emailAttempted.current = true; void sendAccessEmail(session, { manual: true }); }}
+                          disabled={emailStatus === 'sending'}
+                          className="inline-flex items-center gap-2 rounded-full border px-5 py-2.5 text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] transition-opacity hover:opacity-80 disabled:opacity-50"
+                          style={{ borderColor: 'var(--pf-line)', color: 'var(--pf-text)' }}
+                        >
+                          {t('shop.success.retryEmail')}
+                        </button>
+                      </div>
+                    )}
                     {emailStatus === 'failed' && (
                       <div className="mx-auto mt-6 max-w-md space-y-3">
                         <p className="text-xs leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-red)]">

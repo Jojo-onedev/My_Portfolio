@@ -314,6 +314,8 @@
       "emailSending": "Sending your access by email…",
       "emailSent": "Your access has been sent to {{email}}. Check your spam folder too.",
       "emailFailed": "The email could not be sent automatically. Use the button below.",
+      "retryEmail": "Resend email",
+      "emailNotReceived": "Didn’t receive the email? Check your spam or resend it.",
       "pendingTitle": "Payment being verified",
       "pendingMessage": "Your payment is not confirmed yet. If you just paid, wait a moment and reload this page.",
       "failedTitle": "Payment not confirmed",

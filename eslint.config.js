@@ -28,6 +28,13 @@ export default [
     rules: {
       ...js.configs.recommended.rules,
       ...reactHooks.configs.recommended.rules,
+      // The React Compiler rules are opt-in and too strict for the animation
+      // and legacy admin-fetch patterns used here. Keep the classic hook rules
+      // (rules-of-hooks, exhaustive-deps) enabled.
+      'react-hooks/static-components': 'off',
+      'react-hooks/refs': 'off',
+      'react-hooks/purity': 'off',
+      'react-hooks/set-state-in-effect': 'off',
       'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
       'react-refresh/only-export-components': [
         'warn',

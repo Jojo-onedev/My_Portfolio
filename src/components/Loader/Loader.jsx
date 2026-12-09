@@ -5,7 +5,6 @@ const Loader = () => {
   const [mounted, setMounted] = useState(false);
 
   useLayoutEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setMounted(true);
     const timer = setTimeout(() => {
       // Loader auto-hides after 2s

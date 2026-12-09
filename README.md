@@ -123,15 +123,22 @@ SEBPAY_WEBHOOK_SECRET=whsec_...
 - Il répond `2xx` en cas de succès ; en cas d'échec temporaire (SebPay/Maileroo), il répond `5xx` pour déclencher les retries SebPay (3 tentatives).
 - En local (`http://`), `callback_url` n'est pas envoyé : seul le retour de la page succès déclenche l'envoi.
 
-### Relance automatique (Vercel Cron)
+### Relance automatique (plan Vercel Hobby, sans Pro)
 
-`GET /api/cron/retry-deliveries` tourne toutes les 15 minutes (configuré dans `vercel.json`) :
+Le cron Vercel Hobby ne peut s'exécuter qu'une fois par jour. Pour conserver une relance toutes les 15 minutes sur un plan gratuit, le dépôt inclut un workflow **GitHub Actions** : `.github/workflows/cron-retry-deliveries.yml`.
+
+- il appelle `POST /api/cron/retry-deliveries` avec `Authorization: Bearer $CRON_SECRET` ;
+- `vercel.json` garde un cron **quotidien de secours** (`0 4 * * *`), autorisé sur Hobby ;
+- dans GitHub → **Settings → Secrets and variables → Actions**, ajoutez le secret `CRON_SECRET` (le même que sur Vercel) et, si besoin, la variable `SITE_URL` (`https://votre-domaine`) ;
+- le bouton **Relancer les livraisons** du panneau admin (`POST /api/admin/shop/retry-deliveries`) déclenche la même maintenance à la demande.
+
+La maintenance :
 
 - revérifie chez SebPay les commandes restées `pending` depuis plus de 10 minutes ;
 - renvoie l'accès des commandes `approved` dont l'e-mail est `failed`, `pending` ou `sending` (5 tentatives maximum) ;
-- protège l'endpoint avec `Authorization: Bearer $CRON_SECRET` (obligatoire en production).
-
-> Le plan Vercel Hobby ne permet pas un cron toutes les 15 minutes (1 exécution/jour) ; ce rythme nécessite le plan Pro.
+- envoie une relance panier abandonné (commande `pending` depuis plus d'1 heure, une seule fois) ;
+- envoie un rappel **J+2** aux acheteurs dont le paiement est confirmé, l'accès livré, mais qui n'ont jamais ouvert leur lien (tracking dans `api/access`) ;
+- est protégée par `Authorization: Bearer $CRON_SECRET` (obligatoire en production).
 
 ### Alertes admin
 
@@ -152,6 +159,8 @@ Les endpoints sensibles sont protégés par un limiteur partagé (`api/_rateLimi
 | --- | --- |
 | `POST /api/checkout/sebpay` | 15 requêtes / 10 min / IP |
 | `POST /api/checkout/deliver` | 20 requêtes / 10 min / IP |
+| `GET /api/checkout/verify` | 30 requêtes / 10 min / IP |
+| `GET /api/access` | 30 requêtes / 10 min / IP |
 | `GET /api/admin/session` | 60 requêtes / min / IP |
 
 ```bash
@@ -179,7 +188,7 @@ La clé publique (anon/publishable) est présente dans le bundle : tout ce que l
 
 Les liens sont ajoutés au pied de page. Avant paiement, l'acheteur doit cocher une case acceptant les CGV et la politique de confidentialité ; le serveur refuse la création de session sans `consent: true` et horodate l'acceptation dans les métadonnées SebPay (`terms_accepted_at`, `terms_version`).
 
-Le contenu éditable se trouve dans `src/data/legal.js`. **Complétez les identifiants de l'éditeur** (`address`, `ifu`, `rccm`) avant la mise en ligne.
+Le contenu éditable se trouve dans `src/data/legal.js`. Mettez à jour les coordonnées de l'éditeur (nom, adresse, e-mail, téléphone) si nécessaire.
 
 **Montants minimums :**
 - SebPay accepte une session à partir de **100 XOF**.

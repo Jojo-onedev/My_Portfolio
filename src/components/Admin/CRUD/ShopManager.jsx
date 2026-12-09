@@ -429,6 +429,43 @@ const ShopManager = () => {
     await loadOrders({ refresh: true });
   };
 
+  const runDeliveryRetries = async () => {
+    setOrdersFeedback(null);
+    setRefreshingOrders(true);
+    try {
+      const res = await adminFetch('/api/admin/shop/retry-deliveries', {
+        method: 'POST',
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.message || data.error || 'Impossible de lancer les relances.');
+      }
+      const sent = (data.results || []).filter((r) => r.status === 'sent').length;
+      const failed = (data.results || []).filter((r) => r.status === 'failed').length;
+      const parts = [
+        `Relances : ${data.retried ?? 0} commande(s) vérifiée(s)`,
+        `envoyées : ${sent}`,
+        `échecs : ${failed}`,
+      ];
+      if ((data.abandoned || []).length) parts.push(`paniers relancés : ${data.abandoned.length}`);
+      if ((data.accessReminders || []).length) {
+        parts.push(`rappels d'accès : ${data.accessReminders.length}`);
+      }
+      setOrdersFeedback({
+        type: failed > 0 ? 'error' : 'success',
+        message: parts.join(' · '),
+      });
+    } catch (error) {
+      setOrdersFeedback({
+        type: 'error',
+        message: error.message || 'Impossible de lancer les relances.',
+      });
+    } finally {
+      setRefreshingOrders(false);
+      void loadOrders({ silent: true });
+    }
+  };
+
   const applyFilters = () => {
     void loadOrders({ filters: { search: orderSearch, paymentStatus: orderPaymentFilter, deliveryStatus: orderDeliveryFilter, from: orderFrom, to: orderTo } });
   };
@@ -644,14 +681,24 @@ const ShopManager = () => {
               ) : null}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={refreshPayments}
-            disabled={refreshingOrders}
-            className="rounded-[28px] border border-[var(--pf-line)] px-5 py-3 text-[10px] font-bold uppercase tracking-widest transition-all [font-family:var(--pf-font-body)] text-[var(--pf-text)] disabled:opacity-40"
-          >
-            {refreshingOrders ? 'Vérification…' : 'Actualiser les paiements'}
-          </button>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={refreshPayments}
+              disabled={refreshingOrders}
+              className="rounded-[28px] border border-[var(--pf-line)] px-5 py-3 text-[10px] font-bold uppercase tracking-widest transition-all [font-family:var(--pf-font-body)] text-[var(--pf-text)] disabled:opacity-40"
+            >
+              {refreshingOrders ? 'Vérification…' : 'Actualiser les paiements'}
+            </button>
+            <button
+              type="button"
+              onClick={runDeliveryRetries}
+              disabled={refreshingOrders}
+              className="rounded-[28px] border border-[var(--pf-line)] px-5 py-3 text-[10px] font-bold uppercase tracking-widest transition-all [font-family:var(--pf-font-body)] text-[var(--pf-text)] disabled:opacity-40"
+            >
+              Relancer les livraisons
+            </button>
+          </div>
         </div>
 
         {ordersError && (

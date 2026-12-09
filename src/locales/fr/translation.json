@@ -314,6 +314,8 @@
       "emailSending": "Envoi de vos accès par e-mail…",
       "emailSent": "Vos accès ont été envoyés à {{email}}. Vérifiez aussi vos spams.",
       "emailFailed": "L’e-mail n’a pas pu être envoyé automatiquement. Utilisez le bouton ci-dessous.",
+      "retryEmail": "Renvoyer l’e-mail",
+      "emailNotReceived": "Vous n’avez pas reçu l’e-mail ? Vérifiez vos spams ou renvoyez-le.",
       "pendingTitle": "Paiement en cours de vérification",
       "pendingMessage": "Votre paiement n’est pas encore confirmé. Si vous venez de payer, patientez quelques instants puis rechargez cette page.",
       "failedTitle": "Paiement non confirmé",

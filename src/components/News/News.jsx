@@ -92,12 +92,10 @@ const News = () => {
   }, []);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchNews(1);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchNews(1);
   }, [selectedCategory]); // eslint-disable-line react-hooks/exhaustive-deps
 

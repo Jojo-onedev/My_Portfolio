@@ -195,6 +195,30 @@ export function buildAbandonedCartEmail({ productTitle, amount, currency, checko
   return { subject, html, plain };
 }
 
+/** Build a J+2 reminder for a buyer who never opened their access link. */
+export function buildAccessReminderEmail({ productTitle, accessUrl, buyerName, lang = 'fr' }) {
+  const isEnglish = lang === 'en';
+  const title = String(productTitle || '').trim();
+  const subject = isEnglish
+    ? `Your access is waiting — ${title}`
+    : `Votre accès vous attend — ${title}`;
+  const hello = buyerName
+    ? isEnglish
+      ? `Hi ${escapeHtml(buyerName)},`
+      : `Bonjour ${escapeHtml(buyerName)},`
+    : isEnglish
+      ? 'Hello,'
+      : 'Bonjour,';
+  const html = `<!doctype html><html><body style="font-family:Arial,sans-serif;color:#19050a;padding:24px;">
+    <h1 style="font-size:20px;">${hello}</h1>
+    <p>${isEnglish ? `You bought <strong>${escapeHtml(title)}</strong>, but you have not opened your access yet.` : `Vous avez acheté <strong>${escapeHtml(title)}</strong>, mais vous n'avez pas encore ouvert votre accès.`}</p>
+    ${accessUrl ? `<p><a href="${escapeHtml(accessUrl)}" style="display:inline-block;background:#871a1a;color:#fff;padding:12px 20px;border-radius:999px;text-decoration:none;font-weight:bold;">${isEnglish ? 'Open my access' : 'Ouvrir mon accès'}</a></p>` : ''}
+    <p>${isEnglish ? 'If you need help, just reply to this email.' : 'Si vous avez besoin d’aide, répondez simplement à cet e-mail.'}<br/>Jonathan Bationo</p>
+  </body></html>`;
+  const plain = `${hello}\n\n${isEnglish ? `You bought ${title} but have not opened your access yet.` : `Vous avez acheté ${title} mais n'avez pas encore ouvert votre accès.`}\n${accessUrl ? accessUrl + '\n' : ''}\nJonathan Bationo`;
+  return { subject, html, plain };
+}
+
 /** Send a transactional email through the Maileroo API. */
 export async function sendMail({ to, toName, subject, html, plain, tags }) {
   const { apiKey, fromEmail, fromName, replyTo, configured } = getMailerooConfig();

@@ -1,0 +1,41 @@
+﻿name: Cron - Retry deliveries
+
+on:
+  schedule:
+    # GitHub Actions may delay scheduled runs by a few minutes.
+    # This replaces Vercel Pro cron on the Hobby plan.
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+jobs:
+  retry-deliveries:
+    name: Retry pending deliveries
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call retry-deliveries endpoint
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://bationojonathan.me' }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "Missing GitHub secret CRON_SECRET" >&2
+            exit 1
+          fi
+
+          SITE_URL="${SITE_URL%/}"
+          echo "POST ${SITE_URL}/api/cron/retry-deliveries"
+
+          HTTP_CODE=$(curl -sS -o response.json -w "%{http_code}" \
+            -X POST \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            -H "Content-Type: application/json" \
+            "${SITE_URL}/api/cron/retry-deliveries")
+
+          echo "HTTP ${HTTP_CODE}"
+          cat response.json
+          echo
+
+          if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 300 ]; then
+            exit 1
+          fi

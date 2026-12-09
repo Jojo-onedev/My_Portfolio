@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { PlusIcon, PencilIcon, TrashIcon } from '@heroicons/react/outline';
 import { adminFetch } from '../../../lib/api';
@@ -8,7 +8,7 @@ import {
   DEFAULT_CERTIFICATES,
   DEFAULT_SKILLS,
 } from '../../../data/aboutDefaults.js';
-import { ICON_CHOICES } from '../../About/Timeline.jsx';
+import { ICON_CHOICES } from '../../About/icons.js';
 
 const AboutManager = () => {
   const [tab, setTab] = useState('academic');
@@ -49,6 +49,9 @@ const AboutManager = () => {
       }
     };
     loadData();
+    // `activeTab` is derived from `tab`; its data/setData fields are stable, so
+    // depending on the primitive fields avoids re-running on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, activeTab.endpoint, activeTab.setData]);
 
   const handleSave = async (e) => {

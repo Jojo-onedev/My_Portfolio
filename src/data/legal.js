@@ -1,9 +1,8 @@
 /**
  * Legal pages content (FR/EN).
  *
- * ⚠️ The values below are placeholders for the publisher's legal identifiers.
- * Complete `address`, `ifu` and `rccm` before publishing, and have the final
- * text reviewed by a legal professional.
+ * Keep these details accurate. This site is published by an individual
+ * (not a registered company), so no company registration number is required.
  */
 export const LEGAL_ENTITY = {
   name: 'Jonathan Bationo',

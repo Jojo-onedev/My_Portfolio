@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { readProducts } from '../_shopData.js';
 import { createCheckoutSession, getSebpayConfig, SebpayError } from '../_sebpay.js';
 import { recordOrder } from '../_shopOrders.js';
+import { enforceRateLimit } from '../_rateLimit.js';
 import { formatPrice, getMinimumCheckoutAmount } from '../../src/utils/currency.js';
 import { readCoupons, validateCoupon, applyCoupon, incrementCouponUsage } from '../_coupons.js';
 

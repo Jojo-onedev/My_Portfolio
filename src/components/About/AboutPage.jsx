@@ -4,7 +4,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useTranslation } from 'react-i18next';
 import ParticleWord from '../ParticleWord/ParticleWord';
 import SEO from '../SEO/SEO';
-import { getIcon } from './Timeline';
+import { getIcon } from './icons';
 import ExperienceStack from './ExperienceStack';
 import SkillsCarousel from './SkillsCarousel';
 

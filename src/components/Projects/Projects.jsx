@@ -25,7 +25,6 @@ const Projects = ({ archive = false }) => {
   const [loadError, setLoadError] = useState(false);
   const closeButtonRef = useRef(null);
   const previousFocusRef = useRef(null);
-  const pointerStartRef = useRef(null);
   const { t, i18n } = useTranslation();
   const { lang: routeLang } = useParams();
   const isEnglish = i18n.language?.startsWith('en');
@@ -106,20 +105,6 @@ const Projects = ({ archive = false }) => {
   const showProject = (project, trigger) => {
     previousFocusRef.current = trigger;
     setSelectedProject(project);
-  };
-
-  const moveCarousel = (step) => {
-    setActiveIndex((index) => (
-      filteredProjects.length ? (index + step + filteredProjects.length) % filteredProjects.length : 0
-    ));
-  };
-
-  const getCarouselOffset = (index) => {
-    const length = filteredProjects.length;
-    let offset = index - activeIndex;
-    if (offset > length / 2) offset -= length;
-    if (offset < -length / 2) offset += length;
-    return offset;
   };
 
   const renderProject = (project, index, offset = 0) => {
