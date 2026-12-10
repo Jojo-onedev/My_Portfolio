@@ -23,6 +23,17 @@ export const supabase = createClient(SUPABASE_URL || 'http://localhost', SERVICE
   auth: { persistSession: false, autoRefreshToken: false },
 });
 
+/**
+ * Auth client used only to validate admin email/password server-side.
+ * It must use the publishable/anon key: the service role key is not a user.
+ */
+export const supabaseAuth = createClient(
+  SUPABASE_URL || 'http://localhost',
+  PUBLIC_KEY || SERVICE_KEY || 'no-key',
+  { auth: { persistSession: false, autoRefreshToken: false } }
+);
+
+
 export const hasServiceKey = Boolean(SERVICE_KEY);
 
 export const missingConfig = !SUPABASE_URL || (!SERVICE_KEY && !PUBLIC_KEY);

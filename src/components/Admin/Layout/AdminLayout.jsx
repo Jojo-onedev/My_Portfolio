@@ -11,10 +11,11 @@ import {
   BeakerIcon,
   UserIcon,
   AcademicCapIcon,
+  ShieldCheckIcon,
 } from '@heroicons/react/outline';
 
 const AdminLayout = () => {
-  const { logout } = useAdminAuth();
+  const { logout, mfaEnabled } = useAdminAuth();
   const navigate = useNavigate();
 
   const handleLogout = () => {
@@ -30,6 +31,7 @@ const AdminLayout = () => {
     { icon: <CogIcon className="w-5 h-5" />, text: 'Paramètres', path: '/admin/settings' },
     { icon: <UserIcon className="w-5 h-5" />, text: 'À Propos', path: '/admin/about' },
     { icon: <AcademicCapIcon className="w-5 h-5" />, text: 'Boutique', path: '/admin/shop' },
+    { icon: <ShieldCheckIcon className="w-5 h-5" />, text: 'Sécurité', path: '/admin/security' },
   ];
 
   return (
@@ -80,6 +82,15 @@ const AdminLayout = () => {
       {/* Main Content */}
       <main className="flex-grow h-screen overflow-y-auto p-12">
         <div className="max-w-6xl mx-auto">
+          {mfaEnabled === false && (
+            <NavLink
+              to="/admin/security"
+              className="mb-6 flex items-center gap-3 rounded-2xl border border-[var(--pf-red)]/40 bg-[var(--pf-red)]/10 px-5 py-4 text-[10px] font-bold uppercase tracking-widest text-[var(--pf-red)] transition-colors hover:bg-[var(--pf-red)]/20 [font-family:var(--pf-font-body)]"
+            >
+              <ShieldCheckIcon className="h-4 w-4 flex-shrink-0" />
+              Double authentification désactivée — cliquez pour sécuriser votre compte
+            </NavLink>
+          )}
           <Outlet />
         </div>
       </main>

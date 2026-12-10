@@ -13,8 +13,10 @@
 --   shop_products          -> private access links
 --   shop_access_revocations
 --   shop_webhook_events
+--   security_*             -> admin login events, IPs, blocks, 2FA challenges
+--   admin_*                -> admin audit log, 2FA configuration
 --
--- Fix: keep public reads for harmless settings, but hide every `shop_*` key.
+-- Fix: keep public reads for harmless settings, but hide every private key.
 -- All shop/settings access from the app already goes through the Vercel API
 -- routes with the service role key, which bypasses RLS.
 
@@ -25,11 +27,18 @@ alter table public.testimonials enable row level security;
 alter table public.analytics enable row level security;
 alter table public.admin_users enable row level security;
 
--- Sensitive shop rows must never be readable with the anon/publishable key.
+-- Sensitive shop, security and admin rows must never be readable with the
+-- anon/publishable key. This now also hides:
+--   security_events / security_blocks / security_challenge_* (admin monitor)
+--   admin_security_2fa / admin_audit_log
 drop policy if exists settings_public_read on public.settings;
 create policy settings_public_read on public.settings
   for select to anon, authenticated
-  using (left(key, 5) <> 'shop_' and key <> 'admin_audit_log');
+  using (
+    key not like 'shop\_%'
+    and key not like 'security\_%'
+    and key not like 'admin\_%'
+  );
 
 -- The anon role only ever needs read access; writes stay with the service role.
 revoke insert, update, delete on public.settings from anon, authenticated;

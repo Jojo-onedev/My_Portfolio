@@ -1,4 +1,6 @@
 ﻿import { runDeliveryMaintenance } from '../_deliveryMaintenance.js';
+import { logSecurityEvent, maybePurgeSecurityData } from '../_securityLog.js';
+import { purgeExpiredChallenges } from '../_adminTwoFactor.js';
 
 function isAuthorized(req) {
   const secret = String(process.env.CRON_SECRET || '').trim();
@@ -23,11 +25,25 @@ export default async function handler(req, res) {
   }
 
   if (!isAuthorized(req)) {
+    await logSecurityEvent({
+      type: 'cron_unauthorized',
+      outcome: 'blocked',
+      req,
+      reason: 'bad_or_missing_secret',
+      status: 401,
+      throttleSeconds: 120,
+      alert: true,
+    });
     return res.status(401).json({ error: 'unauthorized' });
   }
 
   try {
     const result = await runDeliveryMaintenance();
+
+    // Retention: purge old security events / expired blocks / dead 2FA
+    // challenges. Throttled in memory so it does not run on every trigger.
+    await Promise.allSettled([maybePurgeSecurityData(), purgeExpiredChallenges()]);
+
     return res.status(200).json(result);
   } catch (error) {
     console.error('Cron retry error:', error?.message || error);

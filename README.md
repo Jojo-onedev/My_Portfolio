@@ -161,6 +161,11 @@ Les endpoints sensibles sont protégés par un limiteur partagé (`api/_rateLimi
 | `POST /api/checkout/deliver` | 20 requêtes / 10 min / IP |
 | `GET /api/checkout/verify` | 30 requêtes / 10 min / IP |
 | `GET /api/access` | 30 requêtes / 10 min / IP |
+| `POST /api/admin/login` | 10 / 10 min / IP et 5 / 10 min / e-mail |
+| `POST /api/admin/login/verify` | 20 / 10 min / IP |
+| `POST /api/admin/login/resend` | 4 / 10 min / IP |
+| `GET/POST /api/admin/security` | 120 / min / IP |
+| `GET/POST /api/admin/security/two-factor` | 30 / min / IP |
 | `GET /api/admin/session` | 60 requêtes / min / IP |
 
 ```bash
@@ -176,9 +181,49 @@ Le webhook SebPay vérifie la signature HMAC avant tout traitement, revalide la 
 
 **Supabase / RLS**
 
-La clé publique (anon/publishable) est présente dans le bundle : tout ce que le rôle `anon` peut lire est public. Les commandes (`shop_orders`, e-mails des acheteurs), les liens d'accès privés (`shop_products`) et les révocations sont stockés dans `public.settings`. La politique `settings_public_read` est donc restreinte aux clés **hors `shop_*`** et les écritures sont réservées au service role.
+La clé publique (anon/publishable) est présente dans le bundle : tout ce que le rôle `anon` peut lire est public. Les commandes (`shop_orders`, e-mails des acheteurs), les liens d'accès privés (`shop_products`) et les révocations sont stockés dans `public.settings`. La politique `settings_public_read` est donc restreinte aux clés **hors `shop_*`, `security_*` et `admin_*`** et les écritures sont réservées au service role.
 
 > Exécutez `supabase/security_hardening.sql` dans le SQL Editor Supabase (idempotent). Les routes API utilisent `SUPABASE_SERVICE_ROLE_KEY`, jamais la clé publique, et cette clé de service n'est jamais exposée au navigateur.
+
+**Journal de sécurité et double authentification (admin)**
+
+La connexion admin passe désormais par `POST /api/admin/login` (serveur), plus directement par le navigateur. Cela permet de journaliser les échecs, appliquer le rate limiting et déclencher un second facteur. L'onglet **Admin → Sécurité** (`/admin/security`) affiche :
+
+- les cartes 24 h (événements, échecs, blocages, IP uniques) ;
+- le journal filtrable : date, type, résultat, e-mail masqué, IP, pays/ville, route, raison, navigateur ;
+- la liste des blocages actifs et un formulaire pour bloquer/débloquer une IP ;
+- l'export CSV ;
+- la configuration 2FA.
+
+Les événements sont stockés dans `settings` sous `security_evt_*` (une ligne par événement, pas de tableau JSON partagé), les blocages sous `security_block_*`, et les challenges de connexion sous `security_challenge_*` (chiffrés AES-256-GCM, supprimés après validation ou expiration). La rétention est de 90 jours par défaut (`SECURITY_LOG_RETENTION_DAYS`) et la purge est déclenchée par le tableau de bord et le cron de livraison.
+
+**Double authentification.** Deux modes sont disponibles, activables depuis l'onglet Sécurité :
+
+- **TOTP** (recommandé) : application d'authentification (Google Authenticator, Authy, 1Password…), secret affiché une seule fois, codes de secours générés à l'activation ;
+- **code par e-mail** : code à 6 chiffres envoyé via Maileroo, valable 10 minutes, renvoi possible.
+
+Après le mot de passe, le serveur crée un challenge de 10 minutes contenant la session Supabase **chiffrée** ; la session n'est renvoyée au navigateur qu'après validation du code. Les codes de secours (`XXXXX-XXXXX`) fonctionnent une seule fois. En l'absence de 2FA active, la connexion reste possible mais l'activation est fortement recommandée.
+
+Chaque session validée est aussi enregistrée côté serveur (`security_session_*`) et l'API admin refuse tout jeton Supabase qui n'a pas suivi ce flux. Concrètement, connaître le mot de passe ne suffit pas : appeler `supabase.auth.signInWithPassword` directement depuis le navigateur donne un jeton qui sera rejeté (403 `session_not_verified`), même si la 2FA n'est pas encore activée.
+
+Variables d'environnement à ajouter dans Vercel et en local :
+
+```bash
+# Chiffre les secrets 2FA et signe les challenges de connexion
+# node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
+ADMIN_SECURITY_SECRET=
+ADMIN_2FA_ISSUER=J.ADMIN
+SECURITY_LOG_RETENTION_DAYS=90
+# Durée de validité d'une session admin validée (défaut : 168 h)
+ADMIN_SESSION_TTL_HOURS=168
+# Mode strict : tant qu'aucune 2FA n'est active, la session ne peut atteindre
+# que les routes d'activation (/api/admin/security/two-factor).
+ADMIN_REQUIRE_2FA=false
+```
+
+Sans `ADMIN_SECURITY_SECRET`, le serveur retombe sur `ACCESS_LINK_SECRET` / `SEBPAY_WEBHOOK_SECRET` / `SUPABASE_SERVICE_ROLE_KEY`. Définissez-le explicitement en production. Si `ADMIN_ALERT_EMAIL` est renseigné, les blocages automatiques et les accès non autorisés déclenchent aussi une alerte e-mail (anti-spam : 15 minutes par IP/type).
+
+Avec `ADMIN_REQUIRE_2FA=true`, un administrateur qui n'a pas encore activé la 2FA est redirigé vers **Admin → Sécurité** et ne peut plus utiliser le reste de l'interface tant qu'il n'a pas configuré TOTP ou le code e-mail. La désactivation de la 2FA est alors refusée.
 
 **Pages légales et consentement**
 

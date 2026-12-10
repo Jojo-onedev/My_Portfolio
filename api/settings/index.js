@@ -11,9 +11,22 @@ const PRIVATE_KEYS = new Set([
   'shop_webhook_events',
   'shop_coupons',
   'admin_audit_log',
+  'admin_security_2fa',
 ]);
 
-const isPrivateKey = (key) => PRIVATE_KEYS.has(key) || String(key || '').startsWith('shop_');
+/**
+ * Private namespaces: shop data, security events/blocks/challenges, admin
+ * configuration. They must never reach the public settings payload.
+ */
+const isPrivateKey = (key) => {
+  const value = String(key || '');
+  return (
+    PRIVATE_KEYS.has(value) ||
+    value.startsWith('shop_') ||
+    value.startsWith('security_') ||
+    value.startsWith('admin_')
+  );
+};
 
 /**
  * Public read-only settings endpoint.

@@ -219,6 +219,112 @@ export function buildAccessReminderEmail({ productTitle, accessUrl, buyerName, l
   return { subject, html, plain };
 }
 
+/** Build the one-time code email used by the admin second factor. */
+export function buildAdminOtpEmail({ code, minutes = 10, email = '', ip = '', at = '' }) {
+  const safeCode = escapeHtml(String(code || ''));
+  const safeEmail = escapeHtml(email);
+  const safeIp = escapeHtml(ip);
+  const safeAt = escapeHtml(at);
+
+  const subject = `Code de connexion admin : ${String(code || '')}`;
+
+  const html = `<!doctype html><html><body style="margin:0;background:#f4efec;font-family:Arial,sans-serif;color:#19050a;">
+    <div style="max-width:480px;margin:0 auto;padding:32px 16px;">
+      <div style="background:#ffffff;border:1px solid #e8e1dd;border-radius:18px;padding:32px;">
+        <h1 style="margin:0 0 12px;font-size:20px;">Connexion à l'administration</h1>
+        <p style="margin:0 0 20px;font-size:14px;line-height:1.6;color:#5c4a4f;">
+          Voici votre code de validation. Il expire dans ${escapeHtml(String(minutes))} minutes et ne peut être utilisé qu'une fois.
+        </p>
+        <p style="margin:0 0 24px;font-size:34px;font-weight:bold;letter-spacing:10px;text-align:center;color:#871a1a;">${safeCode}</p>
+        <p style="margin:0;font-size:12px;line-height:1.7;color:#8b7a7f;">
+          Si vous n'êtes pas à l'origine de cette connexion, ignorez cet e-mail et changez votre mot de passe.
+          ${safeEmail ? `<br />Compte : ${safeEmail}` : ''}
+          ${safeIp ? `<br />IP : ${safeIp}` : ''}
+          ${safeAt ? `<br />Date : ${safeAt}` : ''}
+        </p>
+        <p style="margin:20px 0 0;font-size:12px;color:#8b7a7f;">Jonathan Bationo<br />
+          <a href="https://bationojonathan.me" style="color:#871a1a;text-decoration:none;">bationojonathan.me</a>
+        </p>
+      </div>
+    </div>
+  </body></html>`;
+
+  const plain = [
+    'Connexion à l’administration',
+    '',
+    `Votre code : ${code}`,
+    `Il expire dans ${minutes} minutes.`,
+    '',
+    'Si vous n’êtes pas à l’origine de cette connexion, ignorez cet e-mail et changez votre mot de passe.',
+    email ? `Compte : ${email}` : '',
+    ip ? `IP : ${ip}` : '',
+    at ? `Date : ${at}` : '',
+    '',
+    'Jonathan Bationo',
+    'https://bationojonathan.me',
+  ]
+    .filter((line) => line !== '')
+    .join('\n');
+
+  return { subject, html, plain };
+}
+
+/** Build an alert email sent when the admin security monitor detects abuse. */
+export function buildSecurityAlertEmail(entry = {}) {
+  const type = escapeHtml(entry.type || 'security_event');
+  const outcome = escapeHtml(entry.outcome || 'fail');
+  const reason = escapeHtml(entry.reason || '');
+  const ip = escapeHtml(entry.ip || '');
+  const country = escapeHtml(entry.country || '');
+  const city = escapeHtml(entry.city || '');
+  const email = escapeHtml(entry.email || '');
+  const path = escapeHtml(entry.path || '');
+  const at = escapeHtml(entry.at || new Date().toISOString());
+  const userAgent = escapeHtml(String(entry.userAgent || '').slice(0, 200));
+
+  const subjectType = String(entry.type || 'événement')
+    .replace(/[\r\n<>]/g, ' ')
+    .slice(0, 80);
+  const subjectIp = String(entry.ip || 'IP inconnue')
+    .replace(/[\r\n<>]/g, '')
+    .slice(0, 64);
+
+  const subject = `Alerte sécurité : ${subjectType} (${subjectIp})`;
+
+  const html = `<!doctype html><html><body style="font-family:Arial,sans-serif;color:#19050a;padding:24px;">
+    <h1 style="font-size:20px;margin:0 0 16px;">Alerte sécurité</h1>
+    <p style="margin:0 0 16px;font-size:14px;">Un événement sensible a été détecté sur l'administration.</p>
+    <table cellpadding="6" cellspacing="0" style="font-size:13px;border-collapse:collapse;">
+      <tr><td style="color:#8b7a7f;">Type</td><td><strong>${type}</strong></td></tr>
+      <tr><td style="color:#8b7a7f;">Résultat</td><td>${outcome}</td></tr>
+      <tr><td style="color:#8b7a7f;">Raison</td><td>${reason || '—'}</td></tr>
+      <tr><td style="color:#8b7a7f;">IP</td><td>${ip || '—'}</td></tr>
+      <tr><td style="color:#8b7a7f;">Localisation</td><td>${[city, country].filter(Boolean).join(', ') || '—'}</td></tr>
+      <tr><td style="color:#8b7a7f;">E-mail</td><td>${email || '—'}</td></tr>
+      <tr><td style="color:#8b7a7f;">Route</td><td>${path || '—'}</td></tr>
+      <tr><td style="color:#8b7a7f;">Date</td><td>${at}</td></tr>
+      <tr><td style="color:#8b7a7f;">Navigateur</td><td>${userAgent || '—'}</td></tr>
+    </table>
+    <p style="margin:20px 0 0;font-size:12px;color:#8b7a7f;">Ouvrez Admin → Sécurité pour bloquer l'adresse IP ou consulter le journal.</p>
+  </body></html>`;
+
+  const plain = [
+    'Alerte sécurité',
+    `Type : ${entry.type || ''}`,
+    `Résultat : ${entry.outcome || ''}`,
+    `Raison : ${entry.reason || ''}`,
+    `IP : ${entry.ip || ''}`,
+    `Localisation : ${[entry.city, entry.country].filter(Boolean).join(', ')}`,
+    `E-mail : ${entry.email || ''}`,
+    `Route : ${entry.path || ''}`,
+    `Date : ${entry.at || ''}`,
+    '',
+    'Ouvrez Admin → Sécurité pour agir.',
+  ].join('\n');
+
+  return { subject, html, plain };
+}
+
 /** Send a transactional email through the Maileroo API. */
 export async function sendMail({ to, toName, subject, html, plain, tags }) {
   const { apiKey, fromEmail, fromName, replyTo, configured } = getMailerooConfig();

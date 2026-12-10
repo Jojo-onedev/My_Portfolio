@@ -1,4 +1,7 @@
 import { supabase } from './_supabase.js';
+import { logSecurityEvent } from './_securityLog.js';
+import { confirmSessionMfa, isSessionAdmitted } from './_adminSessions.js';
+import { getTwoFactorForUser } from './_adminTwoFactor.js';
 
 export function bearerToken(req) {
   const header = req.headers?.authorization || req.headers?.Authorization || '';
@@ -46,23 +49,97 @@ export async function isAdminUser(user) {
  * Validates the Bearer token and admin membership.
  * Writes an error response and returns null when the caller is not allowed.
  */
-export async function requireAdmin(req, res) {
+export async function requireAdmin(req, res, { allowMfaPending = false } = {}) {
   const token = bearerToken(req);
   if (!token) {
     res.status(401).json({ error: 'Missing access token' });
+    await logSecurityEvent({
+      type: 'admin_api_unauthorized',
+      outcome: 'fail',
+      req,
+      reason: 'missing_token',
+      status: 401,
+      throttleSeconds: 120,
+    });
     return null;
   }
 
   const { data, error } = await supabase.auth.getUser(token);
   if (error || !data?.user) {
     res.status(401).json({ error: 'Invalid or expired session' });
+    await logSecurityEvent({
+      type: 'admin_api_unauthorized',
+      outcome: 'fail',
+      req,
+      reason: 'invalid_token',
+      status: 401,
+      throttleSeconds: 60,
+    });
     return null;
   }
 
   const allowed = await isAdminUser(data.user);
   if (!allowed) {
     res.status(403).json({ error: 'Account is not allowed to administer this site' });
+    await logSecurityEvent({
+      type: 'admin_api_forbidden',
+      outcome: 'fail',
+      req,
+      email: data.user.email || '',
+      userId: data.user.id,
+      reason: 'not_admin',
+      status: 403,
+      throttleSeconds: 60,
+    });
     return null;
+  }
+
+  // A valid Supabase token is not enough: it must come from our login flow
+  // (password + optional second factor). Otherwise someone with the password
+  // could skip 2FA by signing in to Supabase directly.
+  const admission = await isSessionAdmitted(token, data.user.id);
+  if (!admission.admitted) {
+    res.status(403).json({
+      error: 'session_not_verified',
+      message: 'Session non validée. Reconnectez-vous depuis la page de connexion admin.',
+    });
+    await logSecurityEvent({
+      type: 'admin_session_rejected',
+      outcome: 'fail',
+      req,
+      email: data.user.email || '',
+      userId: data.user.id,
+      reason: admission.reason || 'not_admitted',
+      status: 403,
+      throttleSeconds: 60,
+    });
+    return null;
+  }
+
+  // Optional strict mode (ADMIN_REQUIRE_2FA): a password-only session may only
+  // reach the enrollment endpoints until a second factor is active.
+  if (admission.entry?.mfaPending && !allowMfaPending) {
+    const twoFactor = await getTwoFactorForUser(data.user.id);
+
+    if (twoFactor.enabled) {
+      await confirmSessionMfa(token);
+    } else {
+      res.status(403).json({
+        error: 'mfa_setup_required',
+        message: 'Activez la double authentification pour continuer.',
+      });
+      await logSecurityEvent({
+        type: 'admin_mfa_setup_required',
+        outcome: 'blocked',
+        req,
+        email: data.user.email || '',
+        userId: data.user.id,
+        reason: 'strict_mode',
+        status: 403,
+        throttleSeconds: 120,
+      });
+      return null;
+    }
   }
 
   return data.user;

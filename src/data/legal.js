@@ -338,6 +338,7 @@ const DOCS = {
           paragraphs: [
             'Lors d’un achat : nom, adresse e-mail, identifiant de la session de paiement, formation achetée, montant et devise, statut du paiement et historique d’envoi des e-mails d’accès.',
             'Lors de la navigation : pages visitées, type d’appareil et données techniques de connexion, dans le cadre de la mesure d’audience.',
+            'Lors des tentatives de connexion à l’administration : adresse IP, date et heure, navigateur, pays/ville approximatifs et résultat de la tentative, afin de détecter les accès non autorisés.',
             'Les données bancaires complètes ne sont jamais collectées par le site : elles sont traitées par SebPay.',
           ],
         },
@@ -374,6 +375,7 @@ const DOCS = {
           paragraphs: [
             'Les données de commande sont conservées le temps nécessaire à la gestion de l’accès, au service après-vente et au respect des obligations légales et comptables.',
             'Les données de mesure d’audience sont conservées pour une durée limitée, conformément aux réglages des outils utilisés.',
+            'Les journaux de sécurité de l’administration (tentatives de connexion, adresses IP) sont conservés 90 jours maximum, sauf nécessité de sécurité ou obligation légale.',
           ],
         },
         {
@@ -395,6 +397,7 @@ const DOCS = {
           heading: '10. Sécurité',
           paragraphs: [
             'Des mesures techniques et organisationnelles raisonnables sont mises en œuvre pour protéger les données contre l’accès non autorisé, la perte ou l’altération.',
+            'Les accès à l’administration sont journalisés (adresse IP, date, navigateur) et protégés par une limitation de débit et, lorsque activée, une double authentification.',
             'Les secrets serveur (clés API, clé de service Supabase) ne sont jamais exposés au navigateur.',
           ],
         },
@@ -424,6 +427,7 @@ const DOCS = {
           paragraphs: [
             'When you purchase: name, email address, payment session identifier, course purchased, amount and currency, payment status and access email delivery history.',
             'When you browse: pages visited, device type and technical connection data for audience measurement.',
+            'When someone attempts to sign in to the administration: IP address, date and time, browser, approximate country/city and the result of the attempt, in order to detect unauthorised access.',
             'Full banking data is never collected by this website: it is processed by SebPay.',
           ],
         },
@@ -460,6 +464,7 @@ const DOCS = {
           paragraphs: [
             'Order data is kept for as long as necessary to manage access, provide after-sales service and comply with legal and accounting obligations.',
             'Audience measurement data is kept for a limited period, in accordance with the settings of the tools used.',
+            'Administration security logs (sign-in attempts, IP addresses) are kept for a maximum of 90 days, unless required for security or legal reasons.',
           ],
         },
         {
@@ -481,6 +486,7 @@ const DOCS = {
           heading: '10. Security',
           paragraphs: [
             'Reasonable technical and organisational measures are implemented to protect data against unauthorised access, loss or alteration.',
+            'Administration access is logged (IP address, date, browser) and protected by rate limiting and, when enabled, a second factor.',
             'Server secrets (API keys, Supabase service key) are never exposed to the browser.',
           ],
         },

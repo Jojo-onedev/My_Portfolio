@@ -6,6 +6,7 @@ import {
 import { deliverAccessEmail } from '../_delivery.js';
 import { recordOrder, readOrders } from '../_shopOrders.js';
 import { hasHandledEvent, markEventHandled } from '../_webhookEvents.js';
+import { logSecurityEvent } from '../_securityLog.js';
 
 // SebPay signs the raw bytes we received, so the JSON body must not be
 // re-serialized before the signature check.
@@ -106,12 +107,28 @@ export default async function handler(req, res) {
   const secret = getWebhookSecret();
   if (!secret) {
     console.error('SebPay webhook: SEBPAY_WEBHOOK_SECRET is not configured');
+    await logSecurityEvent({
+      type: 'sebpay_webhook_rejected',
+      outcome: 'fail',
+      req,
+      reason: 'missing_secret',
+      status: 503,
+      throttleSeconds: 60,
+    });
     return res.status(503).json({ error: 'webhook_not_configured' });
   }
 
   const check = verifyWebhookSignature(rawBody, signature, secret);
   if (!check.ok) {
     console.warn('SebPay webhook rejected:', check.reason);
+    await logSecurityEvent({
+      type: 'sebpay_webhook_rejected',
+      outcome: 'fail',
+      req,
+      reason: check.reason,
+      status: 401,
+      throttleSeconds: 30,
+    });
     return res.status(401).json({ error: 'invalid_signature', reason: check.reason });
   }
 
@@ -119,6 +136,14 @@ export default async function handler(req, res) {
   try {
     body = JSON.parse(rawBody || '{}');
   } catch {
+    await logSecurityEvent({
+      type: 'sebpay_webhook_rejected',
+      outcome: 'fail',
+      req,
+      reason: 'invalid_json',
+      status: 400,
+      throttleSeconds: 30,
+    });
     return res.status(400).json({ error: 'invalid_json' });
   }
 

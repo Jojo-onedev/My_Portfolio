@@ -31,6 +31,7 @@ const SettingsManager = React.lazy(() => import('./components/Admin/CRUD/Setting
 const SkillManager = React.lazy(() => import('./components/Admin/CRUD/SkillManager'));
 const AboutManager = React.lazy(() => import('./components/Admin/CRUD/AboutManager'));
 const ShopManager = React.lazy(() => import('./components/Admin/CRUD/ShopManager'));
+const SecurityManager = React.lazy(() => import('./components/Admin/Security/SecurityManager'));
 const ShopPage = React.lazy(() => import('./components/Shop/ShopPage'));
 const ProductPage = React.lazy(() => import('./components/Shop/ProductPage'));
 const CheckoutSuccess = React.lazy(() => import('./components/Shop/CheckoutSuccess'));
@@ -185,6 +186,7 @@ function App() {
               <Route path="settings" element={<SettingsManager />} />
               <Route path="about" element={<AboutManager />} />
               <Route path="shop" element={<ShopManager />} />
+              <Route path="security" element={<SecurityManager />} />
               <Route index element={<Navigate to="dashboard" replace />} />
             </Route>
           </Route>
