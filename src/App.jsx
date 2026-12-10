@@ -12,11 +12,11 @@ import Footer from './components/Footer/Footer';
 import Loader from './components/Loader/Loader';
 import Testimonials from './components/Testimonials/Testimonials';
 import { AdminAuthProvider } from './context/AdminAuthContext';
-import { Helmet } from 'react-helmet-async';
 import { useTranslation } from 'react-i18next';
 import { Analytics } from '@vercel/analytics/react';
 import { SpeedInsights } from '@vercel/speed-insights/react';
 import GoogleAnalytics from './components/Analytics/GoogleAnalytics';
+import SEO from './components/SEO/SEO';
 import { getPreferredLang, isSupportedLang, localizePath } from './utils/i18nRouting';
 
 const News = React.lazy(() => import('./components/News/News'));
@@ -78,7 +78,6 @@ function App() {
   const [settings, setSettings] = useState({});
   const [settingsLoading, setSettingsLoading] = useState(true);
   const location = useLocation();
-  const { t } = useTranslation();
 
   useEffect(() => {
     const timer = setTimeout(() => setIsReady(true), 400);
@@ -135,10 +134,6 @@ function App() {
 
   return (
     <div className="portfolio-app">
-      <Helmet>
-        <title>{t('seo.title')}</title>
-        <meta name="description" content={t('seo.description')} />
-      </Helmet>
       <ScrollToTop />
       <Suspense fallback={<Loader />}>
         <Routes>
@@ -154,6 +149,7 @@ function App() {
           <Route path="/:lang" element={<LanguageLayout />}>
             <Route index element={
               <>
+                <SEO keywords="Jonathan BATIONO, développeur web, designer, portfolio, react, developpement web" />
                 <Header />
                 {settingsLoading || settings.show_hero !== false ? <Hero /> : null}
                 {settingsLoading || settings.show_about !== false ? <About /> : null}

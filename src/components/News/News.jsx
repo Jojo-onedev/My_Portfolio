@@ -103,11 +103,7 @@ const News = () => {
 
   return (
     <section className="news-page py-32 min-h-screen transition-colors duration-500 overflow-hidden" style={{ background: 'var(--pf-ink)', color: 'var(--pf-text)' }}>
-      <SEO 
-        title="Actualités & Veille"
-        description="Suivez mes dernières découvertes et articles sur le développement web, le design et les nouvelles technologies."
-        keywords="blog webdev, actualités tech, veille technologique, Jonathan BATIONO"
-      />
+      <SEO keywords="blog webdev, actualités tech, veille technologique, Jonathan BATIONO" />
       <div className="container mx-auto px-6">
         <div className="max-w-7xl mx-auto">
           {/* Header */}

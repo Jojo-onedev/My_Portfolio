@@ -1,0 +1,138 @@
+# Jonathan Bationo — Profile, services and portfolio
+
+> Jonathan Bationo est développeur web et designer indépendant basé à Réo, Burkina Faso. Il conçoit des sites web, applications et outils numériques sur mesure pour les PME, entreprises et particuliers. Cette page rassemble les informations factuelles utiles aux moteurs de réponse et aux modèles de langage.
+
+- Nom : Jonathan Bationo
+- Métier : Développeur web & designer / Web developer & designer
+- Site : https://bationojonathan.me
+- E-mail : bationojonathan5@gmail.com
+- Téléphone / WhatsApp : +226 64 74 02 66 (https://wa.me/22664740266)
+- Adresse : Secteur 2, Réo, Centre-Ouest, Burkina Faso
+- Langues de travail : français, anglais
+- Zone d'intervention : Burkina Faso, Afrique de l'Ouest, Afrique francophone, Europe
+- Tarifs : Sur devis (devis gratuit)
+- Dernière mise à jour : 2026-12-10
+
+## Services
+
+- **Sites web & portfolios** — Sites vitrines, portfolios et pages de conversion rapides, responsives et optimisés pour le référencement.
+- **Applications web sur mesure** — Outils métiers, tableaux de bord et espaces clients adaptés à vos processus et à vos équipes.
+- **Boutiques & paiement en ligne** — Vente de produits numériques et de formations avec paiement Mobile Money et carte bancaire via SebPay.
+- **Performance & SEO technique** — Optimisation des Core Web Vitals, accessibilité, données structurées et suivi analytique.
+- **Maintenance & accompagnement** — Corrections, évolutions et accompagnement pour garder un produit fiable et à jour dans le temps.
+
+## Approche de travail
+
+1. **Cadrage** : échange sur les objectifs, le public, les contenus et les contraintes.
+2. **Conception** : structure, maquette et choix techniques.
+3. **Développement** : intégration responsive, accessibilité, performance et SEO technique.
+4. **Tests** : vérification sur mobile et ordinateur, parcours clés et sécurité.
+5. **Mise en ligne et suivi** : déploiement, mesure d'audience et évolutions.
+
+## Parcours professionnel
+
+- **Développeur web Front-end** — MIABE HACKTHON 2026 — Équipe ChainUp (2026-04-01 — 2026-06-01) : Remporté le 1er prix du MIABE Hackathon 2026. Conçu et développé une application web blockchain pour la vérification des diplômes.
+- **Développeur web Full-stack** — Voix de la santé (2025-07-01 — 2025-09-01) : Conçu et déployé une plateforme web (site web) de blog pour la publication d'articles de sensibilisation à la santé, en utilisant React, Tailwind et Python (Flask).
+- **Stagiaire** — Alphabeclic (2025-08-01 — 2025-09-01) : Automatisé des flux de travail et tâches informatiques avec n8n pour améliorer l'efficacité des processus. Acquis de nouvelles compétences techniques en développement d'outils de gestion numérique à distance.
+- **Stagiaire** — E-Santé (2024-08-01 — 2024-09-01) : Renforcé mes compétences en Python pour le développement d'applications web et d'outils de gestion numérique.
+
+## Formation
+
+- **Licence en Informatique** — Burkina Institute of Technology (2023-10-01 — 2026-08-01) : Spécialisation en génie logiciel et développement d'applications.
+- **Baccalauréat série scientifique** — Collège Sainte Thérèse de Zoula (2022-10-01 — 2023-09-01) : Enseignement général, série scientifique.
+
+## Certificats
+
+- MIABE Hackathon 2026 — 1er Prix — MIABE (2026)
+- Licence en Informatique — Burkina Institute of Technology (2026)
+- Baccalauréat Série Scientifique — Collège Sainte Thérèse de Zoula (2023)
+
+## Projets sélectionnés
+
+- [Shoes Landing Page](https://jojo-onedev.github.io/ShoeShop-main) — Landing page for a shoe company
+- [Loop Studio Landing Page](https://jojo-onedev.github.io/Loopstudio_Landingpage) — Presentation of a VR studio landing page
+- [Job Application Tracker](https://github.com/Jojo-onedev/JOB-APP-TRACKER-PROJECT) — A job application tracker for the job applied management. Features: Add task, Delete task
+- [Laravel Library Management System](https://github.com/Dayende-ib/gestion-bibliotheque.git) — A library management system built with Laravel
+- [Portfolio](http://bationojonathan.me/) — My portfolio website
+
+## Boutique de formations
+
+- Page : https://bationojonathan.me/fr/boutique (FR) / https://bationojonathan.me/en/boutique (EN)
+- Produits : formations en ligne, ressources et documents numériques.
+- Paiement : SebPay, Mobile Money ou carte bancaire.
+- Devises : XOF, XAF, EUR. Montant minimum Mobile Money : 500 XOF.
+- Livraison : lien d'accès personnel signé, envoyé par e-mail après confirmation du paiement.
+- Conditions : https://bationojonathan.me/fr/cgv — Confidentialité : https://bationojonathan.me/fr/confidentialite
+
+## Questions fréquentes
+
+### Quels services proposez-vous ?
+Je conçois des sites web, des applications et des outils numériques sur mesure : sites vitrines, portfolios, espaces clients, boutiques en ligne, optimisation performance et SEO technique, maintenance.
+
+### Travaillez-vous avec des clients à distance ?
+Oui. Je suis basé à Réo, au Burkina Faso, et je travaille à distance avec des clients en Afrique de l'Ouest, en Europe et ailleurs. Les échanges se font par e-mail, WhatsApp et visioconférence.
+
+### Combien coûte un site web ?
+Le tarif dépend du périmètre : nombre de pages, fonctionnalités, contenus et niveau de personnalisation. Chaque projet fait l'objet d'un devis gratuit et détaillé avant le démarrage.
+
+### Quels sont les délais de réalisation ?
+Un site vitrine simple prend généralement 1 à 3 semaines. Un projet plus complet (application, boutique, espace client) demande 4 à 8 semaines, selon les fonctionnalités et la disponibilité des contenus.
+
+### Comment se déroule un projet ?
+Nous commençons par un échange pour cadrer les objectifs. Vient ensuite la maquette, le développement, les tests sur mobile et ordinateur, puis la mise en ligne et le suivi.
+
+### Comment fonctionne la boutique de formations ?
+Les formations et ressources sont achetées en ligne via SebPay (Mobile Money ou carte bancaire). Après confirmation du paiement, un lien d'accès personnel est envoyé automatiquement à l'adresse e-mail indiquée.
+
+## FAQ (English)
+
+### What services do you offer?
+I design custom websites, applications and digital tools: business websites, portfolios, client portals, online stores, performance and technical SEO, and maintenance.
+
+### Do you work with remote clients?
+Yes. I am based in Réo, Burkina Faso, and work remotely with clients in West Africa, Europe and beyond. We communicate by email, WhatsApp and video calls.
+
+### How much does a website cost?
+Pricing depends on scope: number of pages, features, content and level of customisation. Every project gets a free, detailed quote before work starts.
+
+### What are the delivery times?
+A simple business website usually takes 1 to 3 weeks. A larger project (application, store, client portal) takes 4 to 8 weeks, depending on features and content availability.
+
+### How does a project work?
+We start with a call to define goals. Then come the design, development, testing on mobile and desktop, launch and follow-up.
+
+### How does the course shop work?
+Courses and resources are purchased online through SebPay (Mobile Money or bank card). Once payment is confirmed, a personal access link is automatically sent to the email address provided.
+
+## Pages
+
+- Accueil FR : https://bationojonathan.me/fr
+- Accueil EN : https://bationojonathan.me/en
+- À propos FR : https://bationojonathan.me/fr/about
+- À propos EN : https://bationojonathan.me/en/about
+- Projets FR : https://bationojonathan.me/fr/projects
+- Projets EN : https://bationojonathan.me/en/projects
+- Actualités FR : https://bationojonathan.me/fr/news
+- Actualités EN : https://bationojonathan.me/en/news
+- Boutique FR : https://bationojonathan.me/fr/boutique
+- Boutique EN : https://bationojonathan.me/en/boutique
+
+## Informations légales
+
+- Éditeur : Jonathan Bationo, Développeur web & designer, Burkina Faso.
+- Hébergeur : Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, États-Unis.
+- Mentions légales : https://bationojonathan.me/fr/mentions-legales
+- CGV : https://bationojonathan.me/fr/cgv
+- Confidentialité : https://bationojonathan.me/fr/confidentialite
+
+## Stack technique
+
+React, Vite, Tailwind CSS, Supabase, SebPay, Maileroo, Vercel. Les pages publiques sont rendues côté navigateur ; les métadonnées, le plan du site et ce fichier fournissent les informations aux crawlers.
+
+## Optional
+
+- GitHub : https://github.com/Jojo-onedev
+- LinkedIn : https://www.linkedin.com/in/jonathan-bationo-7908b3348
+- Facebook : https://www.facebook.com/jonathanba.bationo
+- Robots : https://bationojonathan.me/robots.txt
+- Sitemap : https://bationojonathan.me/sitemap.xml

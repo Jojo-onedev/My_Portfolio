@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import SEO from '../SEO/SEO';
 import ParticleWord from '../ParticleWord/ParticleWord';
 
 const Hero = () => {
@@ -39,10 +38,6 @@ const Hero = () => {
 
   return (
     <section id="hero" className="portfolio-hero">
-      <SEO
-        description={subtitle}
-        keywords="Jonathan BATIONO, développeur web, designer, portfolio, react, developpement web"
-      />
       <ParticleWord
         word={particleWord}
         className="portfolio-hero-field"

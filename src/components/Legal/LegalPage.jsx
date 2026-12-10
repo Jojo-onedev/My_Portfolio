@@ -37,12 +37,7 @@ const LegalPage = ({ doc }) => {
 
   return (
     <>
-      <SEO
-        title={content.title}
-        description={content.description}
-        type="article"
-        noindex={false}
-      />
+      <SEO />
 
       <section className="portfolio-about py-16 md:py-20">
         <div className="portfolio-container max-w-3xl">

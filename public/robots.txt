@@ -1,6 +1,185 @@
+# Robots for https://bationojonathan.me
+# Admin, API and checkout confirmation are excluded. AI crawlers are welcome.
+
 User-agent: *
 Allow: /
 Disallow: /admin
-Disallow: /admin/login
+Disallow: /admin/
+Disallow: /api/
+Disallow: /fr/boutique/succes
+Disallow: /en/boutique/succes
+Disallow: /*/boutique/succes
+Disallow: /boutique/succes
+
+User-agent: GPTBot
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /api/
+Disallow: /fr/boutique/succes
+Disallow: /en/boutique/succes
+Disallow: /*/boutique/succes
+Disallow: /boutique/succes
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /api/
+Disallow: /fr/boutique/succes
+Disallow: /en/boutique/succes
+Disallow: /*/boutique/succes
+Disallow: /boutique/succes
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /api/
+Disallow: /fr/boutique/succes
+Disallow: /en/boutique/succes
+Disallow: /*/boutique/succes
+Disallow: /boutique/succes
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /api/
+Disallow: /fr/boutique/succes
+Disallow: /en/boutique/succes
+Disallow: /*/boutique/succes
+Disallow: /boutique/succes
+
+User-agent: Claude-Web
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /api/
+Disallow: /fr/boutique/succes
+Disallow: /en/boutique/succes
+Disallow: /*/boutique/succes
+Disallow: /boutique/succes
+
+User-agent: anthropic-ai
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /api/
+Disallow: /fr/boutique/succes
+Disallow: /en/boutique/succes
+Disallow: /*/boutique/succes
+Disallow: /boutique/succes
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /api/
+Disallow: /fr/boutique/succes
+Disallow: /en/boutique/succes
+Disallow: /*/boutique/succes
+Disallow: /boutique/succes
+
+User-agent: Perplexity-User
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /api/
+Disallow: /fr/boutique/succes
+Disallow: /en/boutique/succes
+Disallow: /*/boutique/succes
+Disallow: /boutique/succes
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /api/
+Disallow: /fr/boutique/succes
+Disallow: /en/boutique/succes
+Disallow: /*/boutique/succes
+Disallow: /boutique/succes
+
+User-agent: Applebot-Extended
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /api/
+Disallow: /fr/boutique/succes
+Disallow: /en/boutique/succes
+Disallow: /*/boutique/succes
+Disallow: /boutique/succes
+
+User-agent: CCBot
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /api/
+Disallow: /fr/boutique/succes
+Disallow: /en/boutique/succes
+Disallow: /*/boutique/succes
+Disallow: /boutique/succes
+
+User-agent: Amazonbot
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /api/
+Disallow: /fr/boutique/succes
+Disallow: /en/boutique/succes
+Disallow: /*/boutique/succes
+Disallow: /boutique/succes
+
+User-agent: cohere-ai
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /api/
+Disallow: /fr/boutique/succes
+Disallow: /en/boutique/succes
+Disallow: /*/boutique/succes
+Disallow: /boutique/succes
+
+User-agent: meta-externalagent
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /api/
+Disallow: /fr/boutique/succes
+Disallow: /en/boutique/succes
+Disallow: /*/boutique/succes
+Disallow: /boutique/succes
+
+User-agent: DuckAssistBot
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /api/
+Disallow: /fr/boutique/succes
+Disallow: /en/boutique/succes
+Disallow: /*/boutique/succes
+Disallow: /boutique/succes
+
+User-agent: Bytespider
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /api/
+Disallow: /fr/boutique/succes
+Disallow: /en/boutique/succes
+Disallow: /*/boutique/succes
+Disallow: /boutique/succes
+
+User-agent: YouBot
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /api/
+Disallow: /fr/boutique/succes
+Disallow: /en/boutique/succes
+Disallow: /*/boutique/succes
+Disallow: /boutique/succes
 
 Sitemap: https://bationojonathan.me/sitemap.xml
+# LLM index: https://bationojonathan.me/llms.txt

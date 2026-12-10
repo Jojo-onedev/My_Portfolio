@@ -153,6 +153,7 @@ const ProductPage = () => {
   if (error || !product) {
     return (
       <section className="portfolio-about py-20">
+        <SEO noindex />
         <div className="portfolio-container">
           <div
             className="mx-auto max-w-xl rounded-[28px] border p-12 text-center"
@@ -193,27 +194,9 @@ const ProductPage = () => {
       <SEO
         title={product.title}
         description={product.subtitle || product.description || t('shop.description')}
-        image={product.image || '/logo.png'}
-        type="article"
-      />
-
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            '@context': 'https://schema.org',
-            '@type': 'Course',
-            name: product.title,
-            description: product.subtitle || product.description || '',
-            provider: { '@type': 'Person', name: 'Jonathan Bationo' },
-            offers: {
-              '@type': 'Offer',
-              price: product.price,
-              priceCurrency: product.currency || 'XOF',
-              availability: 'https://schema.org/InStock',
-            },
-          }),
-        }}
+        image={product.image || undefined}
+        type="product"
+        product={product}
       />
 
       <section className="portfolio-about py-16 md:py-20">

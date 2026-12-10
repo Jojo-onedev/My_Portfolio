@@ -78,11 +78,7 @@ const ShopPage = () => {
 
   return (
     <>
-      <SEO
-        title={t('shop.title')}
-        description={t('shop.description')}
-        type="website"
-      />
+      <SEO />
 
       <section className="portfolio-about py-20">
         <div className="portfolio-container">

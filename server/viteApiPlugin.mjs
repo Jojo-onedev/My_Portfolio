@@ -84,6 +84,9 @@ export function devApiRoutes() {
 
       server.middlewares.use(async (req, res, next) => {
         const url = new URL(req.url, 'http://localhost');
+        // Production rewrites /sitemap.xml to the dynamic sitemap function
+        // (see vercel.json). Mirror it in local dev.
+        if (url.pathname === '/sitemap.xml') url.pathname = '/api/sitemap';
         if (!url.pathname.startsWith('/api/')) return next();
 
         const handlerFile = resolveHandler(apiDir, url.pathname);

@@ -1,21 +1,82 @@
-# Jonathan Bationo - Portfolio
+# Jonathan Bationo
 
-> Site web professionnel de Jonathan Bationo, développeur web full-stack. Site vitrine présentant projets, compétences et témoignages, Support FR/EN, mode sombre, analytics custom via Turso.
+> Jonathan Bationo est développeur web et designer indépendant, basé à Réo, au Burkina Faso. Il conçoit des sites web, applications et outils numériques sur mesure pour les PME, entreprises et particuliers, avec un focus sur la performance, le référencement et la simplicité d'usage.
 
-Stack technique : React 18, Vite 6, Tailwind CSS 3.4, Framer Motion, GSAP, React Router 6, i18next, Turso (LibSQL), EmailJS, Vercel Analytics, Google Analytics. Déploiement sur Vercel avec headers de sécurité (CSP, HSTS, COOP, COEP).
+- Site officiel : https://bationojonathan.me
+- Contact : bationojonathan5@gmail.com — +226 64 74 02 66
+- WhatsApp : https://wa.me/22664740266
+- Localisation : Secteur 2, Réo, Burkina Faso
+- Langues : français, anglais
+- Zone d'intervention : Burkina Faso, Afrique de l'Ouest, Afrique francophone, Europe
+- Dernière mise à jour : 2026-12-10
 
+## Services
+
+- **Sites web & portfolios** — Sites vitrines, portfolios et pages de conversion rapides, responsives et optimisés pour le référencement.
+- **Applications web sur mesure** — Outils métiers, tableaux de bord et espaces clients adaptés à vos processus et à vos équipes.
+- **Boutiques & paiement en ligne** — Vente de produits numériques et de formations avec paiement Mobile Money et carte bancaire via SebPay.
+- **Performance & SEO technique** — Optimisation des Core Web Vitals, accessibilité, données structurées et suivi analytique.
+- **Maintenance & accompagnement** — Corrections, évolutions et accompagnement pour garder un produit fiable et à jour dans le temps.
 
 ## Pages principales
 
-- [Accueil](https://bationojonathan.me/): Hero, à propos, projets, compétences, témoignages, contact
-- [Actualités](https://bationojonathan.me/news): Articles et ressources tech/design avec système de partage
-- [Contact](https://bationojonathan.me/contact): Formulaire EmailJS avec informations email et WhatsApp
-- [404](https://bationojonathan.me/404): Page d'erreur avec animation Lottie
+- [Accueil](https://bationojonathan.me/fr) : présentation, services, projets, compétences, témoignages, contact
+- [À propos](https://bationojonathan.me/fr/about) : parcours, expérience, compétences, certificats et FAQ
+- [Projets](https://bationojonathan.me/fr/projects) : sélection de réalisations web et applications
+- [Actualités](https://bationojonathan.me/fr/news) : veille et articles sur le développement web et le design
+- [Boutique](https://bationojonathan.me/fr/boutique) : formations et ressources numériques
+- [Équivalent anglais](https://bationojonathan.me/en) : version anglaise du site
+
+## Boutique de formations
+
+Les formations et ressources numériques sont vendues sur https://bationojonathan.me/fr/boutique. Le paiement est traité par SebPay (Mobile Money ou carte bancaire). Après confirmation, un lien d'accès personnel est envoyé automatiquement par e-mail. Les devises acceptées sont XOF, XAF et EUR ; le montant minimum Mobile Money est de 500 XOF.
+
+## Questions fréquentes
+
+### Quels services proposez-vous ?
+Je conçois des sites web, des applications et des outils numériques sur mesure : sites vitrines, portfolios, espaces clients, boutiques en ligne, optimisation performance et SEO technique, maintenance.
+
+### Travaillez-vous avec des clients à distance ?
+Oui. Je suis basé à Réo, au Burkina Faso, et je travaille à distance avec des clients en Afrique de l'Ouest, en Europe et ailleurs. Les échanges se font par e-mail, WhatsApp et visioconférence.
+
+### Combien coûte un site web ?
+Le tarif dépend du périmètre : nombre de pages, fonctionnalités, contenus et niveau de personnalisation. Chaque projet fait l'objet d'un devis gratuit et détaillé avant le démarrage.
+
+### Quels sont les délais de réalisation ?
+Un site vitrine simple prend généralement 1 à 3 semaines. Un projet plus complet (application, boutique, espace client) demande 4 à 8 semaines, selon les fonctionnalités et la disponibilité des contenus.
+
+### Comment se déroule un projet ?
+Nous commençons par un échange pour cadrer les objectifs. Vient ensuite la maquette, le développement, les tests sur mobile et ordinateur, puis la mise en ligne et le suivi.
+
+### Comment fonctionne la boutique de formations ?
+Les formations et ressources sont achetées en ligne via SebPay (Mobile Money ou carte bancaire). Après confirmation du paiement, un lien d'accès personnel est envoyé automatiquement à l'adresse e-mail indiquée.
+
+## English summary
+
+Jonathan Bationo is an independent web developer and designer based in Réo, Burkina Faso. He builds custom websites, applications and digital tools for SMEs, businesses and individuals, with a focus on performance, SEO and usability. He works remotely with French- and English-speaking clients.
+
+- **Websites & portfolios** — Fast, responsive business websites, portfolios and conversion pages built with search engines in mind.
+- **Custom web applications** — Business tools, dashboards and client portals tailored to your processes and your team.
+- **Online stores & payments** — Digital products and course sales with Mobile Money and card payments through SebPay.
+- **Performance & technical SEO** — Core Web Vitals, accessibility, structured data and analytics setup.
+- **Maintenance & support** — Fixes, improvements and ongoing support to keep a reliable product over time.
+
+- [Home](https://bationojonathan.me/en)
+- [About](https://bationojonathan.me/en/about)
+- [Projects](https://bationojonathan.me/en/projects)
+- [News](https://bationojonathan.me/en/news)
+- [Shop](https://bationojonathan.me/en/boutique)
+
+## Informations légales
+
+- [Mentions légales](https://bationojonathan.me/fr/mentions-legales)
+- [Conditions générales de vente](https://bationojonathan.me/fr/cgv)
+- [Politique de confidentialité](https://bationojonathan.me/fr/confidentialite)
 
 ## Optional
 
-- [GitHub](https://github.com/Jojo-onedev): Dépôt du projet
-- [LinkedIn](https://www.linkedin.com/in/jonathan-bationo-7908b3348): Profil professionnel
-- [Resume PDF](https://bationojonathan.me/myresume.pdf): CV téléchargeable
-- [Robots](https://bationojonathan.me/robots.txt): Règles pour crawlers
-- [Sitemap](https://bationojonathan.me/sitemap.xml): Plan du site XML
+- [GitHub](https://github.com/Jojo-onedev) : code et projets open source
+- [LinkedIn](https://www.linkedin.com/in/jonathan-bationo-7908b3348) : profil professionnel
+- [Robots](https://bationojonathan.me/robots.txt) : règles pour les robots
+- [Sitemap](https://bationojonathan.me/sitemap.xml) : plan du site XML
+- [llms-full.txt](https://bationojonathan.me/llms-full.txt) : version détaillée de ce fichier

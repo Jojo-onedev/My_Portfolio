@@ -35,7 +35,25 @@ A modern, highly performant, and fully responsive personal portfolio built to sh
 ### Prerequisites
 Make sure you have [Node.js](https://nodejs.org/) installed on your machine.
 
+```bash
+npm install
+npm run dev      # développement (API Vercel émulée localement)
+npm run build    # build de production
+npm run seo      # régénère index.html, robots.txt, llms.txt et llms-full.txt
+```
 
+## 🔎 SEO, AEO et GEO
+
+Le site est une SPA, mais les moteurs de recherche, les réseaux sociaux et les crawlers d'IA reçoivent du HTML enrichi **sans exécuter JavaScript** :
+
+- `middleware.js` (Vercel Edge) injecte pour chaque route publique le `<title>`, la description, le canonical, les alternates `hreflang`, les balises Open Graph/Twitter et le JSON-LD correspondants.
+- `index.html` contient un head de secours complet (page d'accueil, JSON-LD, liens, `<noscript>` lisible) généré par `npm run seo`.
+- `src/seo/siteConfig.js` est la source unique des informations de l'entreprise, des services et de la FAQ ; `src/seo/meta.js` produit les métadonnées, le JSON-LD et le sitemap.
+- `GET /sitemap.xml` est servi dynamiquement par `api/sitemap.js` (pages FR/EN + formations publiées, avec `hreflang`).
+- `public/robots.txt` autorise explicitement les crawlers d'IA, exclut `/admin`, `/api` et `/boutique/succes`.
+- `public/llms.txt` et `public/llms-full.txt` fournissent un résumé factuel du profil, des services et des pages aux moteurs de réponse.
+
+Après une modification des services, de la FAQ ou des informations de contact, mettez à jour `src/seo/siteConfig.js`, puis lancez `npm run seo`.
 
 ## 🛒 Boutique & paiements SebPay
 

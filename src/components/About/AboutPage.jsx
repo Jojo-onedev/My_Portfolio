@@ -4,6 +4,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useTranslation } from 'react-i18next';
 import ParticleWord from '../ParticleWord/ParticleWord';
 import SEO from '../SEO/SEO';
+import FAQ from '../FAQ/FAQ';
 import { getIcon } from './icons';
 import ExperienceStack from './ExperienceStack';
 import SkillsCarousel from './SkillsCarousel';
@@ -75,10 +76,7 @@ const AboutPage = () => {
 
   return (
     <>
-      <SEO
-        title={t('header.about')}
-        description={aboutDescription}
-      />
+      <SEO />
       <section id="about" className="portfolio-about py-20">
         <div className="portfolio-container portfolio-about-layout">
           <div className="portfolio-about-copy">
@@ -196,6 +194,8 @@ const AboutPage = () => {
           </div>
         </section>
       )}
+
+      <FAQ />
     </>
   );
 };

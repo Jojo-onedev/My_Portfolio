@@ -177,7 +177,7 @@ const CheckoutSuccess = () => {
 
   return (
     <>
-      <SEO title={t('shop.success.title')} description={t('shop.success.message')} noindex />
+      <SEO noindex />
 
       <section className="portfolio-about py-20">
         <div className="portfolio-container">

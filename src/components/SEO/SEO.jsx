@@ -2,84 +2,97 @@ import React from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { getLangFromPath, localizePath, stripLangPrefix } from '../../utils/i18nRouting';
+import { getLangFromPath } from '../../utils/i18nRouting';
+import { SITE } from '../../seo/siteConfig';
+import { absoluteUrl, buildMeta, SEO_CONSTANTS, truncate } from '../../seo/meta';
 
-const CANONICAL_DOMAIN = 'https://bationojonathan.me';
-
+/**
+ * Per-page metadata and structured data.
+ *
+ * The same copy/schema is generated server-side by the Edge middleware for
+ * crawlers (see `middleware.js`), so both sides stay consistent. On the client,
+ * Helmet takes over after the static block has been cleared in `main.jsx`.
+ */
 const SEO = ({
   title,
   description,
   keywords,
-  image = '/logo.png',
+  image,
   url,
-  type = 'website',
-  noindex = false
+  type,
+  noindex = false,
+  product = null,
+  jsonLd = null,
 }) => {
   const { i18n } = useTranslation();
   const location = useLocation();
   const pathLang = getLangFromPath(location.pathname);
   const currentLang = pathLang || (i18n.language?.startsWith('en') ? 'en' : 'fr');
-  const cleanPath = stripLangPrefix(location.pathname);
+  const meta = buildMeta(location.pathname, { products: product ? [product] : [] });
 
-  const siteTitle =
-    currentLang === 'en'
-      ? 'Jonathan BATIONO | Digital Solutions for SMEs & Businesses'
-      : 'Jonathan BATIONO | Solutions Numériques pour PME & Entreprises';
-  const fullTitle = title ? `${title} | ${siteTitle}` : siteTitle;
+  const fullTitle = title
+    ? title.includes(SITE.name)
+      ? title
+      : `${title} | ${SITE.name}`
+    : product?.title
+      ? `${product.title} | ${SITE.name}`
+      : meta.title;
 
-  const localizedPath = localizePath(cleanPath, currentLang);
-  const canonicalUrl = url
-    ? (url.startsWith('http') ? url : `${CANONICAL_DOMAIN}${url}`)
-    : `${CANONICAL_DOMAIN}${localizedPath}`;
+  const fullDescription = truncate(description || meta.description, 160);
+  const canonical = url ? absoluteUrl(url) : meta.canonical;
+  const ogImage = image ? absoluteUrl(image) : meta.image;
+  const isDefaultImage = ogImage === absoluteUrl(SITE.logo);
+  const indexable = !noindex && !meta.noindex;
 
-  const frUrl = `${CANONICAL_DOMAIN}${localizePath(cleanPath, 'fr')}`;
-  const enUrl = `${CANONICAL_DOMAIN}${localizePath(cleanPath, 'en')}`;
+  const graph = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      ...(meta.jsonLd['@graph'] || []),
+      ...(jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : []),
+    ],
+  };
 
   return (
     <Helmet htmlAttributes={{ lang: currentLang }}>
-      {/* Basic Meta Tags */}
       <title>{fullTitle}</title>
-      <meta name="description" content={description} />
+      <meta name="description" content={fullDescription} />
       {keywords && <meta name="keywords" content={keywords} />}
-      {noindex && <meta name="robots" content="noindex, nofollow" />}
+      <meta
+        name="robots"
+        content={indexable ? SEO_CONSTANTS.INDEXABLE_ROBOTS : SEO_CONSTANTS.NOINDEX_ROBOTS}
+      />
 
-      {/* Canonical & Hreflang URLs */}
-      <link rel="canonical" href={canonicalUrl} />
-      <link rel="alternate" hrefLang="fr" href={frUrl} />
-      <link rel="alternate" hrefLang="en" href={enUrl} />
-      <link rel="alternate" hrefLang="x-default" href={frUrl} />
+      {/* Canonical & hreflang */}
+      <link rel="canonical" href={canonical} />
+      <link rel="alternate" hrefLang="fr" href={meta.alternateFr} />
+      <link rel="alternate" hrefLang="en" href={meta.alternateEn} />
+      <link rel="alternate" hrefLang="x-default" href={meta.alternateDefault} />
 
-      {/* Open Graph / Facebook */}
-      <meta property="og:type" content={type} />
+      {/* Open Graph */}
+      <meta property="og:type" content={type || meta.ogType} />
+      <meta property="og:site_name" content={SITE.name} />
       <meta property="og:locale" content={currentLang === 'en' ? 'en_US' : 'fr_FR'} />
-      <meta property="og:url" content={canonicalUrl} />
+      <meta
+        property="og:locale:alternate"
+        content={currentLang === 'en' ? 'fr_FR' : 'en_US'}
+      />
+      <meta property="og:url" content={canonical} />
       <meta property="og:title" content={fullTitle} />
-      <meta property="og:description" content={description} />
-      <meta property="og:image" content={image} />
+      <meta property="og:description" content={fullDescription} />
+      <meta property="og:image" content={ogImage} />
+      <meta property="og:image:alt" content={product?.title || meta.imageAlt} />
+      {isDefaultImage && <meta property="og:image:width" content={String(SITE.logoWidth)} />}
+      {isDefaultImage && <meta property="og:image:height" content={String(SITE.logoHeight)} />}
 
       {/* Twitter */}
-      <meta property="twitter:card" content="summary_large_image" />
-      <meta property="twitter:url" content={canonicalUrl} />
-      <meta property="twitter:title" content={fullTitle} />
-      <meta property="twitter:description" content={description} />
-      <meta property="twitter:image" content={image} />
+      <meta name="twitter:card" content="summary_large_image" />
+      <meta name="twitter:title" content={fullTitle} />
+      <meta name="twitter:description" content={fullDescription} />
+      <meta name="twitter:image" content={ogImage} />
+      <meta name="twitter:image:alt" content={product?.title || meta.imageAlt} />
 
-      {/* Structured Data (JSON-LD) */}
-      <script type="application/ld+json">
-        {JSON.stringify({
-          '@context': 'https://schema.org',
-          '@type': type === 'website' ? 'Person' : 'CreativeWork',
-          name: 'Jonathan BATIONO',
-          jobTitle: currentLang === 'en' ? 'Web Developer & Designer' : 'Développeur Web & Designer',
-          url: canonicalUrl,
-          sameAs: [
-            'https://www.linkedin.com/in/jonathan-bationo',
-            'https://www.facebook.com/jonathanba.bationo',
-            'https://github.com/Jojo-onedev'
-          ],
-          description
-        })}
-      </script>
+      {/* Structured data */}
+      <script type="application/ld+json">{JSON.stringify(graph)}</script>
     </Helmet>
   );
 };

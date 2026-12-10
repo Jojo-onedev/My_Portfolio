@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { getLangFromPath, getPreferredLang, localizePath } from '../../utils/i18nRouting';
+import SEO from '../SEO/SEO';
 
 const NotFound = () => {
   const { t, i18n } = useTranslation();
@@ -11,10 +12,12 @@ const NotFound = () => {
   const lang = getLangFromPath(location.pathname) || (i18n.language?.startsWith('en') ? 'en' : getPreferredLang());
 
   return (
-    <div
-      className="notfound-page min-h-screen transition-colors duration-500 relative flex flex-col items-center justify-center p-6 overflow-hidden"
-      style={{ background: 'var(--pf-ink)', color: 'var(--pf-text)' }}
-    >
+    <>
+      <SEO noindex />
+      <div
+        className="notfound-page min-h-screen transition-colors duration-500 relative flex flex-col items-center justify-center p-6 overflow-hidden"
+        style={{ background: 'var(--pf-ink)', color: 'var(--pf-text)' }}
+      >
       {/* Background Decorators */}
       <div
         className="absolute top-0 right-0 w-[500px] h-[500px] rounded-full blur-[120px] pointer-events-none"
@@ -61,7 +64,8 @@ const NotFound = () => {
           </motion.button>
         </Link>
       </motion.div>
-    </div>
+      </div>
+    </>
   );
 };
 

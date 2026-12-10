@@ -162,12 +162,7 @@ const Projects = ({ archive = false }) => {
 
   return (
     <section id={archive ? undefined : 'projects'} className={`portfolio-projects${archive ? ' portfolio-projects--archive' : ''}`}>
-      {archive && (
-        <SEO
-          title={t('home.projects.archiveTitle')}
-          description={t('home.projects.description')}
-        />
-      )}
+      {archive && <SEO />}
       <div className="portfolio-container">
         {!archive && (
           <ParticleWord word={isEnglish ? 'PROJECTS' : 'PROJETS'} className="portfolio-section-word" />
