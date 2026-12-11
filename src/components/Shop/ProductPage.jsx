@@ -11,6 +11,7 @@ import {
   faLayerGroup,
   faLock,
   faSpinner,
+  faTag,
   faXmark,
 } from '@fortawesome/free-solid-svg-icons';
 import SEO from '../SEO/SEO';
@@ -34,6 +35,16 @@ const ProductPage = () => {
   const [buyerEmail, setBuyerEmail] = useState('');
   const [emailError, setEmailError] = useState('');
   const [consent, setConsent] = useState(false);
+
+  const [couponCode, setCouponCode] = useState('');
+  const [coupon, setCoupon] = useState(null);
+  const [couponStatus, setCouponStatus] = useState('idle');
+  const [couponError, setCouponError] = useState('');
+
+  const [waitlistName, setWaitlistName] = useState('');
+  const [waitlistEmail, setWaitlistEmail] = useState('');
+  const [waitlistStatus, setWaitlistStatus] = useState('idle');
+  const [waitlistMessage, setWaitlistMessage] = useState('');
 
   useEffect(() => {
     if (!checkoutOpen) return undefined;
@@ -77,9 +88,53 @@ const ProductPage = () => {
     (item) => item.slug === slug || String(item.id) === String(slug)
   );
 
-  const price = product ? formatPrice(product.price, product.currency, lang) : '';
+  const isBundle = product?.type === 'bundle';
+  const isComingSoon = Boolean(product?.comingSoon) || product?.status === 'coming_soon';
+  const included = Array.isArray(product?.includes) ? product.includes : [];
+
+  const basePrice = product ? formatPrice(product.price, product.currency, lang) : '';
+  const discountedPrice =
+    coupon && coupon.discountedPrice != null
+      ? formatPrice(coupon.discountedPrice, coupon.currency || product?.currency, lang)
+      : '';
+  const price = discountedPrice || basePrice;
   const oldPrice = product?.oldPrice ? formatPrice(product.oldPrice, product.currency, lang) : '';
-  const buyable = Boolean(product) && Number(product.price) > 0;
+  const buyable = Boolean(product) && Number(product.price) > 0 && !isComingSoon;
+
+  const applyCoupon = async (event) => {
+    event?.preventDefault?.();
+    const code = couponCode.trim().toUpperCase();
+    if (!product || !code || couponStatus === 'checking') return;
+
+    setCouponStatus('checking');
+    setCouponError('');
+
+    try {
+      const res = await fetch('/api/checkout/coupon', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, productId: product.id }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        throw new Error(data.message || t('shop.coupon.invalid'));
+      }
+      setCoupon(data);
+      setCouponCode(data.code || code);
+      setCouponStatus('applied');
+    } catch (err) {
+      setCoupon(null);
+      setCouponStatus('error');
+      setCouponError(err.message || t('shop.coupon.invalid'));
+    }
+  };
+
+  const removeCoupon = () => {
+    setCoupon(null);
+    setCouponCode('');
+    setCouponStatus('idle');
+    setCouponError('');
+  };
 
   const handleBuy = async (event) => {
     event?.preventDefault?.();
@@ -106,9 +161,11 @@ const ProductPage = () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           productId: product.id,
+          bundleId: isBundle ? product.id : undefined,
           lang,
           buyerEmail: email,
           buyerName: buyerName.trim(),
+          ...(coupon?.code ? { couponCode: coupon.code } : {}),
           consent: true,
         }),
       });
@@ -117,7 +174,9 @@ const ProductPage = () => {
       try { data = await res.json(); } catch { data = {}; }
 
       if (!res.ok || !data.checkoutUrl) {
-        if (product.paymentLink) {
+        // A fallback payment link cannot apply a promo code, so only use it
+        // when no coupon is active.
+        if (product.paymentLink && !coupon?.code) {
           window.location.assign(product.paymentLink);
           return;
         }
@@ -126,13 +185,48 @@ const ProductPage = () => {
 
       window.location.assign(data.checkoutUrl);
     } catch (err) {
-      if (product.paymentLink) {
+      if (product.paymentLink && !coupon?.code) {
         window.location.assign(product.paymentLink);
         return;
       }
       setPurchaseError(err.message || t('shop.checkoutError'));
     } finally {
       setBuying(false);
+    }
+  };
+
+  const joinWaitlist = async (event) => {
+    event?.preventDefault?.();
+    const email = waitlistEmail.trim();
+    if (!EMAIL_PATTERN.test(email)) {
+      setWaitlistStatus('error');
+      setWaitlistMessage(t('shop.checkout.emailInvalid'));
+      return;
+    }
+
+    setWaitlistStatus('sending');
+    setWaitlistMessage('');
+
+    try {
+      const res = await fetch('/api/shop/waitlist', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email,
+          name: waitlistName.trim(),
+          productId: product.id,
+          lang,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || t('shop.waitlist.error'));
+      setWaitlistStatus('success');
+      setWaitlistMessage(
+        data.alreadyRegistered ? t('shop.waitlist.already') : (data.message || t('shop.waitlist.success'))
+      );
+    } catch (err) {
+      setWaitlistStatus('error');
+      setWaitlistMessage(err.message || t('shop.waitlist.error'));
     }
   };
 
@@ -183,7 +277,10 @@ const ProductPage = () => {
   }
 
   const meta = [
-    product.level && { icon: faGraduationCap, label: t(`shop.levels.${product.level}`) },
+    isBundle && included.length
+      ? { icon: faLayerGroup, label: `${included.length} ${t('shop.includedCourses')}` }
+      : null,
+    !isBundle && product.level && { icon: faGraduationCap, label: t(`shop.levels.${product.level}`) },
     product.duration && { icon: faClock, label: product.duration },
     product.modules && { icon: faLayerGroup, label: `${product.modules} ${t('shop.modules')}` },
   ].filter(Boolean);
@@ -212,7 +309,7 @@ const ProductPage = () => {
           <div className="mt-8 grid gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:items-start">
             <div>
               <div
-                className="overflow-hidden rounded-[32px] border"
+                className="relative overflow-hidden rounded-[32px] border"
                 style={{ borderColor: 'var(--pf-line)', background: 'var(--pf-panel)' }}
               >
                 {product.image ? (
@@ -233,6 +330,14 @@ const ProductPage = () => {
                       aria-hidden="true"
                     />
                   </div>
+                )}
+                {(isBundle || isComingSoon) && (
+                  <span
+                    className="absolute left-5 top-5 rounded-full px-4 py-2 text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)]"
+                    style={{ background: 'var(--pf-red)', color: 'var(--pf-on-red)' }}
+                  >
+                    {isComingSoon ? t('shop.comingSoonBadge') : t('shop.bundleBadge')}
+                  </span>
                 )}
               </div>
 
@@ -273,7 +378,35 @@ const ProductPage = () => {
                 </p>
               )}
 
-               {highlights.length > 0 && (
+              {included.length > 0 && (
+                <div className="mt-12">
+                  <h2 className="text-2xl font-black uppercase tracking-tighter [font-family:var(--pf-font-display)] text-[var(--pf-text)]">
+                    {t('shop.includes')}
+                  </h2>
+                  <ul className="mt-6 space-y-3">
+                    {included.map((item) => (
+                      <li key={item.id || item.slug}>
+                        <Link
+                          to={`/${lang}/boutique/${item.slug || item.id}`}
+                          className="flex items-center gap-4 rounded-2xl border p-4 text-sm font-bold [font-family:var(--pf-font-body)] text-[var(--pf-text)] transition-colors hover:border-[var(--pf-red)]"
+                          style={{ borderColor: 'var(--pf-line)' }}
+                        >
+                          <span
+                            className="flex h-8 w-8 flex-none items-center justify-center rounded-full"
+                            style={{ background: 'var(--pf-accent-soft)', color: 'var(--pf-red)' }}
+                            aria-hidden="true"
+                          >
+                            <FontAwesomeIcon icon={faCheck} className="text-[11px]" />
+                          </span>
+                          <span className="min-w-0 flex-1 truncate">{item.title}</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {highlights.length > 0 && (
                 <div className="mt-12">
                   <h2 className="text-2xl font-black uppercase tracking-tighter [font-family:var(--pf-font-display)] text-[var(--pf-text)]">
                     {t('shop.program')}
@@ -334,51 +467,135 @@ const ProductPage = () => {
                 boxShadow: '0 24px 60px var(--pf-card-shadow)',
               }}
             >
-              <p className="text-[10px] font-bold uppercase tracking-[0.3em] [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
-                {t('shop.price')}
-              </p>
+              {isComingSoon ? (
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.3em] [font-family:var(--pf-font-body)] text-[var(--pf-red)]">
+                    {t('shop.comingSoonBadge')}
+                  </p>
+                  <h2 className="mt-3 text-2xl font-black uppercase tracking-tighter [font-family:var(--pf-font-display)] text-[var(--pf-text)]">
+                    {t('shop.waitlist.title')}
+                  </h2>
+                  <p className="mt-3 text-sm leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                    {t('shop.waitlist.description')}
+                  </p>
 
-              <div className="mt-3 flex items-end gap-3">
-                <span className="text-4xl font-black [font-family:var(--pf-font-display)] text-[var(--pf-text)]">
-                  {price || t('shop.comingSoon')}
-                </span>
-                {oldPrice && (
-                  <span className="mb-1 text-lg line-through [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
-                    {oldPrice}
-                  </span>
-                )}
-              </div>
+                  {waitlistStatus === 'success' ? (
+                    <p
+                      className="mt-6 rounded-2xl border px-4 py-3 text-sm leading-relaxed [font-family:var(--pf-font-body)]"
+                      style={{ borderColor: 'rgba(21, 128, 61, 0.3)', color: '#15803d' }}
+                      role="status"
+                    >
+                      {waitlistMessage || t('shop.waitlist.success')}
+                    </p>
+                  ) : (
+                    <form className="mt-6 space-y-3" onSubmit={joinWaitlist} noValidate>
+                      <input
+                        type="text"
+                        autoComplete="name"
+                        value={waitlistName}
+                        onChange={(event) => setWaitlistName(event.target.value)}
+                        placeholder={t('shop.waitlist.name')}
+                        className="w-full rounded-2xl border bg-transparent px-4 py-3 text-sm [font-family:var(--pf-font-body)] text-[var(--pf-text)] outline-none transition-colors focus:border-[var(--pf-red)]"
+                        style={{ borderColor: 'var(--pf-line)' }}
+                      />
+                      <input
+                        type="email"
+                        required
+                        autoComplete="email"
+                        value={waitlistEmail}
+                        onChange={(event) => {
+                          setWaitlistEmail(event.target.value);
+                          if (waitlistStatus === 'error') {
+                            setWaitlistStatus('idle');
+                            setWaitlistMessage('');
+                          }
+                        }}
+                        placeholder={t('shop.waitlist.email')}
+                        className="w-full rounded-2xl border bg-transparent px-4 py-3 text-sm [font-family:var(--pf-font-body)] text-[var(--pf-text)] outline-none transition-colors focus:border-[var(--pf-red)]"
+                        style={{ borderColor: waitlistStatus === 'error' ? 'var(--pf-red)' : 'var(--pf-line)' }}
+                      />
+                      <button
+                        type="submit"
+                        disabled={waitlistStatus === 'sending'}
+                        className="flex w-full items-center justify-center gap-3 rounded-full px-6 py-4 text-[11px] font-black uppercase tracking-widest transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 [font-family:var(--pf-font-body)]"
+                        style={{ background: 'var(--pf-red)', color: 'var(--pf-on-red)' }}
+                      >
+                        {waitlistStatus === 'sending' && (
+                          <FontAwesomeIcon icon={faSpinner} className="animate-spin" aria-hidden="true" />
+                        )}
+                        {waitlistStatus === 'sending' ? t('shop.waitlist.sending') : t('shop.waitlist.submit')}
+                      </button>
+                      {waitlistStatus === 'error' && waitlistMessage && (
+                        <p className="text-xs leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-red)]" role="alert">
+                          {waitlistMessage}
+                        </p>
+                      )}
+                    </form>
+                  )}
 
-              <button
-                type="button"
-                onClick={() => {
-                  setPurchaseError('');
-                  setCheckoutOpen(true);
-                }}
-                disabled={!buyable || buying}
-                className="mt-8 flex w-full items-center justify-center gap-3 rounded-full px-6 py-4 text-[11px] font-black uppercase tracking-widest transition-all [font-family:var(--pf-font-body)] disabled:cursor-not-allowed disabled:opacity-50"
-                style={{ background: 'var(--pf-red)', color: 'var(--pf-on-red)' }}
-              >
-                {buying && <FontAwesomeIcon icon={faSpinner} className="animate-spin" aria-hidden="true" />}
-                {buying ? t('shop.buying') : t('shop.buy')}
-              </button>
+                  <p className="mt-6 flex items-start gap-3 text-[11px] leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                    <FontAwesomeIcon icon={faEnvelope} className="mt-0.5" aria-hidden="true" />
+                    {t('shop.waitlist.hint')}
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.3em] [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                    {t('shop.price')}
+                  </p>
 
-              {purchaseError && (
-                <p className="mt-4 text-center text-xs leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-red)]" role="alert">
-                  {purchaseError}
-                </p>
+                  <div className="mt-3 flex items-end gap-3">
+                    <span className="text-4xl font-black [font-family:var(--pf-font-display)] text-[var(--pf-text)]">
+                      {price || t('shop.comingSoon')}
+                    </span>
+                    {(oldPrice || (coupon && !discountedPrice)) && !coupon && oldPrice && (
+                      <span className="mb-1 text-lg line-through [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                        {oldPrice}
+                      </span>
+                    )}
+                  </div>
+
+                  {coupon && discountedPrice && (
+                    <p className="mt-2 text-xs [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                      <span className="line-through">{basePrice}</span>{' '}
+                      <span className="font-bold" style={{ color: '#15803d' }}>
+                        −{formatPrice(Math.round(product.price - coupon.discountedPrice), product.currency, lang)}
+                      </span>
+                    </p>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPurchaseError('');
+                      setCheckoutOpen(true);
+                    }}
+                    disabled={!buyable || buying}
+                    className="mt-8 flex w-full items-center justify-center gap-3 rounded-full px-6 py-4 text-[11px] font-black uppercase tracking-widest transition-all [font-family:var(--pf-font-body)] disabled:cursor-not-allowed disabled:opacity-50"
+                    style={{ background: 'var(--pf-red)', color: 'var(--pf-on-red)' }}
+                  >
+                    {buying && <FontAwesomeIcon icon={faSpinner} className="animate-spin" aria-hidden="true" />}
+                    {buying ? t('shop.buying') : t('shop.buy')}
+                  </button>
+
+                  {purchaseError && (
+                    <p className="mt-4 text-center text-xs leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-red)]" role="alert">
+                      {purchaseError}
+                    </p>
+                  )}
+
+                  <div className="mt-6 space-y-3 border-t pt-6" style={{ borderColor: 'var(--pf-line)' }}>
+                    <p className="flex items-start gap-3 text-[11px] leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                      <FontAwesomeIcon icon={faLock} className="mt-0.5" aria-hidden="true" />
+                      {t('shop.securePayment')}
+                    </p>
+                    <p className="flex items-start gap-3 text-[11px] leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                      <FontAwesomeIcon icon={faCheck} className="mt-0.5" aria-hidden="true" />
+                      {t('shop.instantAccess')}
+                    </p>
+                  </div>
+                </>
               )}
-
-              <div className="mt-6 space-y-3 border-t pt-6" style={{ borderColor: 'var(--pf-line)' }}>
-                <p className="flex items-start gap-3 text-[11px] leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
-                  <FontAwesomeIcon icon={faLock} className="mt-0.5" aria-hidden="true" />
-                  {t('shop.securePayment')}
-                </p>
-                <p className="flex items-start gap-3 text-[11px] leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
-                  <FontAwesomeIcon icon={faCheck} className="mt-0.5" aria-hidden="true" />
-                  {t('shop.instantAccess')}
-                </p>
-              </div>
             </aside>
           </div>
         </div>
@@ -455,8 +672,15 @@ const ProductPage = () => {
               <span className="text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
                 {t('shop.price')}
               </span>
-              <span className="text-lg font-black [font-family:var(--pf-font-display)] text-[var(--pf-text)]">
-                {price}
+              <span className="text-right">
+                {coupon && discountedPrice && (
+                  <span className="mr-2 text-xs line-through [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                    {basePrice}
+                  </span>
+                )}
+                <span className="text-lg font-black [font-family:var(--pf-font-display)] text-[var(--pf-text)]">
+                  {coupon && discountedPrice ? discountedPrice : price}
+                </span>
               </span>
             </div>
 
@@ -521,6 +745,76 @@ const ProductPage = () => {
                     role="alert"
                   >
                     {emailError}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label
+                  htmlFor="coupon-code"
+                  className="text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]"
+                >
+                  {t('shop.coupon.label')}
+                </label>
+
+                {couponStatus === 'applied' && coupon ? (
+                  <div
+                    className="mt-2 flex items-center justify-between gap-3 rounded-2xl border px-4 py-3"
+                    style={{ borderColor: 'rgba(21, 128, 61, 0.35)' }}
+                  >
+                    <span className="flex items-center gap-2 text-xs font-bold [font-family:var(--pf-font-body)]" style={{ color: '#15803d' }}>
+                      <FontAwesomeIcon icon={faTag} aria-hidden="true" />
+                      {t('shop.coupon.applied', { code: coupon.code })}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={removeCoupon}
+                      className="text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)] hover:text-[var(--pf-red)]"
+                    >
+                      {t('shop.coupon.remove')}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="mt-2 flex gap-2">
+                    <div className="relative flex-1">
+                      <FontAwesomeIcon
+                        icon={faTag}
+                        className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-xs"
+                        style={{ color: 'var(--pf-text-soft)' }}
+                        aria-hidden="true"
+                      />
+                      <input
+                        id="coupon-code"
+                        type="text"
+                        autoComplete="off"
+                        value={couponCode}
+                        onChange={(event) => {
+                          setCouponCode(event.target.value);
+                          if (couponStatus === 'error') {
+                            setCouponStatus('idle');
+                            setCouponError('');
+                          }
+                        }}
+                        placeholder={t('shop.coupon.placeholder')}
+                        className="w-full rounded-2xl border bg-transparent py-3 pl-11 pr-4 text-sm uppercase [font-family:var(--pf-font-body)] text-[var(--pf-text)] outline-none transition-colors focus:border-[var(--pf-red)]"
+                        style={{ borderColor: couponStatus === 'error' ? 'var(--pf-red)' : 'var(--pf-line)' }}
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={applyCoupon}
+                      disabled={couponStatus === 'checking' || !couponCode.trim()}
+                      className="rounded-2xl border px-4 py-3 text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text)] transition-opacity hover:opacity-80 disabled:opacity-40"
+                      style={{ borderColor: 'var(--pf-line)' }}
+                    >
+                      {couponStatus === 'checking' ? t('shop.coupon.applying') : t('shop.coupon.apply')}
+                    </button>
+                  </div>
+                )}
+
+                {couponStatus === 'error' && couponError && (
+                  <p className="mt-2 text-xs leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-red)]" role="alert">
+                    {couponError}
                   </p>
                 )}
               </div>

@@ -174,6 +174,10 @@ const CheckoutSuccess = () => {
 
   const visual = STATE_VISUALS[state];
   const amount = session ? formatPrice(session.amount, session.currency, lang) : '';
+  const accessLinks = Array.isArray(session?.accessLinks) ? session.accessLinks : [];
+  const isBundle = session?.productType === 'bundle';
+  const accessLabel = isBundle ? t('shop.success.accessBundle') : t('shop.success.access');
+  const hasDiscount = Boolean(session && Number(session.discountAmount) > 0);
 
   return (
     <>
@@ -225,6 +229,23 @@ const CheckoutSuccess = () => {
                     {session.description && (
                       <p className="text-sm font-bold [font-family:var(--pf-font-body)] text-[var(--pf-text)]">
                         {session.description}
+                      </p>
+                    )}
+                    {hasDiscount && session.subtotalAmount != null && (
+                      <p className="flex items-center justify-between text-xs [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                        <span>{t('shop.success.subtotal')}</span>
+                        <span>{formatPrice(session.subtotalAmount, session.currency, lang)}</span>
+                      </p>
+                    )}
+                    {hasDiscount && (
+                      <p className="flex items-center justify-between text-xs [font-family:var(--pf-font-body)]" style={{ color: '#15803d' }}>
+                        <span>
+                          {t('shop.success.discount')}
+                          {session.couponCode ? ` (${session.couponCode})` : ''}
+                        </span>
+                        <span>
+                          −{formatPrice(session.discountAmount, session.currency, lang)}
+                        </span>
                       </p>
                     )}
                     {amount && (
@@ -304,19 +325,27 @@ const CheckoutSuccess = () => {
                       </div>
                     )}
 
-                    {session?.accessLink ? (
-                      <div className="mx-auto mt-8 max-w-md">
-                        <a
-                          href={session.accessLink}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex w-full items-center justify-center gap-3 rounded-full px-6 py-4 text-[11px] font-black uppercase tracking-widest transition-opacity hover:opacity-90 [font-family:var(--pf-font-body)]"
-                          style={{ background: 'var(--pf-red)', color: 'var(--pf-on-red)' }}
-                        >
-                          {t('shop.success.access')}
-                          <FontAwesomeIcon icon={faArrowRight} aria-hidden="true" />
-                        </a>
-                        <p className="mt-3 text-[11px] leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                    {accessLinks.length > 0 ? (
+                      <div className="mx-auto mt-8 max-w-md space-y-3">
+                        {accessLinks.length > 1 && (
+                          <p className="text-[10px] font-bold uppercase tracking-[0.3em] [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                            {t('shop.success.accessList')}
+                          </p>
+                        )}
+                        {accessLinks.map((link) => (
+                          <a
+                            key={`${link.productId}-${link.url}`}
+                            href={link.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex w-full items-center justify-center gap-3 rounded-full px-6 py-4 text-[11px] font-black uppercase tracking-widest transition-opacity hover:opacity-90 [font-family:var(--pf-font-body)]"
+                            style={{ background: 'var(--pf-red)', color: 'var(--pf-on-red)' }}
+                          >
+                            {accessLinks.length > 1 && link.title ? link.title : accessLabel}
+                            <FontAwesomeIcon icon={faArrowRight} aria-hidden="true" />
+                          </a>
+                        ))}
+                        <p className="text-[11px] leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
                           {t('shop.success.accessHint')}
                         </p>
                       </div>
@@ -324,6 +353,23 @@ const CheckoutSuccess = () => {
                       <p className="mx-auto mt-6 max-w-md text-xs leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
                         {t('shop.success.manualAccess')}
                       </p>
+                    )}
+
+                    {session?.invoiceAvailable && session?.invoiceUrl && (
+                      <div className="mx-auto mt-4 max-w-md">
+                        <a
+                          href={session.invoiceUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex w-full items-center justify-center gap-3 rounded-full border px-6 py-3.5 text-[10px] font-bold uppercase tracking-widest transition-opacity hover:opacity-80 [font-family:var(--pf-font-body)] text-[var(--pf-text)]"
+                          style={{ borderColor: 'var(--pf-line)' }}
+                        >
+                          {t('shop.success.invoice')}
+                        </a>
+                        <p className="mt-2 text-center text-[10px] leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                          {t('shop.success.invoiceHint')}
+                        </p>
+                      </div>
                     )}
                   </>
                 )}

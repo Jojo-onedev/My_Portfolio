@@ -1,12 +1,21 @@
 import { Link } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowRight, faClock, faGraduationCap, faLayerGroup } from '@fortawesome/free-solid-svg-icons';
+import {
+  faArrowRight,
+  faClock,
+  faGraduationCap,
+  faLayerGroup,
+  faTag,
+} from '@fortawesome/free-solid-svg-icons';
 import { formatPrice } from '../../utils/currency';
 
 const ProductCard = ({ product, lang, t }) => {
   const price = formatPrice(product.price, product.currency, lang);
   const oldPrice = product.oldPrice ? formatPrice(product.oldPrice, product.currency, lang) : '';
   const detailPath = `/${lang}/boutique/${product.slug || product.id}`;
+  const isBundle = product.type === 'bundle';
+  const isComingSoon = Boolean(product.comingSoon) || product.status === 'coming_soon';
+  const includedCount = Array.isArray(product.includes) ? product.includes.length : 0;
 
   return (
     <Link
@@ -35,7 +44,7 @@ const ProductCard = ({ product, lang, t }) => {
             }}
           >
             <FontAwesomeIcon
-              icon={faGraduationCap}
+              icon={isBundle ? faLayerGroup : faGraduationCap}
               className="text-5xl"
               style={{ color: 'var(--pf-red)' }}
               aria-hidden="true"
@@ -50,9 +59,13 @@ const ProductCard = ({ product, lang, t }) => {
             border: '1px solid var(--pf-accent-line)',
           }}
         >
-          {t(`shop.levels.${product.level || 'all'}`)}
+          {isComingSoon
+            ? t('shop.comingSoonBadge')
+            : isBundle
+              ? t('shop.bundleBadge')
+              : t(`shop.levels.${product.level || 'all'}`)}
         </span>
-        {product.featured && (
+        {product.featured && !isComingSoon && (
           <span
             className="absolute right-4 top-4 rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-widest"
             style={{ background: 'var(--pf-red)', color: 'var(--pf-on-red)' }}
@@ -71,36 +84,48 @@ const ProductCard = ({ product, lang, t }) => {
         </p>
 
         <div className="mt-4 flex flex-wrap gap-4 text-xs font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
-          {product.duration && (
+          {isBundle && includedCount > 0 && (
+            <span className="inline-flex items-center gap-2">
+              <FontAwesomeIcon icon={faLayerGroup} aria-hidden="true" />
+              {includedCount} {t('shop.includedCourses')}
+            </span>
+          )}
+          {!isBundle && product.duration && (
             <span className="inline-flex items-center gap-2">
               <FontAwesomeIcon icon={faClock} aria-hidden="true" />
               {product.duration}
             </span>
           )}
-          {product.modules ? (
+          {!isBundle && product.modules ? (
             <span className="inline-flex items-center gap-2">
               <FontAwesomeIcon icon={faLayerGroup} aria-hidden="true" />
               {product.modules} {t('shop.modules')}
+            </span>
+          ) : null}
+          {!isBundle && product.level ? (
+            <span className="inline-flex items-center gap-2">
+              <FontAwesomeIcon icon={faTag} aria-hidden="true" />
+              {t(`shop.levels.${product.level}`)}
             </span>
           ) : null}
         </div>
 
         <div className="mt-auto flex items-end justify-between gap-4 pt-6">
           <div>
-            {oldPrice && (
+            {oldPrice && !isComingSoon && (
               <span className="block text-sm line-through [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
                 {oldPrice}
               </span>
             )}
             <span className="block text-2xl font-black [font-family:var(--pf-font-display)] text-[var(--pf-text)]">
-              {price || t('shop.comingSoon')}
+              {isComingSoon ? t('shop.comingSoon') : price}
             </span>
           </div>
           <span
             className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)]"
             style={{ color: 'var(--pf-red)' }}
           >
-            {t('shop.view')}
+            {isComingSoon ? t('shop.waitlist.submit') : t('shop.view')}
             <FontAwesomeIcon
               icon={faArrowRight}
               className="transition-transform duration-300 group-hover:translate-x-1"

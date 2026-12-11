@@ -1,3 +1,3 @@
-import { publicShopHandler } from '../../_shopData.js';
+import { publicCatalogHandler } from '../../_catalog.js';
 
-export default publicShopHandler;
+export default publicCatalogHandler;

@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { readProducts } from '../_shopData.js';
+import { findCatalogItem } from '../_catalog.js';
 import { createCheckoutSession, getSebpayConfig, SebpayError } from '../_sebpay.js';
 import { recordOrder } from '../_shopOrders.js';
 import { enforceRateLimit } from '../_rateLimit.js';
 import { formatPrice, getMinimumCheckoutAmount } from '../../src/utils/currency.js';
-import { readCoupons, validateCoupon, applyCoupon, incrementCouponUsage } from '../_coupons.js';
+import { readCoupons, validateCoupon, applyCoupon } from '../_coupons.js';
 
 function normalizeOrigin(value) {
   const raw = String(value || '').trim();
@@ -65,11 +65,11 @@ export default async function handler(req, res) {
 
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
-    const productId = String(body.productId || '').trim();
+    const productId = String(body.productId || body.bundleId || '').trim();
     const lang = body.lang === 'en' ? 'en' : 'fr';
-  const buyerEmail = String(body.buyerEmail || '').trim();
-  const buyerName = String(body.buyerName || '').trim().slice(0, 120);
-  const couponCode = String(body.couponCode || '').trim().toUpperCase();
+    const buyerEmail = String(body.buyerEmail || '').trim();
+    const buyerName = String(body.buyerName || '').trim().slice(0, 120);
+    const couponCode = String(body.couponCode || '').trim().toUpperCase();
 
     if (!productId) {
       return res.status(400).json({ error: 'Missing productId' });
@@ -92,45 +92,53 @@ export default async function handler(req, res) {
       });
     }
 
-    const products = await readProducts();
-    const product = products.find(
-      (item) => String(item.id) === productId || item.slug === productId
-    );
+    // Resolve products and bundles server-side. Draft or coming-soon products
+    // are never sellable, and the browser-supplied price is ignored.
+    const catalogItem = await findCatalogItem(productId, { sellableOnly: true });
 
-    if (!product || product.status !== 'published') {
+    if (!catalogItem) {
       return res.status(404).json({ error: 'Product not found' });
     }
 
-    if (!Number.isFinite(product.price) || product.price <= 0) {
+    const subtotal = Math.round(catalogItem.price);
+    if (!Number.isFinite(subtotal) || subtotal <= 0) {
       return res.status(400).json({ error: 'Product has no price' });
     }
 
-  let finalPrice = Math.round(product.price);
-  let appliedCoupon = '';
+    let finalPrice = subtotal;
+    let appliedCoupon = '';
 
-  if (couponCode) {
-    const coupons = await readCoupons();
-    const coupon = coupons.find((c) => c.code === couponCode);
-    const v = validateCoupon(coupon);
-    if (!v.ok) {
-      return res.status(400).json({ error: 'invalid_coupon', message: 'Code promo invalide ou expiré.' });
+    if (couponCode) {
+      const coupons = await readCoupons();
+      const coupon = coupons.find((c) => c.code === couponCode);
+      const v = validateCoupon(coupon);
+      if (!v.ok) {
+        return res.status(400).json({
+          error: 'invalid_coupon',
+          message:
+            lang === 'en'
+              ? 'This promo code is invalid or has expired.'
+              : 'Code promo invalide ou expiré.',
+        });
+      }
+      finalPrice = applyCoupon(coupon, subtotal);
+      appliedCoupon = coupon.code;
     }
-    finalPrice = applyCoupon(coupon, product.price);
-    appliedCoupon = coupon.code;
-  }
 
-  // SebPay accepts 100 XOF sessions, but Orange Money BF (and similar
-  // operators) refuse "goods and services" payments below 500 XOF.
-  const minimumAmount = getMinimumCheckoutAmount(product.currency);
-  if (minimumAmount && finalPrice < minimumAmount) {
-    return res.status(400).json({
-      error: 'amount_too_low',
-      message:
-        lang === 'en'
-          ? `The minimum amount for a Mobile Money payment is ${formatPrice(minimumAmount, product.currency, 'en')}.`
-          : `Le montant minimum pour un paiement Mobile Money est de ${formatPrice(minimumAmount, product.currency, 'fr')}.`,
-    });
-  }
+    const discountAmount = Math.max(0, subtotal - finalPrice);
+
+    // SebPay accepts 100 XOF sessions, but Orange Money BF (and similar
+    // operators) refuse "goods and services" payments below 500 XOF.
+    const minimumAmount = getMinimumCheckoutAmount(catalogItem.currency);
+    if (minimumAmount && finalPrice < minimumAmount) {
+      return res.status(400).json({
+        error: 'amount_too_low',
+        message:
+          lang === 'en'
+            ? `The minimum amount for a Mobile Money payment is ${formatPrice(minimumAmount, catalogItem.currency, 'en')}.`
+            : `Le montant minimum pour un paiement Mobile Money est de ${formatPrice(minimumAmount, catalogItem.currency, 'fr')}.`,
+      });
+    }
 
     const origin = getOrigin(req);
     if (!origin) {
@@ -142,24 +150,36 @@ export default async function handler(req, res) {
 
     // SebPay only accepts a public https callback URL. In local dev (http) the
     // webhook is skipped and the success page still delivers the access email.
-    const webhookUrl = origin.startsWith('https://')
-      ? `${origin}/api/checkout/webhook`
-      : '';
+    const webhookUrl = origin.startsWith('https://') ? `${origin}/api/checkout/webhook` : '';
+
+    const isBundle = catalogItem.type === 'bundle';
+    const productIds = catalogItem.includedProducts.map((product) => String(product.id));
 
     const session = await createCheckoutSession({
       amount: finalPrice,
-      currency: product.currency || 'XOF',
+      currency: catalogItem.currency || 'XOF',
       redirect_url: `${origin}/${lang}/boutique/succes`,
       cancel_url: `${origin}/${lang}/boutique`,
       ...(webhookUrl ? { callback_url: webhookUrl } : {}),
-      description: product.title.slice(0, 255),
-      external_reference: `course-${product.id}-${randomUUID()}`,
+      description: catalogItem.title.slice(0, 255),
+      external_reference: `${isBundle ? 'pack' : 'course'}-${catalogItem.item.id}-${randomUUID()}`,
       ...(buyerEmail ? { customer_email: buyerEmail } : {}),
       ...(buyerName ? { customer_name: buyerName } : {}),
       metadata: {
-        product_id: product.id,
-        product_slug: product.slug,
+        product_id: catalogItem.item.id,
+        product_slug: catalogItem.item.slug,
+        product_title: catalogItem.title,
+        product_type: catalogItem.type,
+        ...(isBundle
+          ? {
+              bundle_id: catalogItem.item.id,
+              bundle_title: catalogItem.title,
+              product_ids: productIds.join(','),
+            }
+          : {}),
         lang,
+        subtotal_amount: subtotal,
+        discount_amount: discountAmount,
         terms_accepted_at: new Date().toISOString(),
         terms_version: '2026-12-08',
         ...(buyerEmail ? { buyer_email: buyerEmail } : {}),
@@ -173,28 +193,30 @@ export default async function handler(req, res) {
       reference: session.external_reference,
       buyerEmail,
       buyerName,
-      productId: product.id,
-      productTitle: product.title,
-      productSlug: product.slug,
+      productId: catalogItem.item.id,
+      productTitle: catalogItem.title,
+      productSlug: catalogItem.item.slug,
+      productType: catalogItem.type,
+      bundleId: isBundle ? catalogItem.item.id : '',
+      bundleTitle: isBundle ? catalogItem.title : '',
+      productIds,
       amount: finalPrice,
-      currency: product.currency || 'XOF',
+      subtotalAmount: subtotal,
+      discountAmount,
+      currency: catalogItem.currency || 'XOF',
       lang,
       paymentStatus: 'pending',
       couponCode: appliedCoupon,
     });
 
-    if (appliedCoupon) {
-      try {
-        await incrementCouponUsage(appliedCoupon);
-      } catch (error) {
-        console.error('Coupon usage increment error:', error?.message || error);
-      }
-    }
-
     return res.status(200).json({
       checkoutUrl: session.checkout_url,
       sessionId: session.id,
       expiresAt: session.expires_at,
+      amount: finalPrice,
+      subtotal,
+      discountAmount,
+      currency: catalogItem.currency || 'XOF',
     });
   } catch (error) {
     if (error instanceof SebpayError) {

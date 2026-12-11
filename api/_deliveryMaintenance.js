@@ -39,13 +39,24 @@ async function refreshPendingPayment(order) {
     const session = await retrieveCheckoutSession(order.sessionId);
     const paymentStatus = toPaymentStatus(session?.transaction_status || session?.status);
 
+    const isBundle = session.metadata?.product_type === 'bundle';
     await recordOrder({
       sessionId: order.sessionId,
       paymentStatus,
       buyerEmail: session.metadata?.buyer_email || order.buyerEmail,
       buyerName: session.metadata?.buyer_name || order.buyerName,
       productId: session.metadata?.product_id || order.productId,
+      productTitle: order.productTitle || session.metadata?.product_title,
       productSlug: session.metadata?.product_slug || order.productSlug,
+      productType: isBundle ? 'bundle' : order.productType || 'product',
+      bundleId: isBundle ? session.metadata?.bundle_id || order.bundleId : order.bundleId,
+      bundleTitle: isBundle ? session.metadata?.bundle_title || order.bundleTitle : order.bundleTitle,
+      productIds: isBundle
+        ? session.metadata?.product_ids || order.productIds
+        : order.productIds,
+      subtotalAmount: session.metadata?.subtotal_amount ?? order.subtotalAmount,
+      discountAmount: session.metadata?.discount_amount ?? order.discountAmount,
+      couponCode: session.metadata?.coupon_code || order.couponCode,
       amount: session.amount,
       currency: session.currency,
       reference: session.external_reference,
@@ -184,9 +195,15 @@ export async function runDeliveryMaintenance() {
   const accessReminderResults = [];
   for (const order of accessReminders) {
     try {
+      // For a bundle, `productId` is the pack id; the signed link must point to
+      // one of the included products so the access endpoint can resolve it.
+      const reminderProductId =
+        order.productType === 'bundle' && Array.isArray(order.productIds) && order.productIds.length
+          ? order.productIds[0]
+          : order.productId;
       const accessUrl = buildAccessUrl({
         sessionId: order.sessionId,
-        productId: order.productId,
+        productId: reminderProductId,
       });
 
       if (!accessUrl) {

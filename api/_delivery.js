@@ -1,7 +1,7 @@
-import { readProducts } from './_shopData.js';
+import { findCatalogItem } from './_catalog.js';
 import { retrieveCheckoutSession } from './_sebpay.js';
 import { buildAccessEmail, sendMail, getMailerooConfig, MailerooError, buildReceiptEmail } from './_email.js';
-import { recordOrder, findOrder, appendDeliveryLog } from './_shopOrders.js';
+import { recordOrder, findOrder, appendDeliveryLog, markCouponUsed } from './_shopOrders.js';
 import { buildAccessUrl, isAccessRevoked } from './_accessLinks.js';
 
 /**
@@ -164,19 +164,26 @@ export async function deliverAccessEmail({ sessionId, overrideEmail = '', force 
 
   const session = await retrieveCheckoutSession(id);
   const productId = session.metadata?.product_id;
+  const productType = session.metadata?.product_type === 'bundle' ? 'bundle' : 'product';
   const buyerEmail =
     String(overrideEmail || '').trim() || String(session.metadata?.buyer_email || '').trim();
   const buyerName = String(session.metadata?.buyer_name || '').trim();
   const lang = session.metadata?.lang === 'en' ? 'en' : 'fr';
   const paymentStatus = toPaymentStatus(session);
 
-  let product = null;
+  let catalogItem = null;
   try {
-    const products = await readProducts();
-    product = products.find((item) => String(item.id) === String(productId)) || null;
+    catalogItem = await findCatalogItem(productId, { sellableOnly: false });
   } catch (error) {
     console.error('Access link lookup error:', error?.message || error);
   }
+
+  const includedIds = Array.isArray(catalogItem?.includedProducts)
+    ? catalogItem.includedProducts.map((product) => String(product.id))
+    : String(session.metadata?.product_ids || '')
+        .split(',')
+        .map((value) => value.trim())
+        .filter(Boolean);
 
   const orderBase = {
     sessionId: id,
@@ -184,12 +191,19 @@ export async function deliverAccessEmail({ sessionId, overrideEmail = '', force 
     buyerEmail,
     buyerName,
     productId,
-    productTitle: product?.title || session.description || '',
-    productSlug: session.metadata?.product_slug || product?.slug || '',
+    productTitle: catalogItem?.title || session.description || '',
+    productSlug: catalogItem?.item?.slug || session.metadata?.product_slug || '',
+    productType,
+    bundleId: productType === 'bundle' ? productId : '',
+    bundleTitle: productType === 'bundle' ? catalogItem?.title || session.description || '' : '',
+    productIds: includedIds,
     amount: session.amount,
+    subtotalAmount: session.metadata?.subtotal_amount,
+    discountAmount: session.metadata?.discount_amount,
     currency: session.currency,
     lang,
     paymentStatus,
+    couponCode: session.metadata?.coupon_code || existingOrder?.couponCode || '',
     deliveryAttempts: attempts,
     paymentApprovedAt:
       paymentStatus === 'approved'
@@ -210,6 +224,10 @@ export async function deliverAccessEmail({ sessionId, overrideEmail = '', force 
     );
   }
 
+  // Count the promo code once the payment is confirmed (not when the checkout
+  // session is created, so abandoned carts cannot exhaust a code).
+  await markCouponUsed(orderBase);
+
   if (!buyerEmail) {
     throw new DeliveryError(
       "Aucune adresse e-mail n'est associée à cette commande.",
@@ -218,11 +236,13 @@ export async function deliverAccessEmail({ sessionId, overrideEmail = '', force 
     );
   }
 
-  if (!product) {
+  if (!catalogItem) {
     throw new DeliveryError('Formation introuvable.', 404, 'product_not_found');
   }
 
-  if (!product.accessLink) {
+  const accessProducts = catalogItem.includedProducts.filter((product) => product.accessLink);
+
+  if (accessProducts.length === 0) {
     throw new DeliveryError(
       "Aucun lien d'accès n'est configuré pour cette formation.",
       409,
@@ -243,19 +263,30 @@ export async function deliverAccessEmail({ sessionId, overrideEmail = '', force 
     console.error('Access revocation check error:', error?.message || error);
   }
 
-  // Email a per-buyer signed link. If the site origin is not configured we
-  // fall back to the raw link so the customer is not blocked.
-  const signedAccessLink = buildAccessUrl({
-    sessionId: id,
+  // Email per-buyer signed links (one per included product for a pack). If the
+  // site origin is not configured we fall back to the raw link so the customer
+  // is not blocked.
+  const accessLinks = accessProducts.map((product) => ({
     productId: product.id,
-  });
-  if (!signedAccessLink) {
-    console.warn('Access email sent with the raw link (SITE_URL or secret missing).');
+    title: product.title,
+    url:
+      buildAccessUrl({ sessionId: id, productId: product.id }) || product.accessLink,
+  }));
+
+  if (!accessLinks.some((link) => link.url)) {
+    throw new DeliveryError(
+      "Aucun lien d'accès n'est configuré pour cette formation.",
+      409,
+      'access_link_missing'
+    );
   }
 
+  const primaryLink = accessLinks[0];
+
   const email = buildAccessEmail({
-    productTitle: product.title,
-    accessLink: signedAccessLink || product.accessLink,
+    productTitle: catalogItem.title,
+    accessLink: primaryLink.url,
+    accessLinks,
     buyerName,
     amount: session.amount,
     currency: session.currency,
@@ -274,7 +305,7 @@ export async function deliverAccessEmail({ sessionId, overrideEmail = '', force 
       plain: email.plain,
       tags: {
         type: force ? 'course_access_resend' : 'course_access',
-        product_id: String(product.id),
+        product_id: String(catalogItem.item.id),
       },
     });
 
@@ -308,7 +339,7 @@ export async function deliverAccessEmail({ sessionId, overrideEmail = '', force 
   // Send a separate payment receipt (best-effort, non-blocking).
   try {
     const receipt = buildReceiptEmail({
-      productTitle: product.title,
+      productTitle: catalogItem.title,
       amount: session.amount,
       currency: session.currency,
       reference: session.external_reference,
@@ -321,7 +352,7 @@ export async function deliverAccessEmail({ sessionId, overrideEmail = '', force 
       subject: receipt.subject,
       html: receipt.html,
       plain: receipt.plain,
-      tags: { type: 'payment_receipt', product_id: String(product.id) },
+      tags: { type: 'payment_receipt', product_id: String(catalogItem.item.id) },
     });
   } catch (error) {
     console.error('Receipt email error:', error?.message || error);
@@ -331,7 +362,9 @@ export async function deliverAccessEmail({ sessionId, overrideEmail = '', force 
       delivered: true,
       sessionId: id,
       to: buyerEmail,
-      productTitle: product.title,
+      productTitle: catalogItem.title,
+      productType: catalogItem.type,
+      accessLinks: accessLinks.map((link) => ({ productId: link.productId, title: link.title })),
       amount: session.amount,
       currency: session.currency,
     };

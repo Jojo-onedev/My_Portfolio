@@ -42,6 +42,7 @@ function escapeHtml(value) {
 export function buildAccessEmail({
   productTitle,
   accessLink,
+  accessLinks = [],
   buyerName,
   amount,
   currency,
@@ -52,27 +53,56 @@ export function buildAccessEmail({
   const title = String(productTitle || '').trim();
   const safeTitle = escapeHtml(title);
   const safeName = escapeHtml(String(buyerName || '').trim());
-  const safeLink = escapeHtml(accessLink);
+  const links = (Array.isArray(accessLinks) && accessLinks.length
+    ? accessLinks
+    : accessLink
+      ? [{ url: accessLink, title: '' }]
+      : []
+  )
+    .filter((link) => link && link.url)
+    .map((link) => ({
+      url: String(link.url),
+      title: String(link.title || '').trim(),
+      safeUrl: escapeHtml(link.url),
+      safeTitle: escapeHtml(String(link.title || '').trim()),
+    }));
   const price = amount ? formatPrice(amount, currency || 'XOF', lang) : '';
   const safePrice = escapeHtml(price);
   const safeReference = escapeHtml(reference || '');
+  const hasMultipleLinks = links.length > 1;
 
   const subject = isEnglish ? `Your access to "${title}"` : `Vos accès à « ${title} »`;
   const hello = safeName
     ? (isEnglish ? `Hi ${safeName},` : `Bonjour ${safeName},`)
     : (isEnglish ? 'Hello,' : 'Bonjour,');
   const intro = isEnglish
-    ? `Your payment${safePrice ? ` of ${safePrice}` : ''} has been confirmed. Here is your access to the course:`
-    : `Votre paiement${safePrice ? ` de ${safePrice}` : ''} a bien été confirmé. Voici votre accès à la formation :`;
+    ? `Your payment${safePrice ? ` of ${safePrice}` : ''} has been confirmed. Here ${hasMultipleLinks ? 'are your accesses to the courses' : 'is your access to the course'}:`
+    : `Votre paiement${safePrice ? ` de ${safePrice}` : ''} a bien été confirmé. Voici ${hasMultipleLinks ? 'vos accès aux formations' : 'votre accès à la formation'} :`;
   const buttonLabel = isEnglish ? 'Access the course' : 'Accéder à la formation';
   const fallback = isEnglish
-    ? 'If the button does not work, copy and paste this link into your browser:'
-    : 'Si le bouton ne fonctionne pas, copiez-collez ce lien dans votre navigateur :';
+    ? 'If a button does not work, copy and paste its link into your browser:'
+    : 'Si un bouton ne fonctionne pas, copiez-collez son lien dans votre navigateur :';
   const keep = isEnglish
-    ? 'Keep this email: it contains your personal access link.'
-    : 'Conservez cet e-mail : il contient votre lien d’accès personnel.';
+    ? 'Keep this email: it contains your personal access links.'
+    : 'Conservez cet e-mail : il contient vos liens d’accès personnels.';
   const refLabel = isEnglish ? 'Reference' : 'Référence';
   const amountLabel = isEnglish ? 'Amount paid' : 'Montant réglé';
+
+  const buttonsHtml = links
+    .map(
+      (link) => `
+                <a href="${link.safeUrl}" style="display:${hasMultipleLinks ? 'block' : 'inline-block'};${hasMultipleLinks ? 'margin:0 0 10px;' : ''}background:#871a1a;color:#ffffff;text-decoration:none;font-size:12px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;padding:16px 24px;border-radius:999px;text-align:center;">${hasMultipleLinks && link.title ? escapeHtml(link.title) : buttonLabel}</a>`
+    )
+    .join('');
+
+  const linksHtml = links
+    .map(
+      (link, index) => `
+                <p style="margin:${index === 0 ? '0' : '12px'} 0 0;font-size:12px;line-height:1.7;color:#8b7a7f;">
+                  ${hasMultipleLinks && link.title ? `<strong style="color:#19050a;">${link.safeTitle}</strong><br />` : ''}<a href="${link.safeUrl}" style="color:#871a1a;word-break:break-all;">${link.safeUrl}</a>
+                </p>`
+    )
+    .join('');
 
   const html = `<!doctype html>
 <html lang="${isEnglish ? 'en' : 'fr'}">
@@ -112,14 +142,13 @@ export function buildAccessEmail({
             </tr>
             <tr>
               <td style="padding:24px 32px 0;">
-                <a href="${safeLink}" style="display:inline-block;background:#871a1a;color:#ffffff;text-decoration:none;font-size:12px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;padding:16px 24px;border-radius:999px;">${buttonLabel}</a>
+                ${buttonsHtml}
               </td>
             </tr>
             <tr>
               <td style="padding:24px 32px 0;">
-                <p style="margin:0;font-size:12px;line-height:1.7;color:#8b7a7f;">${fallback}<br />
-                  <a href="${safeLink}" style="color:#871a1a;word-break:break-all;">${safeLink}</a>
-                </p>
+                <p style="margin:0;font-size:12px;line-height:1.7;color:#8b7a7f;">${fallback}</p>
+                ${linksHtml}
               </td>
             </tr>
             <tr>
@@ -148,7 +177,9 @@ export function buildAccessEmail({
     safePrice ? `${escapeHtml(amountLabel)}: ${safePrice}` : '',
     safeReference ? `${escapeHtml(refLabel)}: ${reference}` : '',
     '',
-    accessLink,
+    ...links.flatMap((link) =>
+      hasMultipleLinks && link.title ? [`${link.title}: ${link.url}`] : [link.url]
+    ),
     '',
     keep,
     '',
@@ -175,6 +206,59 @@ export function buildReceiptEmail({ productTitle, amount, currency, reference, b
     <p>Merci pour votre confiance.<br/>Jonathan Bationo</p>
   </body></html>`;
   const plain = `${hello}\n\nPaiement reçu${price ? ` de ${price}` : ''} pour ${title}.\n${reference ? `Référence : ${reference}\n` : ''}\nJonathan Bationo`;
+  return { subject, html, plain };
+}
+
+/** Build the confirmation email sent to a pre-sale / waitlist signup. */
+export function buildWaitlistEmail({ productTitle, buyerName, lang = 'fr' }) {
+  const isEnglish = lang === 'en';
+  const title = String(productTitle || '').trim();
+  const safeTitle = escapeHtml(title);
+  const safeName = escapeHtml(String(buyerName || '').trim());
+  const hello = safeName
+    ? isEnglish
+      ? `Hi ${safeName},`
+      : `Bonjour ${safeName},`
+    : isEnglish
+      ? 'Hello,'
+      : 'Bonjour,';
+
+  const subject = isEnglish
+    ? `You are on the waitlist — ${title}`
+    : `Vous êtes sur la liste d'attente — ${title}`;
+
+  const html = `<!doctype html><html><body style="margin:0;background:#f6f3f1;font-family:Arial,sans-serif;color:#19050a;padding:24px;">
+    <div style="max-width:520px;margin:0 auto;background:#fff;border:1px solid #e8e1dd;border-radius:20px;padding:32px;">
+      <p style="margin:0;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#871a1a;font-weight:bold;">Jonathan Bationo</p>
+      <h1 style="margin:16px 0 0;font-size:22px;">${hello}</h1>
+      <p style="margin:14px 0 0;font-size:14px;line-height:1.7;color:#5c4a4f;">
+        ${
+          isEnglish
+            ? `Thank you for your interest in <strong>${safeTitle}</strong>. You are on the waitlist: you will be the first to know when it opens.`
+            : `Merci pour votre intérêt pour <strong>${safeTitle}</strong>. Vous êtes sur la liste d'attente : vous serez prévenu en priorité dès l'ouverture.`
+        }
+      </p>
+      <p style="margin:16px 0 0;font-size:12px;line-height:1.7;color:#8b7a7f;">
+        ${isEnglish ? 'No payment has been taken.' : 'Aucun paiement n’a été effectué.'}
+      </p>
+      <p style="margin:20px 0 0;font-size:12px;line-height:1.7;color:#8b7a7f;">Jonathan Bationo<br />
+        <a href="https://bationojonathan.me" style="color:#871a1a;text-decoration:none;">bationojonathan.me</a>
+      </p>
+    </div>
+  </body></html>`;
+
+  const plain = [
+    hello,
+    '',
+    isEnglish
+      ? `Thank you for your interest in ${title}. You are on the waitlist.`
+      : `Merci pour votre intérêt pour ${title}. Vous êtes sur la liste d'attente.`,
+    isEnglish ? 'No payment has been taken.' : 'Aucun paiement n’a été effectué.',
+    '',
+    'Jonathan Bationo',
+    'https://bationojonathan.me',
+  ].join('\n');
+
   return { subject, html, plain };
 }
 

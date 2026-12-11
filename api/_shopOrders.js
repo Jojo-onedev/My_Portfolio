@@ -1,4 +1,5 @@
 import { supabase } from './_supabase.js';
+import { incrementCouponUsage } from './_coupons.js';
 
 /**
  * Purchase log used by the admin to spot paid orders whose access email was
@@ -16,6 +17,14 @@ const PAYMENT_STATUSES = ['pending', 'approved', 'declined', 'cancelled', 'unkno
 const MAX_LOG_ENTRIES = 20;
 
 const toNumber = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0);
+
+const toTextArray = (value) => {
+  if (Array.isArray(value)) return value.map((item) => toText(item)).filter(Boolean);
+  return toText(value)
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+};
 
 function normalizeDeliveryLog(value) {
   if (!Array.isArray(value)) return [];
@@ -51,7 +60,13 @@ export function normalizeOrder(raw = {}) {
     productId: toText(raw.productId),
     productTitle: toText(raw.productTitle),
     productSlug: toText(raw.productSlug),
+    productType: raw.productType === 'bundle' ? 'bundle' : 'product',
+    bundleId: toText(raw.bundleId),
+    bundleTitle: toText(raw.bundleTitle),
+    productIds: toTextArray(raw.productIds),
     amount: Number.isFinite(Number(raw.amount)) ? Number(raw.amount) : null,
+    subtotalAmount: Number.isFinite(Number(raw.subtotalAmount)) ? Number(raw.subtotalAmount) : null,
+    discountAmount: Number.isFinite(Number(raw.discountAmount)) ? Number(raw.discountAmount) : 0,
     currency: toText(raw.currency) || 'XOF',
     lang: raw.lang === 'en' ? 'en' : 'fr',
     paymentStatus,
@@ -68,6 +83,9 @@ export function normalizeOrder(raw = {}) {
     manualDeliveryAt: toText(raw.manualDeliveryAt),
     manualDeliveryBy: toText(raw.manualDeliveryBy),
     couponCode: toText(raw.couponCode),
+    couponCounted: Boolean(raw.couponCounted),
+    invoiceNumber: toText(raw.invoiceNumber),
+    invoiceIssuedAt: toText(raw.invoiceIssuedAt),
     cartReminderSent: Boolean(raw.cartReminderSent),
     cartReminderAt: toText(raw.cartReminderAt),
     accessOpenedAt: toText(raw.accessOpenedAt),
@@ -161,4 +179,35 @@ export async function findOrder(sessionId) {
   if (!id) return null;
   const orders = await readOrders();
   return orders.find((order) => order.sessionId === id) || null;
+}
+
+/**
+ * Count a coupon usage exactly once for an approved order. Safe to call from
+ * both the webhook and the success-page verification.
+ */
+export async function markCouponUsed(orderOrPatch = {}) {
+  const sessionId = toText(orderOrPatch.sessionId);
+  const couponCode = toText(orderOrPatch.couponCode).toUpperCase();
+  if (!sessionId) return null;
+
+  let current = null;
+  try {
+    current = await findOrder(sessionId);
+  } catch (error) {
+    console.error('Coupon order lookup error:', error?.message || error);
+  }
+
+  if (current?.couponCounted) return current;
+
+  const code = couponCode || toText(current?.couponCode).toUpperCase();
+  if (!code) return current;
+
+  try {
+    await incrementCouponUsage(code);
+  } catch (error) {
+    console.error('Coupon usage increment error:', error?.message || error);
+    return current;
+  }
+
+  return recordOrder({ sessionId, couponCode: code, couponCounted: true });
 }

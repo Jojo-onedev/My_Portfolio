@@ -141,7 +141,17 @@ export default async function handler(req, res) {
     );
   }
 
-  if (String(session?.metadata?.product_id || '') !== String(pid)) {
+  const metadataProductId = String(session?.metadata?.product_id || '');
+  const isBundle = session?.metadata?.product_type === 'bundle';
+  const bundleProductIds = String(session?.metadata?.product_ids || '')
+    .split(',')
+    .map((value) => value.trim())
+    .filter(Boolean);
+
+  const matchesProduct =
+    metadataProductId === String(pid) || (isBundle && bundleProductIds.includes(String(pid)));
+
+  if (!matchesProduct) {
     return send(
       res,
       403,

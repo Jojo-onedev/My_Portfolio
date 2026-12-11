@@ -38,6 +38,7 @@ export function normalizeProduct(raw = {}, index = 0) {
 
   return {
     id,
+    type: 'product',
     title,
     slug,
     subtitle: toText(raw.subtitle),
@@ -84,8 +85,12 @@ export function sortProducts(products = []) {
 }
 
 /** Remove fields that must never reach the browser before payment. */
-function toPublicProduct(product) {
-  const publicProduct = { ...product };
+export function toPublicProduct(product) {
+  const publicProduct = {
+    ...product,
+    type: 'product',
+    comingSoon: product?.status === 'coming_soon',
+  };
   delete publicProduct.accessLink;
   return publicProduct;
 }
@@ -134,7 +139,7 @@ export async function publicShopHandler(req, res) {
     const products = await readProducts();
     const published = sortProducts(
       products
-        .filter((product) => product.status === 'published')
+        .filter((product) => product.status === 'published' || product.status === 'coming_soon')
         .map(toPublicProduct)
     );
     return res.status(200).json({ products: published });

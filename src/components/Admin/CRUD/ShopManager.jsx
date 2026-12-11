@@ -32,8 +32,24 @@ const EMPTY_PRODUCT = {
   featured: false,
 };
 
+const EMPTY_BUNDLE = {
+  title: '',
+  slug: '',
+  subtitle: '',
+  description: '',
+  image: '',
+  productIds: [],
+  discountPercent: 10,
+  price: '',
+  currency: 'XOF',
+  status: 'draft',
+  featured: false,
+  order: 0,
+};
+
 /** Build a unique id outside of the render phase (React purity rule). */
 const createProductId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+const createBundleId = () => `bundle-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
 const FIELDS = [
   { key: 'title', label: 'Titre', type: 'text', required: true, full: true, placeholder: 'Ex : Lancer et vendre sa première formation en ligne' },
@@ -51,7 +67,7 @@ const FIELDS = [
   { key: 'highlights', label: 'Programme (une ligne = un point)', type: 'textarea', rows: 4, full: true, placeholder: 'Module 1 : …\nModule 2 : …' },
   { key: 'paymentLink', label: 'Lien de paiement de secours (facultatif)', type: 'text', full: true, placeholder: 'Utilisé si SebPay est indisponible' },
   { key: 'accessLink', label: 'Lien d’accès à la formation (privé)', type: 'text', full: true, placeholder: 'Google Drive, Notion, espace membre… jamais affiché publiquement' },
-  { key: 'status', label: 'Statut', type: 'select', options: [['published', 'Publié'], ['draft', 'Brouillon']] },
+  { key: 'status', label: 'Statut', type: 'select', options: [['published', 'Publié'], ['coming_soon', 'Bientôt disponible (pré-vente)'], ['draft', 'Brouillon']] },
   { key: 'order', label: 'Ordre d’affichage', type: 'number', placeholder: '0' },
   { key: 'featured', label: 'Mettre en avant', type: 'checkbox', full: true },
 ];
@@ -85,6 +101,17 @@ const ShopManager = () => {
   const [couponsLoading, setCouponsLoading] = useState(false);
   const [couponForm, setCouponForm] = useState({ code: '', type: 'percent', value: '', maxUses: '', expiresAt: '', active: true });
   const [couponFeedback, setCouponFeedback] = useState(null);
+  const [bundles, setBundles] = useState([]);
+  const [bundlesLoading, setBundlesLoading] = useState(true);
+  const [bundleSaving, setBundleSaving] = useState(false);
+  const [bundleFeedback, setBundleFeedback] = useState(null);
+  const [isBundleModalOpen, setIsBundleModalOpen] = useState(false);
+  const [editingBundleId, setEditingBundleId] = useState(null);
+  const [bundleForm, setBundleForm] = useState({ ...EMPTY_BUNDLE });
+  const [waitlistEntries, setWaitlistEntries] = useState([]);
+  const [waitlistLoading, setWaitlistLoading] = useState(true);
+  const [waitlistFeedback, setWaitlistFeedback] = useState(null);
+  const [waitlistBusy, setWaitlistBusy] = useState('');
   const [auditEntries, setAuditEntries] = useState([]);
   const [auditLoading, setAuditLoading] = useState(false);
   const [noteDrafts, setNoteDrafts] = useState({});
@@ -161,6 +188,32 @@ const ShopManager = () => {
     }
   }, []);
 
+  const loadBundles = useCallback(async () => {
+    setBundlesLoading(true);
+    try {
+      const res = await adminFetch('/api/admin/shop/bundles');
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) setBundles(Array.isArray(data.bundles) ? data.bundles : []);
+    } catch {
+      // ignore
+    } finally {
+      setBundlesLoading(false);
+    }
+  }, []);
+
+  const loadWaitlist = useCallback(async () => {
+    setWaitlistLoading(true);
+    try {
+      const res = await adminFetch('/api/admin/shop/waitlist');
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) setWaitlistEntries(Array.isArray(data.entries) ? data.entries : []);
+    } catch {
+      // ignore
+    } finally {
+      setWaitlistLoading(false);
+    }
+  }, []);
+
   const loadAudit = useCallback(async () => {
     setAuditLoading(true);
     try {
@@ -217,11 +270,140 @@ const ShopManager = () => {
     }
   };
 
+  const openBundleModal = (bundle = null) => {
+    setBundleFeedback(null);
+    if (bundle) {
+      setEditingBundleId(bundle.id);
+      setBundleForm({
+        ...EMPTY_BUNDLE,
+        ...bundle,
+        productIds: Array.isArray(bundle.productIds) ? bundle.productIds : [],
+        price: bundle.price ?? '',
+        discountPercent: bundle.discountPercent ?? 10,
+      });
+    } else {
+      setEditingBundleId(null);
+      setBundleForm({ ...EMPTY_BUNDLE, order: bundles.length });
+    }
+    setIsBundleModalOpen(true);
+  };
+
+  const closeBundleModal = () => {
+    setIsBundleModalOpen(false);
+    setEditingBundleId(null);
+    setBundleForm({ ...EMPTY_BUNDLE });
+  };
+
+  const saveBundle = async (event) => {
+    event.preventDefault();
+    setBundleFeedback(null);
+
+    if (!String(bundleForm.title || '').trim()) {
+      setBundleFeedback({ type: 'error', message: 'Le titre du pack est obligatoire.' });
+      return;
+    }
+    if (!Array.isArray(bundleForm.productIds) || bundleForm.productIds.length < 2) {
+      setBundleFeedback({ type: 'error', message: 'Sélectionnez au moins deux formations.' });
+      return;
+    }
+
+    const payload = {
+      ...bundleForm,
+      id: editingBundleId || createBundleId(),
+      title: String(bundleForm.title).trim(),
+      slug: slugify(bundleForm.slug || bundleForm.title),
+      price: bundleForm.price === '' ? null : Number(bundleForm.price),
+      discountPercent: Number(bundleForm.discountPercent) || 0,
+      order: bundleForm.order === '' ? 0 : Number(bundleForm.order),
+    };
+
+    const next = editingBundleId
+      ? bundles.map((item) => (String(item.id) === String(editingBundleId) ? payload : item))
+      : [...bundles, payload];
+
+    setBundleSaving(true);
+    try {
+      const res = await adminFetch('/api/admin/shop/bundles', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items: next }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || data.message || 'Erreur');
+      setBundles(Array.isArray(data.bundles) ? data.bundles : next);
+      setBundleFeedback({ type: 'success', message: 'Pack enregistré.' });
+      closeBundleModal();
+    } catch (error) {
+      setBundleFeedback({ type: 'error', message: error.message });
+    } finally {
+      setBundleSaving(false);
+    }
+  };
+
+  const deleteBundle = async (bundle) => {
+    if (!bundle?.id) return;
+    if (!window.confirm(`Supprimer le pack « ${bundle.title} » ?`)) return;
+    try {
+      const res = await adminFetch(`/api/admin/shop/bundles?id=${encodeURIComponent(bundle.id)}`, {
+        method: 'DELETE',
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Erreur');
+      setBundles(Array.isArray(data.bundles) ? data.bundles : []);
+      setBundleFeedback({ type: 'success', message: 'Pack supprimé.' });
+    } catch (error) {
+      setBundleFeedback({ type: 'error', message: error.message });
+    }
+  };
+
+  const exportWaitlist = async () => {
+    setWaitlistFeedback(null);
+    try {
+      const res = await adminFetch('/api/admin/shop/waitlist?format=csv');
+      if (!res.ok) throw new Error('Export impossible.');
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `liste-attente-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      setWaitlistFeedback({ type: 'error', message: error.message });
+    }
+  };
+
+  const deleteWaitlistEntry = async (entry) => {
+    if (!entry?.email && !entry?.productId) return;
+    setWaitlistBusy(`${entry.email}-${entry.productId}`);
+    setWaitlistFeedback(null);
+    try {
+      const params = new URLSearchParams();
+      if (entry.email) params.set('email', entry.email);
+      if (entry.productId) params.set('productId', entry.productId);
+      const res = await adminFetch(`/api/admin/shop/waitlist?${params.toString()}`, {
+        method: 'DELETE',
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Erreur');
+      setWaitlistEntries(Array.isArray(data.entries) ? data.entries : []);
+      setWaitlistFeedback({ type: 'success', message: 'Inscription supprimée.' });
+    } catch (error) {
+      setWaitlistFeedback({ type: 'error', message: error.message });
+    } finally {
+      setWaitlistBusy('');
+    }
+  };
+
   useEffect(() => {
     Promise.resolve().then(() => loadOrders());
     Promise.resolve().then(() => loadCoupons());
     Promise.resolve().then(() => loadAudit());
-  }, [loadOrders, loadCoupons, loadAudit]);
+    Promise.resolve().then(() => loadBundles());
+    Promise.resolve().then(() => loadWaitlist());
+  }, [loadOrders, loadCoupons, loadAudit, loadBundles, loadWaitlist]);
 
   useEffect(() => {
     let active = true;
@@ -637,6 +819,8 @@ const ShopManager = () => {
       <div className="flex flex-wrap gap-2">
         {[
           ['products', 'Formations'],
+          ['bundles', 'Packs'],
+          ['waitlist', 'Liste d’attente'],
           ['orders', 'Commandes'],
           ['coupons', 'Codes promo'],
           ['audit', 'Journal'],
@@ -965,11 +1149,25 @@ const ShopManager = () => {
                   <span
                     className="flex-none rounded-full px-3 py-1 text-[9px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)]"
                     style={{
-                      background: product.status === 'published' ? 'rgba(21, 128, 61, 0.1)' : 'var(--pf-line)',
-                      color: product.status === 'published' ? 'var(--pf-status-good)' : 'var(--pf-text-soft)',
+                      background:
+                        product.status === 'published'
+                          ? 'rgba(21, 128, 61, 0.1)'
+                          : product.status === 'coming_soon'
+                            ? 'rgba(180, 83, 9, 0.12)'
+                            : 'var(--pf-line)',
+                      color:
+                        product.status === 'published'
+                          ? 'var(--pf-status-good)'
+                          : product.status === 'coming_soon'
+                            ? '#b45309'
+                            : 'var(--pf-text-soft)',
                     }}
                   >
-                    {product.status === 'published' ? 'Publié' : 'Brouillon'}
+                    {product.status === 'published'
+                      ? 'Publié'
+                      : product.status === 'coming_soon'
+                        ? 'Bientôt'
+                        : 'Brouillon'}
                   </span>
                 </div>
 
@@ -1020,6 +1218,164 @@ const ShopManager = () => {
           ))}
         </div>
       )}
+      </div>
+
+      <div className={`rounded-[28px] border border-[var(--pf-line)] bg-[var(--pf-panel)] p-6 ${shopTab !== 'bundles' ? 'hidden' : ''}`}>
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div>
+            <h2 className="text-lg font-black uppercase tracking-tighter [font-family:var(--pf-font-display)] text-[var(--pf-text)]">
+              Packs de formations
+            </h2>
+            <p className="mt-1 text-xs leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+              Regroupez plusieurs formations et appliquez une remise. Le prix est calculé
+              automatiquement à partir des formations publiées.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => openBundleModal()}
+            className="flex items-center gap-2 rounded-full bg-[var(--pf-red)] px-6 py-3 text-[10px] font-black uppercase tracking-widest text-[var(--pf-on-red)] [font-family:var(--pf-font-body)]"
+          >
+            <PlusIcon className="h-4 w-4" />
+            Nouveau pack
+          </button>
+        </div>
+
+        {bundleFeedback && (
+          <p
+            className="mt-4 text-xs font-bold [font-family:var(--pf-font-body)]"
+            style={{ color: bundleFeedback.type === 'success' ? 'var(--pf-status-good)' : 'var(--pf-status-bad)' }}
+            role="status"
+          >
+            {bundleFeedback.message}
+          </p>
+        )}
+
+        {bundlesLoading ? (
+          <p className="mt-6 text-xs text-[var(--pf-text-soft)] [font-family:var(--pf-font-body)]">Chargement…</p>
+        ) : bundles.length === 0 ? (
+          <p className="mt-6 rounded-2xl border border-[var(--pf-line)] px-5 py-6 text-center text-xs [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+            Aucun pack pour le moment.
+          </p>
+        ) : (
+          <div className="mt-6 space-y-3">
+            {bundles.map((bundle) => {
+              const pricing = bundle.pricing || {};
+              const problems = [
+                ...(pricing.missing || []).map((id) => `Formation introuvable : ${id}`),
+                ...(pricing.unpublished || []).map((id) => `Formation non publiée : ${id}`),
+              ];
+              return (
+                <div
+                  key={bundle.id}
+                  className="flex flex-col gap-3 rounded-2xl border border-[var(--pf-line)] bg-[var(--pf-ink)] p-4 md:flex-row md:items-center md:justify-between"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold [font-family:var(--pf-font-body)] text-[var(--pf-text)]">
+                      {bundle.title}
+                    </p>
+                    <p className="mt-1 text-[10px] uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                      /{bundle.slug} · {bundle.productIds?.length || 0} formations ·{' '}
+                      {bundle.status === 'published' ? 'Publié' : 'Brouillon'} ·{' '}
+                      {pricing.ok
+                        ? `${formatPrice(pricing.price, pricing.currency, 'fr')} (−${pricing.discountPercent}%)`
+                        : 'Non vendable'}
+                    </p>
+                    {problems.length > 0 && (
+                      <p className="mt-1 text-[10px] [font-family:var(--pf-font-body)] text-[var(--pf-status-bad)]">
+                        {problems.join(' · ')}
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex flex-none items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => openBundleModal(bundle)}
+                      className="rounded-lg border border-[var(--pf-line)] p-2 text-[var(--pf-text-soft)] hover:text-[var(--pf-red)]"
+                      aria-label="Modifier le pack"
+                    >
+                      <PencilIcon className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deleteBundle(bundle)}
+                      className="rounded-lg border border-[var(--pf-line)] p-2 text-[var(--pf-text-soft)] hover:text-[var(--pf-red)]"
+                      aria-label="Supprimer le pack"
+                    >
+                      <TrashIcon className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      <div className={`rounded-[28px] border border-[var(--pf-line)] bg-[var(--pf-panel)] p-6 ${shopTab !== 'waitlist' ? 'hidden' : ''}`}>
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div>
+            <h2 className="text-lg font-black uppercase tracking-tighter [font-family:var(--pf-font-display)] text-[var(--pf-text)]">
+              Liste d’attente
+            </h2>
+            <p className="mt-1 text-xs leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+              Personnes intéressées par une formation « Bientôt disponible ».
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={exportWaitlist}
+            className="rounded-full border border-[var(--pf-line)] px-5 py-3 text-[10px] font-bold uppercase tracking-widest text-[var(--pf-text)] [font-family:var(--pf-font-body)]"
+          >
+            Exporter CSV
+          </button>
+        </div>
+
+        {waitlistFeedback && (
+          <p
+            className="mt-4 text-xs font-bold [font-family:var(--pf-font-body)]"
+            style={{ color: waitlistFeedback.type === 'success' ? 'var(--pf-status-good)' : 'var(--pf-status-bad)' }}
+            role="status"
+          >
+            {waitlistFeedback.message}
+          </p>
+        )}
+
+        {waitlistLoading ? (
+          <p className="mt-6 text-xs text-[var(--pf-text-soft)] [font-family:var(--pf-font-body)]">Chargement…</p>
+        ) : waitlistEntries.length === 0 ? (
+          <p className="mt-6 rounded-2xl border border-[var(--pf-line)] px-5 py-6 text-center text-xs [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+            Aucune inscription pour le moment.
+          </p>
+        ) : (
+          <div className="mt-6 space-y-2">
+            {waitlistEntries.map((entry) => (
+              <div
+                key={`${entry.email}-${entry.productId}`}
+                className="flex flex-col gap-2 rounded-xl border border-[var(--pf-line)] px-4 py-3 text-xs [font-family:var(--pf-font-body)] text-[var(--pf-text)] md:flex-row md:items-center md:justify-between"
+              >
+                <div className="min-w-0">
+                  <p className="truncate font-bold">
+                    {entry.email}
+                    {entry.name ? ` · ${entry.name}` : ''}
+                  </p>
+                  <p className="mt-1 text-[10px] uppercase tracking-widest text-[var(--pf-text-soft)]">
+                    {entry.productTitle || entry.productId} · {entry.lang || 'fr'} ·{' '}
+                    {formatOrderDate(entry.createdAt)}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => deleteWaitlistEntry(entry)}
+                  disabled={waitlistBusy === `${entry.email}-${entry.productId}`}
+                  className="rounded-full border border-[var(--pf-line)] px-3 py-1 text-[9px] font-bold uppercase tracking-widest text-[var(--pf-status-bad)] disabled:opacity-40"
+                >
+                  Supprimer
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       <AnimatePresence>
@@ -1138,6 +1494,271 @@ const ShopManager = () => {
           </div>
         )}
       </AnimatePresence>
+
+      <AnimatePresence>
+        {isBundleModalOpen && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-6">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={closeBundleModal}
+              className="pf-overlay"
+            />
+
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.96 }}
+              className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-[28px] border border-[var(--pf-line)] bg-[var(--pf-panel)] p-8 md:p-10"
+            >
+              <h2 className="mb-8 text-2xl font-black uppercase tracking-tighter [font-family:var(--pf-font-display)] text-[var(--pf-text)]">
+                {editingBundleId ? 'Modifier' : 'Ajouter'} un pack
+              </h2>
+
+              {bundleFeedback?.type === 'error' && (
+                <p className="mb-4 text-xs font-bold [font-family:var(--pf-font-body)] text-[var(--pf-status-bad)]" role="alert">
+                  {bundleFeedback.message}
+                </p>
+              )}
+
+              <form onSubmit={saveBundle}>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  <div className="md:col-span-2">
+                    <label htmlFor="bundle-title" className="ml-1 block text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                      Titre *
+                    </label>
+                    <input
+                      id="bundle-title"
+                      type="text"
+                      value={bundleForm.title}
+                      onChange={(event) => setBundleForm({ ...bundleForm, title: event.target.value })}
+                      placeholder="Ex : Pack Créer & Vendre sa Formation"
+                      className="mt-2 w-full rounded-lg border border-[var(--pf-line)] bg-[var(--pf-ink)] px-4 py-3 text-sm text-[var(--pf-text)] outline-none [font-family:var(--pf-font-body)] focus:border-[var(--pf-red)]"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="bundle-slug" className="ml-1 block text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                      Slug (URL)
+                    </label>
+                    <input
+                      id="bundle-slug"
+                      type="text"
+                      value={bundleForm.slug}
+                      onChange={(event) => setBundleForm({ ...bundleForm, slug: event.target.value })}
+                      placeholder="Généré depuis le titre si vide"
+                      className="mt-2 w-full rounded-lg border border-[var(--pf-line)] bg-[var(--pf-ink)] px-4 py-3 text-sm text-[var(--pf-text)] outline-none [font-family:var(--pf-font-body)] focus:border-[var(--pf-red)]"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="bundle-image" className="ml-1 block text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                      Image de couverture (URL)
+                    </label>
+                    <input
+                      id="bundle-image"
+                      type="text"
+                      value={bundleForm.image}
+                      onChange={(event) => setBundleForm({ ...bundleForm, image: event.target.value })}
+                      placeholder="https://…"
+                      className="mt-2 w-full rounded-lg border border-[var(--pf-line)] bg-[var(--pf-ink)] px-4 py-3 text-sm text-[var(--pf-text)] outline-none [font-family:var(--pf-font-body)] focus:border-[var(--pf-red)]"
+                    />
+                  </div>
+
+                  <div className="md:col-span-2">
+                    <label htmlFor="bundle-subtitle" className="ml-1 block text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                      Accroche
+                    </label>
+                    <input
+                      id="bundle-subtitle"
+                      type="text"
+                      value={bundleForm.subtitle}
+                      onChange={(event) => setBundleForm({ ...bundleForm, subtitle: event.target.value })}
+                      placeholder="Une phrase qui résume le pack"
+                      className="mt-2 w-full rounded-lg border border-[var(--pf-line)] bg-[var(--pf-ink)] px-4 py-3 text-sm text-[var(--pf-text)] outline-none [font-family:var(--pf-font-body)] focus:border-[var(--pf-red)]"
+                    />
+                  </div>
+
+                  <div className="md:col-span-2">
+                    <label htmlFor="bundle-description" className="ml-1 block text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                      Description
+                    </label>
+                    <textarea
+                      id="bundle-description"
+                      rows={4}
+                      value={bundleForm.description}
+                      onChange={(event) => setBundleForm({ ...bundleForm, description: event.target.value })}
+                      placeholder="Décrivez ce que le pack apporte…"
+                      className="mt-2 w-full rounded-lg border border-[var(--pf-line)] bg-[var(--pf-ink)] px-4 py-3 text-sm text-[var(--pf-text)] outline-none [font-family:var(--pf-font-body)] focus:border-[var(--pf-red)]"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="bundle-discount" className="ml-1 block text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                      Remise (%)
+                    </label>
+                    <input
+                      id="bundle-discount"
+                      type="number"
+                      min="0"
+                      max="90"
+                      value={bundleForm.discountPercent}
+                      onChange={(event) => setBundleForm({ ...bundleForm, discountPercent: event.target.value })}
+                      className="mt-2 w-full rounded-lg border border-[var(--pf-line)] bg-[var(--pf-ink)] px-4 py-3 text-sm text-[var(--pf-text)] outline-none [font-family:var(--pf-font-body)] focus:border-[var(--pf-red)]"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="bundle-price" className="ml-1 block text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                      Prix imposé (facultatif)
+                    </label>
+                    <input
+                      id="bundle-price"
+                      type="number"
+                      value={bundleForm.price}
+                      onChange={(event) => setBundleForm({ ...bundleForm, price: event.target.value })}
+                      placeholder="Vide = calcul automatique"
+                      className="mt-2 w-full rounded-lg border border-[var(--pf-line)] bg-[var(--pf-ink)] px-4 py-3 text-sm text-[var(--pf-text)] outline-none [font-family:var(--pf-font-body)] focus:border-[var(--pf-red)]"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="bundle-currency" className="ml-1 block text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                      Devise
+                    </label>
+                    <select
+                      id="bundle-currency"
+                      value={bundleForm.currency}
+                      onChange={(event) => setBundleForm({ ...bundleForm, currency: event.target.value })}
+                      className="mt-2 w-full rounded-lg border border-[var(--pf-line)] bg-[var(--pf-ink)] px-4 py-3 text-sm text-[var(--pf-text)] outline-none [font-family:var(--pf-font-body)] focus:border-[var(--pf-red)]"
+                    >
+                      <option value="XOF">FCFA (XOF)</option>
+                      <option value="XAF">FCFA (XAF)</option>
+                      <option value="EUR">Euro</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label htmlFor="bundle-status" className="ml-1 block text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                      Statut
+                    </label>
+                    <select
+                      id="bundle-status"
+                      value={bundleForm.status}
+                      onChange={(event) => setBundleForm({ ...bundleForm, status: event.target.value })}
+                      className="mt-2 w-full rounded-lg border border-[var(--pf-line)] bg-[var(--pf-ink)] px-4 py-3 text-sm text-[var(--pf-text)] outline-none [font-family:var(--pf-font-body)] focus:border-[var(--pf-red)]"
+                    >
+                      <option value="published">Publié</option>
+                      <option value="draft">Brouillon</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label htmlFor="bundle-order" className="ml-1 block text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                      Ordre d’affichage
+                    </label>
+                    <input
+                      id="bundle-order"
+                      type="number"
+                      value={bundleForm.order}
+                      onChange={(event) => setBundleForm({ ...bundleForm, order: event.target.value })}
+                      className="mt-2 w-full rounded-lg border border-[var(--pf-line)] bg-[var(--pf-ink)] px-4 py-3 text-sm text-[var(--pf-text)] outline-none [font-family:var(--pf-font-body)] focus:border-[var(--pf-red)]"
+                    />
+                  </div>
+
+                  <div className="flex items-end">
+                    <label className="flex items-center gap-3 text-sm [font-family:var(--pf-font-body)] text-[var(--pf-text)]">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(bundleForm.featured)}
+                        onChange={(event) => setBundleForm({ ...bundleForm, featured: event.target.checked })}
+                        className="h-4 w-4 rounded border-[var(--pf-line)] text-[var(--pf-red)] focus:ring-[var(--pf-red)]"
+                      />
+                      Mettre en avant
+                    </label>
+                  </div>
+
+                  <div className="md:col-span-2">
+                    <p className="ml-1 text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                      Formations incluses * ({bundleForm.productIds.length})
+                    </p>
+                    <div className="mt-2 max-h-52 space-y-2 overflow-y-auto rounded-lg border border-[var(--pf-line)] p-3">
+                      {products.length === 0 ? (
+                        <p className="text-xs [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                          Créez d’abord des formations.
+                        </p>
+                      ) : (
+                        products.map((product) => {
+                          const checked = bundleForm.productIds.includes(product.id);
+                          return (
+                            <label
+                              key={product.id}
+                              className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 text-xs [font-family:var(--pf-font-body)] text-[var(--pf-text)] hover:bg-[var(--pf-ink)]"
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() =>
+                                  setBundleForm((prev) => ({
+                                    ...prev,
+                                    productIds: checked
+                                      ? prev.productIds.filter((id) => id !== product.id)
+                                      : [...prev.productIds, product.id],
+                                  }))
+                                }
+                                className="h-4 w-4 rounded border-[var(--pf-line)] text-[var(--pf-red)] focus:ring-[var(--pf-red)]"
+                              />
+                              <span className="min-w-0 flex-1 truncate">{product.title}</span>
+                              <span className="flex-none text-[10px] text-[var(--pf-text-soft)]">
+                                {formatPrice(product.price, product.currency, 'fr')}
+                              </span>
+                              <span
+                                className="flex-none rounded-full px-2 py-0.5 text-[8px] font-bold uppercase tracking-widest"
+                                style={{
+                                  background: product.status === 'published' ? 'rgba(21, 128, 61, 0.1)' : 'var(--pf-line)',
+                                  color: product.status === 'published' ? 'var(--pf-status-good)' : 'var(--pf-text-soft)',
+                                }}
+                              >
+                                {product.status === 'published'
+                                  ? 'Publié'
+                                  : product.status === 'coming_soon'
+                                    ? 'Bientôt'
+                                    : 'Brouillon'}
+                              </span>
+                            </label>
+                          );
+                        })
+                      )}
+                    </div>
+                    <p className="mt-2 text-[10px] text-[var(--pf-text-soft)] [font-family:var(--pf-font-body)]">
+                      Le pack n’est vendable qu’avec au moins deux formations publiées dans la même devise.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-8 flex gap-4">
+                  <button
+                    type="button"
+                    onClick={closeBundleModal}
+                    className="flex-1 rounded-lg border border-[var(--pf-line)] py-4 text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]"
+                  >
+                    Annuler
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={bundleSaving}
+                    className="flex-1 rounded-lg bg-[var(--pf-red)] py-4 text-[10px] font-black uppercase tracking-widest text-[var(--pf-on-red)] shadow-xl shadow-[var(--pf-red)]/20 disabled:opacity-50 [font-family:var(--pf-font-body)]"
+                  >
+                    {bundleSaving ? 'Enregistrement…' : 'Valider'}
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
       <div className={`rounded-[28px] border border-[var(--pf-line)] bg-[var(--pf-panel)] p-6 ${shopTab !== 'coupons' ? 'hidden' : ''}`}>
         <h2 className="text-lg font-black uppercase tracking-tighter [font-family:var(--pf-font-display)] text-[var(--pf-text)]">
           Codes promo

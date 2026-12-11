@@ -9,4 +9,4 @@ export const SHOP_LEVELS = ['beginner', 'intermediate', 'advanced', 'all'];
 
 export const SHOP_CURRENCIES = ['XOF', 'XAF', 'EUR'];
 
-export const SHOP_STATUSES = ['published', 'draft'];
+export const SHOP_STATUSES = ['published', 'coming_soon', 'draft'];

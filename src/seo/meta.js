@@ -282,30 +282,54 @@ export function buildJsonLdGraph(page, { product = null, description = '', title
   }
 
   if (kind === 'product' && product) {
-    graph.push({
-      '@type': 'Course',
-      '@id': `${canonical}#course`,
-      name: product.title,
-      description: product.description || product.subtitle || '',
+    const availability = product.comingSoon
+      ? 'https://schema.org/PreOrder'
+      : 'https://schema.org/InStock';
+    const offer = {
+      '@type': 'Offer',
       url: canonical,
-      image: product.image ? absoluteUrl(product.image) : absoluteUrl(SITE.logo),
-      inLanguage: lang,
-      provider: { '@id': `${SITE.url}/#business` },
-      instructor: { '@id': `${SITE.url}/#person` },
-      offers: {
-        '@type': 'Offer',
+      price: product.price,
+      priceCurrency: product.currency || 'XOF',
+      availability,
+      seller: { '@id': `${SITE.url}/#business` },
+    };
+
+    if (product.type === 'bundle') {
+      graph.push({
+        '@type': 'Product',
+        '@id': `${canonical}#product`,
+        name: product.title,
+        description: product.description || product.subtitle || '',
         url: canonical,
-        price: product.price,
-        priceCurrency: product.currency || 'XOF',
-        availability: 'https://schema.org/InStock',
-        seller: { '@id': `${SITE.url}/#business` },
-      },
-      hasCourseInstance: {
-        '@type': 'CourseInstance',
-        courseMode: 'online',
-        courseWorkload: product.duration || undefined,
-      },
-    });
+        image: product.image ? absoluteUrl(product.image) : absoluteUrl(SITE.logo),
+        brand: { '@id': `${SITE.url}/#business` },
+        category: 'Bundle',
+        offers: offer,
+        isRelatedTo: (Array.isArray(product.includes) ? product.includes : []).map((item) => ({
+          '@type': 'Course',
+          name: item.title,
+          url: absoluteUrl(localizePath(`/boutique/${item.slug}`, lang)),
+        })),
+      });
+    } else {
+      graph.push({
+        '@type': 'Course',
+        '@id': `${canonical}#course`,
+        name: product.title,
+        description: product.description || product.subtitle || '',
+        url: canonical,
+        image: product.image ? absoluteUrl(product.image) : absoluteUrl(SITE.logo),
+        inLanguage: lang,
+        provider: { '@id': `${SITE.url}/#business` },
+        instructor: { '@id': `${SITE.url}/#person` },
+        offers: offer,
+        hasCourseInstance: {
+          '@type': 'CourseInstance',
+          courseMode: 'online',
+          courseWorkload: product.duration || undefined,
+        },
+      });
+    }
   }
 
   if (kind === 'projects' || kind === 'news' || kind === 'shop') {
@@ -415,20 +439,25 @@ function sitemapEntries(rest, { changefreq, priority, lastmod }) {
   );
 }
 
-/** Build a complete sitemap including published shop products. */
+/** Build a complete sitemap including published shop products and pre-sales. */
 export function buildSitemapXml(products = [], { lastmod = LAST_UPDATED } = {}) {
   const urls = SITEMAP_PAGES.flatMap((page) => sitemapEntries(page.rest, { ...page, lastmod }));
 
   const seen = new Set();
   products
-    .filter((product) => product && product.status === 'published' && product.slug)
+    .filter(
+      (product) =>
+        product &&
+        (product.status === 'published' || product.status === 'coming_soon') &&
+        product.slug
+    )
     .forEach((product) => {
       if (seen.has(product.slug)) return;
       seen.add(product.slug);
       urls.push(
         ...sitemapEntries(`/boutique/${product.slug}`, {
-          changefreq: 'monthly',
-          priority: '0.7',
+          changefreq: product.status === 'coming_soon' ? 'weekly' : 'monthly',
+          priority: product.status === 'coming_soon' ? '0.6' : '0.7',
           lastmod,
         })
       );
