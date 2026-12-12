@@ -1,6 +1,5 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
 import dotenv from 'dotenv';
 
 const ALIASES = {
@@ -119,8 +118,11 @@ export function devApiRoutes() {
 
           decorateResponse(res);
 
-          const moduleUrl = `${pathToFileURL(handlerFile).href}?t=${Date.now()}`;
-          const mod = await import(moduleUrl);
+          // Use Vite's SSR module loader instead of a native `import()` so the
+          // whole API module graph is invalidated when a dependency changes.
+          // A native import with a per-request query string only busts the
+          // handler itself, leaving stale `api/_*.js` modules in Node's cache.
+          const mod = await server.ssrLoadModule(handlerFile, { fixStacktrace: true });
           const handler = mod.default;
 
           if (typeof handler !== 'function') {
