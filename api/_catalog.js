@@ -5,9 +5,21 @@ import {
   sortBundles,
   toPublicBundle,
 } from './_bundles.js';
+import { listPublicReviews, readReviews, summarizeReviews } from './_reviews.js';
 import { fail } from './_supabase.js';
 
 const PUBLIC_PRODUCT_STATUSES = ['published', 'coming_soon'];
+const SEO_REVIEWS_PER_PRODUCT = 5;
+
+function withReviewSummary(product, reviews) {
+  const rating = summarizeReviews(reviews, product.id);
+  if (!rating) return product;
+  return {
+    ...product,
+    rating,
+    reviews: listPublicReviews(reviews, product.id, SEO_REVIEWS_PER_PRODUCT),
+  };
+}
 
 /**
  * Read the full catalogue (products + bundles) and expose public versions.
@@ -15,12 +27,18 @@ const PUBLIC_PRODUCT_STATUSES = ['published', 'coming_soon'];
  * product pages can render packs without a second lookup.
  */
 export async function readCatalog() {
-  const [products, bundles] = await Promise.all([readProducts(), readBundles()]);
+  const [products, bundles, reviews] = await Promise.all([
+    readProducts(),
+    readBundles(),
+    // Reviews are best-effort: a review read failure must not hide the shop.
+    readReviews().catch(() => []),
+  ]);
 
   const publicProducts = sortProducts(
     products
       .filter((product) => PUBLIC_PRODUCT_STATUSES.includes(product.status))
       .map(toPublicProduct)
+      .map((product) => withReviewSummary(product, reviews))
   );
 
   const publicBundles = sortBundles(bundles)

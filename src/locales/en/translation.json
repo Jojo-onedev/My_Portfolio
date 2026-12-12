@@ -292,6 +292,42 @@
     "bundleBadge": "Bundle",
     "includedCourses": "courses included",
     "includes": "Courses included",
+    "faq": {
+      "title": "Frequently asked questions",
+      "default": {
+        "access": {
+          "q": "How do I access the course?",
+          "a": "Once your payment is confirmed, you receive an email with your personal access link."
+        },
+        "payment": {
+          "q": "Is the payment secure?",
+          "a": "Yes, payment is handled by SebPay (Mobile Money or card)."
+        },
+        "installments": {
+          "q": "Can I pay in several installments?",
+          "a": "No, it is a one-time payment."
+        }
+      }
+    },
+    "reviews": {
+      "title": "Buyer reviews",
+      "subtitle": "Verified reviews, published after a confirmed purchase.",
+      "average": "{{rating}}/5",
+      "count": "{{count}} reviews",
+      "verified": "Verified purchase",
+      "verifiedBuyer": "Verified buyer",
+      "formHint": "Your review is verified and will be published after moderation.",
+      "ratingLabel": "Your rating",
+      "ratingRequired": "Choose a rating between 1 and 5 stars.",
+      "starLabel": "{{count}} star(s)",
+      "namePlaceholder": "Display name (optional)",
+      "commentPlaceholder": "What did you think of the course? (optional)",
+      "submit": "Submit my review",
+      "sending": "Sending…",
+      "success": "Thank you! Your review will be published after moderation.",
+      "already": "You have already reviewed this course.",
+      "error": "Unable to submit the review right now."
+    },
     "coupon": {
       "label": "Promo code (optional)",
       "placeholder": "CODE",

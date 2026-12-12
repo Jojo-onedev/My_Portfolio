@@ -15,10 +15,21 @@ import {
   faXmark,
 } from '@fortawesome/free-solid-svg-icons';
 import SEO from '../SEO/SEO';
+import RatingStars from './RatingStars';
 import { formatPrice } from '../../utils/currency';
 import { isSupportedLang } from '../../utils/i18nRouting';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+function formatReviewDate(value, lang) {
+  try {
+    return new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'fr-FR', {
+      dateStyle: 'medium',
+    }).format(new Date(value));
+  } catch {
+    return '';
+  }
+}
 
 const ProductPage = () => {
   const { t, i18n } = useTranslation();
@@ -285,6 +296,22 @@ const ProductPage = () => {
     product.modules && { icon: faLayerGroup, label: `${product.modules} ${t('shop.modules')}` },
   ].filter(Boolean);
   const highlights = Array.isArray(product.highlights) ? product.highlights : [];
+  const rating =
+    product.rating && Number(product.rating.count) > 0 && Number(product.rating.average) > 0
+      ? product.rating
+      : null;
+  const reviews = !isBundle && Array.isArray(product.reviews) ? product.reviews : [];
+  const productFaq = Array.isArray(product.faq)
+    ? product.faq.filter((item) => item?.question && item?.answer)
+    : [];
+  const faqItems =
+    productFaq.length > 0
+      ? productFaq
+      : [
+          { question: t('shop.faq.default.access.q'), answer: t('shop.faq.default.access.a') },
+          { question: t('shop.faq.default.payment.q'), answer: t('shop.faq.default.payment.a') },
+          { question: t('shop.faq.default.installments.q'), answer: t('shop.faq.default.installments.a') },
+        ];
 
   return (
     <>
@@ -372,6 +399,16 @@ const ProductPage = () => {
                 </p>
               )}
 
+              {rating && (
+                <div className="mt-4 flex flex-wrap items-center gap-3">
+                  <RatingStars rating={rating.average} count={rating.count} size="lg" />
+                  <span className="text-xs [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                    {t('shop.reviews.average', { rating: rating.average })} ·{' '}
+                    {t('shop.reviews.count', { count: rating.count })}
+                  </span>
+                </div>
+              )}
+
               {product.description && (
                 <p className="mt-6 whitespace-pre-line text-base leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
                   {product.description}
@@ -442,21 +479,73 @@ const ProductPage = () => {
 
               <div className="mt-12">
                 <h2 className="text-2xl font-black uppercase tracking-tighter [font-family:var(--pf-font-display)] text-[var(--pf-text)]">
-                  FAQ
+                  {t('shop.faq.title')}
                 </h2>
                 <div className="mt-6 space-y-4">
-                  {[
-                    ['Comment accéder à la formation ?', 'Après paiement confirmé, tu reçois un e-mail avec ton lien d’accès personnel.'],
-                    ['Le paiement est-il sécurisé ?', 'Oui, le paiement se fait via SebPay (Mobile Money / carte).'],
-                    ['Puis-je payer en plusieurs fois ?', 'Non, le paiement est unique.'],
-                  ].map(([q, a]) => (
-                    <details key={q} className="rounded-2xl border p-4" style={{ borderColor: 'var(--pf-line)' }}>
-                      <summary className="cursor-pointer text-sm font-bold [font-family:var(--pf-font-body)] text-[var(--pf-text)]">{q}</summary>
-                      <p className="mt-2 text-sm leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">{a}</p>
+                  {faqItems.map((item) => (
+                    <details key={item.question} className="rounded-2xl border p-4" style={{ borderColor: 'var(--pf-line)' }}>
+                      <summary className="cursor-pointer text-sm font-bold [font-family:var(--pf-font-body)] text-[var(--pf-text)]">{item.question}</summary>
+                      <p className="mt-2 whitespace-pre-line text-sm leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">{item.answer}</p>
                     </details>
                   ))}
                 </div>
               </div>
+
+              {reviews.length > 0 && (
+                <div className="mt-12">
+                  <div className="flex flex-wrap items-end justify-between gap-3">
+                    <div>
+                      <h2 className="text-2xl font-black uppercase tracking-tighter [font-family:var(--pf-font-display)] text-[var(--pf-text)]">
+                        {t('shop.reviews.title')}
+                      </h2>
+                      <p className="mt-2 text-xs leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                        {t('shop.reviews.subtitle')}
+                      </p>
+                    </div>
+                    {rating && (
+                      <div className="flex items-center gap-2">
+                        <RatingStars rating={rating.average} />
+                        <span className="text-xs font-bold [font-family:var(--pf-font-body)] text-[var(--pf-text)]">
+                          {t('shop.reviews.average', { rating: rating.average })}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  <ul className="mt-6 space-y-4">
+                    {reviews.map((review) => (
+                      <li
+                        key={review.id}
+                        className="rounded-2xl border p-5"
+                        style={{ borderColor: 'var(--pf-line)', background: 'var(--pf-ink)' }}
+                      >
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                          <RatingStars rating={review.rating} />
+                          <span className="text-sm font-bold [font-family:var(--pf-font-body)] text-[var(--pf-text)]">
+                            {review.author || t('shop.reviews.verifiedBuyer')}
+                          </span>
+                          <span
+                            className="rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)]"
+                            style={{ background: 'rgba(21, 128, 61, 0.1)', color: '#15803d' }}
+                          >
+                            {t('shop.reviews.verified')}
+                          </span>
+                          {review.createdAt && (
+                            <span className="text-[10px] [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                              {formatReviewDate(review.createdAt, lang)}
+                            </span>
+                          )}
+                        </div>
+                        {review.comment && (
+                          <p className="mt-3 whitespace-pre-line text-sm leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                            {review.comment}
+                          </p>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
 
             <aside
@@ -540,6 +629,16 @@ const ProductPage = () => {
                 </div>
               ) : (
                 <>
+                  {rating && (
+                    <div className="mb-4 flex items-center gap-2">
+                      <RatingStars rating={rating.average} count={rating.count} />
+                      <span className="text-[11px] [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                        {t('shop.reviews.average', { rating: rating.average })} ·{' '}
+                        {t('shop.reviews.count', { count: rating.count })}
+                      </span>
+                    </div>
+                  )}
+
                   <p className="text-[10px] font-bold uppercase tracking-[0.3em] [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
                     {t('shop.price')}
                   </p>

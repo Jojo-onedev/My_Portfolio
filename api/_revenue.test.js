@@ -15,7 +15,7 @@ import {
   isValidWaitlistEmail,
   normalizeWaitlistEntry,
 } from './_waitlist.js';
-import { normalizeProduct, toPublicProduct } from './_shopData.js';
+import { normalizeProduct, normalizeFaq, toPublicProduct } from './_shopData.js';
 
 const PRODUCTS = [
   {
@@ -218,5 +218,20 @@ describe('public product mapping', () => {
     expect(publicProduct.comingSoon).toBe(true);
     expect(publicProduct.accessLink).toBeUndefined();
     expect(publicProduct.type).toBe('product');
+  });
+
+  it('normalizes a per-product FAQ and drops incomplete rows', () => {
+    const faq = normalizeFaq([
+      { question: 'Comment accéder ?', answer: 'Par e-mail.' },
+      { question: 'Sans réponse' },
+      { answer: 'Sans question' },
+      null,
+      { question: '  Puis-je payer en plusieurs fois ? ', answer: ' Non. ' },
+    ]);
+    expect(faq).toEqual([
+      { question: 'Comment accéder ?', answer: 'Par e-mail.' },
+      { question: 'Puis-je payer en plusieurs fois ?', answer: 'Non.' },
+    ]);
+    expect(normalizeProduct({ title: 'Formation', faq }).faq).toEqual(faq);
   });
 });

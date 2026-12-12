@@ -8,6 +8,7 @@ import {
   faTag,
 } from '@fortawesome/free-solid-svg-icons';
 import { formatPrice } from '../../utils/currency';
+import RatingStars from './RatingStars';
 
 const ProductCard = ({ product, lang, t }) => {
   const price = formatPrice(product.price, product.currency, lang);
@@ -16,6 +17,10 @@ const ProductCard = ({ product, lang, t }) => {
   const isBundle = product.type === 'bundle';
   const isComingSoon = Boolean(product.comingSoon) || product.status === 'coming_soon';
   const includedCount = Array.isArray(product.includes) ? product.includes.length : 0;
+  const rating =
+    !isBundle && product.rating && Number(product.rating.count) > 0 && Number(product.rating.average) > 0
+      ? product.rating
+      : null;
 
   return (
     <Link
@@ -82,6 +87,16 @@ const ProductCard = ({ product, lang, t }) => {
         <p className="mt-2 line-clamp-2 text-sm leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
           {product.subtitle || product.description}
         </p>
+
+        {rating && (
+          <div className="mt-3 flex items-center gap-2">
+            <RatingStars rating={rating.average} />
+            <span className="text-[10px] [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+              {t('shop.reviews.average', { rating: rating.average })} ·{' '}
+              {t('shop.reviews.count', { count: rating.count })}
+            </span>
+          </div>
+        )}
 
         <div className="mt-4 flex flex-wrap gap-4 text-xs font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
           {isBundle && includedCount > 0 && (

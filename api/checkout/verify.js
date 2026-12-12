@@ -2,6 +2,7 @@ import { findCatalogItem } from '../_catalog.js';
 import { getSebpayConfig, retrieveCheckoutSession, SebpayError } from '../_sebpay.js';
 import { buildAccessUrl, isAccessRevoked } from '../_accessLinks.js';
 import { findOrder, markCouponUsed } from '../_shopOrders.js';
+import { readReviews } from '../_reviews.js';
 import { enforceRateLimit } from '../_rateLimit.js';
 
 /**
@@ -15,6 +16,7 @@ async function getApprovedAccess(session) {
     productTitle: null,
     productSlug: null,
     productType: 'product',
+    reviewProducts: [],
   };
 
   if (session.transaction_status !== 'approved') return empty;
@@ -50,6 +52,11 @@ async function getApprovedAccess(session) {
       productTitle: catalogItem.title,
       productSlug: catalogItem.item.slug || null,
       productType: catalogItem.type,
+      reviewProducts: catalogItem.includedProducts.map((product) => ({
+        id: product.id,
+        title: product.title,
+        slug: product.slug || null,
+      })),
     };
   } catch (error) {
     console.error('Access link lookup error:', error?.message || error);
@@ -91,6 +98,22 @@ export default async function handler(req, res) {
     const access = await getApprovedAccess(session);
     const approved = session.transaction_status === 'approved';
 
+    let reviewedProductIds = [];
+    if (approved) {
+      try {
+        const reviews = await readReviews();
+        reviewedProductIds = reviews
+          .filter(
+            (review) =>
+              String(review.sessionId) === String(sessionId) &&
+              review.status !== 'rejected'
+          )
+          .map((review) => review.productId);
+      } catch (error) {
+        console.error('Review lookup error:', error?.message || error);
+      }
+    }
+
     if (approved) {
       try {
         const order = await findOrder(sessionId);
@@ -124,6 +147,8 @@ export default async function handler(req, res) {
       expiresAt: session.expires_at,
       accessLink: access.accessLink,
       accessLinks: access.accessLinks,
+      reviewProducts: access.reviewProducts,
+      reviewedProductIds,
       invoiceAvailable: approved,
       invoiceUrl: approved
         ? `/api/checkout/invoice?session_id=${encodeURIComponent(session.id)}`

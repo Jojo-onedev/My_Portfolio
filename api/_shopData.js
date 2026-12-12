@@ -27,6 +27,21 @@ function normalizeHighlights(value) {
     .filter(Boolean);
 }
 
+/** Per-product FAQ: `[{ question, answer }]`, capped to keep payloads small. */
+export function normalizeFaq(value) {
+  const items = Array.isArray(value) ? value : [];
+
+  return items
+    .map((item) => {
+      if (!item || typeof item !== 'object') return null;
+      const question = toText(item.question).slice(0, 200);
+      const answer = toText(item.answer).slice(0, 1500);
+      return question && answer ? { question, answer } : null;
+    })
+    .filter(Boolean)
+    .slice(0, 20);
+}
+
 /** Sanitize a product coming from the admin (or legacy data). */
 export function normalizeProduct(raw = {}, index = 0) {
   const title = toText(raw.title);
@@ -52,6 +67,7 @@ export function normalizeProduct(raw = {}, index = 0) {
     modules: modules ? Math.round(modules) : null,
     format: toText(raw.format),
     highlights: normalizeHighlights(raw.highlights),
+    faq: normalizeFaq(raw.faq),
     paymentLink: toText(raw.paymentLink),
     accessLink: toText(raw.accessLink),
     status: SHOP_STATUSES.includes(raw.status) ? raw.status : 'published',

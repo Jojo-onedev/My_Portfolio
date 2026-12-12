@@ -294,40 +294,85 @@ export function buildJsonLdGraph(page, { product = null, description = '', title
       seller: { '@id': `${SITE.url}/#business` },
     };
 
-    if (product.type === 'bundle') {
+    const faq = Array.isArray(product.faq) ? product.faq.filter((item) => item?.question && item?.answer) : [];
+    const productNode =
+      product.type === 'bundle'
+        ? {
+            '@type': 'Product',
+            '@id': `${canonical}#product`,
+            name: product.title,
+            description: product.description || product.subtitle || '',
+            url: canonical,
+            image: product.image ? absoluteUrl(product.image) : absoluteUrl(SITE.logo),
+            brand: { '@id': `${SITE.url}/#business` },
+            category: 'Bundle',
+            offers: offer,
+            isRelatedTo: (Array.isArray(product.includes) ? product.includes : []).map((item) => ({
+              '@type': 'Course',
+              name: item.title,
+              url: absoluteUrl(localizePath(`/boutique/${item.slug}`, lang)),
+            })),
+          }
+        : {
+            '@type': 'Course',
+            '@id': `${canonical}#course`,
+            name: product.title,
+            description: product.description || product.subtitle || '',
+            url: canonical,
+            image: product.image ? absoluteUrl(product.image) : absoluteUrl(SITE.logo),
+            inLanguage: lang,
+            provider: { '@id': `${SITE.url}/#business` },
+            instructor: { '@id': `${SITE.url}/#person` },
+            offers: offer,
+            hasCourseInstance: {
+              '@type': 'CourseInstance',
+              courseMode: 'online',
+              courseWorkload: product.duration || undefined,
+            },
+          };
+
+    // Reviews are only included when they come from verified, approved buyers.
+    // Google forbids self-serving or fabricated review markup.
+    const rating = product.rating;
+    if (rating && Number(rating.count) > 0 && Number(rating.average) > 0) {
+      productNode.aggregateRating = {
+        '@type': 'AggregateRating',
+        ratingValue: Number(rating.average),
+        reviewCount: Number(rating.count),
+        bestRating: 5,
+        worstRating: 1,
+      };
+
+      const snippets = (Array.isArray(product.reviews) ? product.reviews : [])
+        .filter((review) => review && Number(review.rating) >= 1)
+        .slice(0, 5)
+        .map((review) => ({
+          '@type': 'Review',
+          author: { '@type': 'Person', name: review.author || 'Acheteur vérifié' },
+          reviewRating: {
+            '@type': 'Rating',
+            ratingValue: Number(review.rating),
+            bestRating: 5,
+            worstRating: 1,
+          },
+          ...(review.comment ? { reviewBody: review.comment } : {}),
+          ...(review.createdAt ? { datePublished: review.createdAt } : {}),
+        }));
+
+      if (snippets.length > 0) productNode.review = snippets;
+    }
+
+    graph.push(productNode);
+
+    if (faq.length > 0) {
       graph.push({
-        '@type': 'Product',
-        '@id': `${canonical}#product`,
-        name: product.title,
-        description: product.description || product.subtitle || '',
-        url: canonical,
-        image: product.image ? absoluteUrl(product.image) : absoluteUrl(SITE.logo),
-        brand: { '@id': `${SITE.url}/#business` },
-        category: 'Bundle',
-        offers: offer,
-        isRelatedTo: (Array.isArray(product.includes) ? product.includes : []).map((item) => ({
-          '@type': 'Course',
-          name: item.title,
-          url: absoluteUrl(localizePath(`/boutique/${item.slug}`, lang)),
+        '@type': 'FAQPage',
+        '@id': `${canonical}#faq`,
+        mainEntity: faq.map((item) => ({
+          '@type': 'Question',
+          name: item.question,
+          acceptedAnswer: { '@type': 'Answer', text: item.answer },
         })),
-      });
-    } else {
-      graph.push({
-        '@type': 'Course',
-        '@id': `${canonical}#course`,
-        name: product.title,
-        description: product.description || product.subtitle || '',
-        url: canonical,
-        image: product.image ? absoluteUrl(product.image) : absoluteUrl(SITE.logo),
-        inLanguage: lang,
-        provider: { '@id': `${SITE.url}/#business` },
-        instructor: { '@id': `${SITE.url}/#person` },
-        offers: offer,
-        hasCourseInstance: {
-          '@type': 'CourseInstance',
-          courseMode: 'online',
-          courseWorkload: product.duration || undefined,
-        },
       });
     }
   }

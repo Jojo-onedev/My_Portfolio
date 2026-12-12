@@ -292,6 +292,42 @@
     "bundleBadge": "Pack",
     "includedCourses": "formations incluses",
     "includes": "Formations incluses",
+    "faq": {
+      "title": "Questions fréquentes",
+      "default": {
+        "access": {
+          "q": "Comment accéder à la formation ?",
+          "a": "Après paiement confirmé, tu reçois un e-mail avec ton lien d’accès personnel."
+        },
+        "payment": {
+          "q": "Le paiement est-il sécurisé ?",
+          "a": "Oui, le paiement se fait via SebPay (Mobile Money / carte)."
+        },
+        "installments": {
+          "q": "Puis-je payer en plusieurs fois ?",
+          "a": "Non, le paiement est unique."
+        }
+      }
+    },
+    "reviews": {
+      "title": "Avis des acheteurs",
+      "subtitle": "Avis vérifiés, publiés après un achat confirmé.",
+      "average": "{{rating}}/5",
+      "count": "{{count}} avis",
+      "verified": "Achat vérifié",
+      "verifiedBuyer": "Acheteur vérifié",
+      "formHint": "Votre avis est vérifié et sera publié après validation.",
+      "ratingLabel": "Votre note",
+      "ratingRequired": "Choisissez une note entre 1 et 5 étoiles.",
+      "starLabel": "{{count}} étoile(s)",
+      "namePlaceholder": "Nom affiché (facultatif)",
+      "commentPlaceholder": "Qu’avez-vous pensé de la formation ? (facultatif)",
+      "submit": "Envoyer mon avis",
+      "sending": "Envoi…",
+      "success": "Merci ! Votre avis sera publié après validation.",
+      "already": "Vous avez déjà laissé un avis sur cette formation.",
+      "error": "Impossible d’envoyer l’avis pour le moment."
+    },
     "coupon": {
       "label": "Code promo (facultatif)",
       "placeholder": "CODE",

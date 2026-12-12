@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   absoluteUrl,
+  buildJsonLdGraph,
   buildMeta,
   buildSitemapXml,
   canonicalFor,
@@ -122,5 +123,111 @@ describe('helpers', () => {
   it('keeps canonical URLs for product aliases', () => {
     const page = resolvePage('/fr/boutique/42');
     expect(canonicalFor(page, product)).toBe(`${SITE.url}/fr/boutique/react-de-zero`);
+  });
+});
+
+const REVIEWED_PRODUCT = {
+  ...product,
+  id: 'p1',
+  type: 'product',
+  faq: [
+    { question: 'Comment accéder ?', answer: 'Par e-mail après paiement.' },
+    { question: 'Puis-je payer en plusieurs fois ?', answer: 'Non.' },
+  ],
+  rating: { average: 4.5, count: 2 },
+  reviews: [
+    {
+      id: 'r1',
+      productId: 'p1',
+      rating: 5,
+      comment: 'Très clair.',
+      author: 'Awa',
+      createdAt: '2026-12-01T10:00:00.000Z',
+    },
+    {
+      id: 'r2',
+      productId: 'p1',
+      rating: 4,
+      comment: '',
+      author: 'Koffi',
+      createdAt: '2026-12-02T10:00:00.000Z',
+    },
+  ],
+};
+
+function graphFor(entry) {
+  const page = resolvePage(`/fr/boutique/${entry.slug}`);
+  return buildJsonLdGraph(page, {
+    product: entry,
+    title: entry.title,
+    description: entry.subtitle,
+  })['@graph'];
+}
+
+describe('product structured data', () => {
+  it('adds verified aggregate ratings and review snippets', () => {
+    const graph = graphFor(REVIEWED_PRODUCT);
+    const course = graph.find((node) => node['@type'] === 'Course');
+
+    expect(course.aggregateRating).toMatchObject({
+      ratingValue: 4.5,
+      reviewCount: 2,
+      bestRating: 5,
+      worstRating: 1,
+    });
+    expect(course.review).toHaveLength(2);
+    expect(course.review[0].reviewRating.ratingValue).toBe(5);
+    expect(course.review[1].reviewBody).toBeUndefined();
+  });
+
+  it('adds a FAQPage only when the product has its own FAQ', () => {
+    const graph = graphFor(REVIEWED_PRODUCT);
+    const faq = graph.find((node) => node['@type'] === 'FAQPage');
+    expect(faq.mainEntity).toHaveLength(2);
+    expect(faq.mainEntity[0].name).toBe('Comment accéder ?');
+
+    const noFaq = graphFor({ ...REVIEWED_PRODUCT, faq: [] });
+    expect(noFaq.some((node) => node['@type'] === 'FAQPage')).toBe(false);
+  });
+
+  it('omits ratings when there is no approved review', () => {
+    const graph = graphFor({ ...REVIEWED_PRODUCT, rating: null, reviews: [] });
+    const course = graph.find((node) => node['@type'] === 'Course');
+    expect(course.aggregateRating).toBeUndefined();
+    expect(course.review).toBeUndefined();
+  });
+
+  it('keeps bundle pages on Product schema with their FAQ', () => {
+    const bundle = {
+      ...REVIEWED_PRODUCT,
+      type: 'bundle',
+      includes: [{ id: 'p1', title: 'Créer', slug: 'creer' }],
+      rating: null,
+      reviews: [],
+    };
+    const graph = graphFor(bundle);
+    expect(graph.some((node) => node['@type'] === 'Product')).toBe(true);
+    expect(graph.some((node) => node['@type'] === 'FAQPage')).toBe(true);
+  });
+});
+
+describe('review-aware metadata', () => {
+  it('indexes a published product page with its FAQ and reviews', () => {
+    const meta = buildMeta('/fr/boutique/react-de-zero', {
+      products: [REVIEWED_PRODUCT],
+      productsReady: true,
+    });
+    expect(meta.noindex).toBe(false);
+    expect(meta.title).toContain(REVIEWED_PRODUCT.title);
+    expect(JSON.stringify(meta.jsonLd)).toContain('AggregateRating');
+    expect(JSON.stringify(meta.jsonLd)).toContain('FAQPage');
+  });
+
+  it('noindexes an unknown product when the catalogue loaded successfully', () => {
+    const meta = buildMeta('/fr/boutique/inconnu', {
+      products: [REVIEWED_PRODUCT],
+      productsReady: true,
+    });
+    expect(meta.noindex).toBe(true);
   });
 });

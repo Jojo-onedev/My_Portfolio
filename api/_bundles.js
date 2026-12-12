@@ -1,5 +1,6 @@
 import { supabase } from './_supabase.js';
 import { slugify } from '../src/utils/slug.js';
+import { normalizeFaq } from './_shopData.js';
 
 /**
  * Packs / bundles are stored in the existing `settings` table as a JSON string
@@ -38,6 +39,7 @@ export function normalizeBundle(raw = {}, index = 0) {
     subtitle: toText(raw.subtitle),
     description: toText(raw.description),
     image: toText(raw.image),
+    faq: normalizeFaq(raw.faq),
     productIds,
     discountPercent: clampDiscount(raw.discountPercent),
     price: toPositiveNumber(raw.price),
@@ -124,6 +126,7 @@ export function toPublicBundle(bundle, pricing) {
     ) || null,
     format: '',
     highlights: [],
+    faq: Array.isArray(bundle.faq) ? bundle.faq : [],
     productIds: bundle.productIds,
     includes: pricing.included.map((product) => ({
       id: product.id,

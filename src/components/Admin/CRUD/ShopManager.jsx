@@ -51,8 +51,32 @@ const EMPTY_BUNDLE = {
 const createProductId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 const createBundleId = () => `bundle-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
-const FIELDS = [
-  { key: 'title', label: 'Titre', type: 'text', required: true, full: true, placeholder: 'Ex : Lancer et vendre sa première formation en ligne' },
+const formatFaqText = (faq) =>
+  (Array.isArray(faq) ? faq : [])
+    .map((item) => `${item.question || ''} | ${item.answer || ''}`.trim())
+    .filter((line) => line !== '|')
+    .join('\n');
+
+const parseFaqText = (text) =>
+  String(text || '')
+    .split('\n')
+    .map((line) => {
+      const index = line.indexOf('|');
+      if (index < 0) return null;
+      const question = line.slice(0, index).trim();
+      const answer = line.slice(index + 1).trim();
+      return question && answer ? { question, answer } : null;
+    })
+    .filter(Boolean)
+    .slice(0, 20);
+
+const REVIEW_STATUS_LABELS = {
+  pending: 'En attente',
+  approved: 'Publié',
+  rejected: 'Rejeté',
+};
+
+const FIELDS = [  { key: 'title', label: 'Titre', type: 'text', required: true, full: true, placeholder: 'Ex : Lancer et vendre sa première formation en ligne' },
   { key: 'slug', label: 'Slug (URL)', type: 'text', placeholder: 'Généré depuis le titre si vide' },
   { key: 'subtitle', label: 'Accroche', type: 'text', full: true, placeholder: 'Une phrase qui résume la promesse de la formation' },
   { key: 'description', label: 'Description', type: 'textarea', rows: 5, full: true, placeholder: 'Décrivez la formation, le public visé et les résultats attendus…' },
@@ -65,6 +89,7 @@ const FIELDS = [
   { key: 'modules', label: 'Nombre de modules', type: 'number', placeholder: 'Ex : 8' },
   { key: 'format', label: 'Format', type: 'text', placeholder: 'Ex : Vidéo + PDF + groupe privé' },
   { key: 'highlights', label: 'Programme (une ligne = un point)', type: 'textarea', rows: 4, full: true, placeholder: 'Module 1 : …\nModule 2 : …' },
+  { key: 'faqText', label: 'FAQ (une ligne = Question | Réponse)', type: 'textarea', rows: 6, full: true, placeholder: 'Comment accéder à la formation ? | Après paiement, vous recevez un e-mail avec votre lien personnel.\nPuis-je payer en plusieurs fois ? | Non, le paiement est unique.' },
   { key: 'paymentLink', label: 'Lien de paiement de secours (facultatif)', type: 'text', full: true, placeholder: 'Utilisé si SebPay est indisponible' },
   { key: 'accessLink', label: 'Lien d’accès à la formation (privé)', type: 'text', full: true, placeholder: 'Google Drive, Notion, espace membre… jamais affiché publiquement' },
   { key: 'status', label: 'Statut', type: 'select', options: [['published', 'Publié'], ['coming_soon', 'Bientôt disponible (pré-vente)'], ['draft', 'Brouillon']] },
@@ -112,6 +137,11 @@ const ShopManager = () => {
   const [waitlistLoading, setWaitlistLoading] = useState(true);
   const [waitlistFeedback, setWaitlistFeedback] = useState(null);
   const [waitlistBusy, setWaitlistBusy] = useState('');
+  const [reviews, setReviews] = useState([]);
+  const [reviewsLoading, setReviewsLoading] = useState(true);
+  const [reviewFilter, setReviewFilter] = useState('pending');
+  const [reviewFeedback, setReviewFeedback] = useState(null);
+  const [reviewBusy, setReviewBusy] = useState('');
   const [auditEntries, setAuditEntries] = useState([]);
   const [auditLoading, setAuditLoading] = useState(false);
   const [noteDrafts, setNoteDrafts] = useState({});
@@ -214,6 +244,19 @@ const ShopManager = () => {
     }
   }, []);
 
+  const loadReviews = useCallback(async () => {
+    setReviewsLoading(true);
+    try {
+      const res = await adminFetch('/api/admin/shop/reviews');
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) setReviews(Array.isArray(data.reviews) ? data.reviews : []);
+    } catch {
+      // ignore
+    } finally {
+      setReviewsLoading(false);
+    }
+  }, []);
+
   const loadAudit = useCallback(async () => {
     setAuditLoading(true);
     try {
@@ -277,13 +320,14 @@ const ShopManager = () => {
       setBundleForm({
         ...EMPTY_BUNDLE,
         ...bundle,
+        faqText: formatFaqText(bundle.faq),
         productIds: Array.isArray(bundle.productIds) ? bundle.productIds : [],
         price: bundle.price ?? '',
         discountPercent: bundle.discountPercent ?? 10,
       });
     } else {
       setEditingBundleId(null);
-      setBundleForm({ ...EMPTY_BUNDLE, order: bundles.length });
+      setBundleForm({ ...EMPTY_BUNDLE, faqText: '', order: bundles.length });
     }
     setIsBundleModalOpen(true);
   };
@@ -307,13 +351,15 @@ const ShopManager = () => {
       return;
     }
 
+    const { faqText, ...bundleFields } = bundleForm;
     const payload = {
-      ...bundleForm,
+      ...bundleFields,
       id: editingBundleId || createBundleId(),
       title: String(bundleForm.title).trim(),
       slug: slugify(bundleForm.slug || bundleForm.title),
       price: bundleForm.price === '' ? null : Number(bundleForm.price),
       discountPercent: Number(bundleForm.discountPercent) || 0,
+      faq: parseFaqText(faqText),
       order: bundleForm.order === '' ? 0 : Number(bundleForm.order),
     };
 
@@ -397,13 +443,58 @@ const ShopManager = () => {
     }
   };
 
+  const moderateReview = async (review, status) => {
+    if (!review?.id) return;
+    setReviewBusy(`${review.id}-${status}`);
+    setReviewFeedback(null);
+    try {
+      const res = await adminFetch('/api/admin/shop/reviews', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: review.id, status }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Erreur');
+      setReviews(Array.isArray(data.reviews) ? data.reviews : []);
+      setReviewFeedback({
+        type: 'success',
+        message: status === 'approved' ? 'Avis publié.' : 'Avis rejeté.',
+      });
+    } catch (error) {
+      setReviewFeedback({ type: 'error', message: error.message });
+    } finally {
+      setReviewBusy('');
+    }
+  };
+
+  const deleteReview = async (review) => {
+    if (!review?.id) return;
+    if (!window.confirm('Supprimer définitivement cet avis ?')) return;
+    setReviewBusy(`${review.id}-delete`);
+    setReviewFeedback(null);
+    try {
+      const res = await adminFetch(`/api/admin/shop/reviews?id=${encodeURIComponent(review.id)}`, {
+        method: 'DELETE',
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Erreur');
+      setReviews(Array.isArray(data.reviews) ? data.reviews : []);
+      setReviewFeedback({ type: 'success', message: 'Avis supprimé.' });
+    } catch (error) {
+      setReviewFeedback({ type: 'error', message: error.message });
+    } finally {
+      setReviewBusy('');
+    }
+  };
+
   useEffect(() => {
     Promise.resolve().then(() => loadOrders());
     Promise.resolve().then(() => loadCoupons());
     Promise.resolve().then(() => loadAudit());
     Promise.resolve().then(() => loadBundles());
     Promise.resolve().then(() => loadWaitlist());
-  }, [loadOrders, loadCoupons, loadAudit, loadBundles, loadWaitlist]);
+    Promise.resolve().then(() => loadReviews());
+  }, [loadOrders, loadCoupons, loadAudit, loadBundles, loadWaitlist, loadReviews]);
 
   useEffect(() => {
     let active = true;
@@ -439,6 +530,7 @@ const ShopManager = () => {
         oldPrice: product.oldPrice ?? '',
         modules: product.modules ?? '',
         highlights: Array.isArray(product.highlights) ? product.highlights.join('\n') : (product.highlights || ''),
+        faqText: formatFaqText(product.faq),
       });
     } else {
       setEditingId(null);
@@ -473,8 +565,9 @@ const ShopManager = () => {
       return;
     }
 
+    const { faqText, ...productFields } = formData;
     const nextProduct = {
-      ...formData,
+      ...productFields,
       id: editingId || createProductId(),
       title: String(formData.title).trim(),
       slug: slugify(formData.slug || formData.title),
@@ -486,6 +579,7 @@ const ShopManager = () => {
         .split('\n')
         .map((item) => item.trim())
         .filter(Boolean),
+      faq: parseFaqText(faqText),
     };
 
     setProducts((current) => (
@@ -821,6 +915,7 @@ const ShopManager = () => {
           ['products', 'Formations'],
           ['bundles', 'Packs'],
           ['waitlist', 'Liste d’attente'],
+          ['reviews', 'Avis'],
           ['orders', 'Commandes'],
           ['coupons', 'Codes promo'],
           ['audit', 'Journal'],
@@ -1378,6 +1473,143 @@ const ShopManager = () => {
         )}
       </div>
 
+      <div className={`rounded-[28px] border border-[var(--pf-line)] bg-[var(--pf-panel)] p-6 ${shopTab !== 'reviews' ? 'hidden' : ''}`}>
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div>
+            <h2 className="text-lg font-black uppercase tracking-tighter [font-family:var(--pf-font-display)] text-[var(--pf-text)]">
+              Avis des acheteurs
+            </h2>
+            <p className="mt-1 text-xs leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+              Les avis sont déposés après un paiement confirmé. Validez-les avant publication.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <select
+              value={reviewFilter}
+              onChange={(event) => setReviewFilter(event.target.value)}
+              aria-label="Filtrer les avis"
+              className="rounded-full border border-[var(--pf-line)] bg-[var(--pf-ink)] px-4 py-3 text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text)]"
+            >
+              <option value="">Tous</option>
+              <option value="pending">En attente</option>
+              <option value="approved">Publiés</option>
+              <option value="rejected">Rejetés</option>
+            </select>
+            <button
+              type="button"
+              onClick={loadReviews}
+              className="rounded-full border border-[var(--pf-line)] px-5 py-3 text-[10px] font-bold uppercase tracking-widest text-[var(--pf-text)] [font-family:var(--pf-font-body)]"
+            >
+              Actualiser
+            </button>
+          </div>
+        </div>
+
+        {reviewFeedback && (
+          <p
+            className="mt-4 text-xs font-bold [font-family:var(--pf-font-body)]"
+            style={{ color: reviewFeedback.type === 'success' ? 'var(--pf-status-good)' : 'var(--pf-status-bad)' }}
+            role="status"
+          >
+            {reviewFeedback.message}
+          </p>
+        )}
+
+        {reviewsLoading ? (
+          <p className="mt-6 text-xs text-[var(--pf-text-soft)] [font-family:var(--pf-font-body)]">Chargement…</p>
+        ) : reviews.length === 0 ? (
+          <p className="mt-6 rounded-2xl border border-[var(--pf-line)] px-5 py-6 text-center text-xs [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+            Aucun avis pour le moment.
+          </p>
+        ) : (
+          <div className="mt-6 space-y-3">
+            {reviews
+              .filter((review) => !reviewFilter || review.status === reviewFilter)
+              .map((review) => (
+                <div
+                  key={review.id}
+                  className="rounded-2xl border border-[var(--pf-line)] bg-[var(--pf-ink)] p-4"
+                >
+                  <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <p className="truncate text-sm font-bold [font-family:var(--pf-font-body)] text-[var(--pf-text)]">
+                          {review.productTitle || review.productId}
+                        </p>
+                        <span
+                          className="flex-none rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)]"
+                          style={{
+                            background:
+                              review.status === 'approved'
+                                ? 'rgba(21, 128, 61, 0.1)'
+                                : review.status === 'rejected'
+                                  ? 'rgba(185, 28, 28, 0.1)'
+                                  : 'rgba(180, 83, 9, 0.12)',
+                            color:
+                              review.status === 'approved'
+                                ? 'var(--pf-status-good)'
+                                : review.status === 'rejected'
+                                  ? 'var(--pf-status-bad)'
+                                  : '#b45309',
+                          }}
+                        >
+                          {REVIEW_STATUS_LABELS[review.status] || review.status}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-[10px] uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                        <span aria-label={`${review.rating} sur 5`}>
+                          {'★'.repeat(review.rating)}
+                          {'☆'.repeat(5 - review.rating)}
+                        </span>
+                        {' · '}
+                        {review.author || 'Acheteur vérifié'}
+                        {' · '}
+                        {formatOrderDate(review.createdAt)}
+                      </p>
+                      {review.comment && (
+                        <p className="mt-2 whitespace-pre-line text-xs leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                          {review.comment}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="flex flex-none flex-wrap items-center gap-2">
+                      {review.status !== 'approved' && (
+                        <button
+                          type="button"
+                          onClick={() => moderateReview(review, 'approved')}
+                          disabled={reviewBusy === `${review.id}-approved`}
+                          className="rounded-full bg-[var(--pf-red)] px-3 py-1.5 text-[9px] font-black uppercase tracking-widest text-[var(--pf-on-red)] disabled:opacity-40"
+                        >
+                          Approuver
+                        </button>
+                      )}
+                      {review.status !== 'rejected' && (
+                        <button
+                          type="button"
+                          onClick={() => moderateReview(review, 'rejected')}
+                          disabled={reviewBusy === `${review.id}-rejected`}
+                          className="rounded-full border border-[var(--pf-line)] px-3 py-1.5 text-[9px] font-bold uppercase tracking-widest text-[var(--pf-text-soft)] disabled:opacity-40"
+                        >
+                          Rejeter
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => deleteReview(review)}
+                        disabled={reviewBusy === `${review.id}-delete`}
+                        className="rounded-full border border-[var(--pf-line)] px-3 py-1.5 text-[9px] font-bold uppercase tracking-widest text-[var(--pf-status-bad)] disabled:opacity-40"
+                      >
+                        Supprimer
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+          </div>
+        )}
+      </div>
+
       <AnimatePresence>
         {isModalOpen && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-6">
@@ -1590,6 +1822,20 @@ const ShopManager = () => {
                       value={bundleForm.description}
                       onChange={(event) => setBundleForm({ ...bundleForm, description: event.target.value })}
                       placeholder="Décrivez ce que le pack apporte…"
+                      className="mt-2 w-full rounded-lg border border-[var(--pf-line)] bg-[var(--pf-ink)] px-4 py-3 text-sm text-[var(--pf-text)] outline-none [font-family:var(--pf-font-body)] focus:border-[var(--pf-red)]"
+                    />
+                  </div>
+
+                  <div className="md:col-span-2">
+                    <label htmlFor="bundle-faq" className="ml-1 block text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                      FAQ (une ligne = Question | Réponse)
+                    </label>
+                    <textarea
+                      id="bundle-faq"
+                      rows={6}
+                      value={bundleForm.faqText || ''}
+                      onChange={(event) => setBundleForm({ ...bundleForm, faqText: event.target.value })}
+                      placeholder="Comment accéder aux formations ? | Après paiement, vous recevez un e-mail avec vos liens personnels."
                       className="mt-2 w-full rounded-lg border border-[var(--pf-line)] bg-[var(--pf-ink)] px-4 py-3 text-sm text-[var(--pf-text)] outline-none [font-family:var(--pf-font-body)] focus:border-[var(--pf-red)]"
                     />
                   </div>
