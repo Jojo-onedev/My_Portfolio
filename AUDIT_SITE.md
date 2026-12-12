@@ -176,6 +176,38 @@ CI GitHub Actions : lint + test + build sur chaque PR, et Sentry pour être aler
 Base de données : sortir shop_orders/shop_products du JSON settings vers de vraies tables Supabase si le volume grandit (index, pagination, requêtes).
 
 ----------------------------------
-Revoir le UI de l'onglet boutique car tout est melanger si possible separer en sous onglet (fait)
-Quand le mail d'acces a la formation est envoyer il contient https://bationojonathan.me/api/access?token=eyJ2IjoxLCJzaWQiOiIyNjEyMDcxNDA5MDU4MjU1MTQ5MCIsInBpZCI6IjE3OTY2MzU5OTE3MzEtMGJvd3I2IiwiZXhwIjoxODI4MjY3ODk5fQ.9jpDIk_ubu0DjLjR_ObqQeeCxuW7iXnnqGMXvPyrNRg
-j'ai cliquer dessus et la page 404 de mon site est sortie je ne sais pas si c'est parce que le nom de domaine est bationojonathan.me qui est en prod ( fait )
+Revenus & conversion (priorité haute)
+Fonctionnalité	Intérêt	Effort
+  Codes promo / coupons	Lancements, partenariats, offres limitées. Stockés dans shop_*, validés côté serveur avant création SebPay.	
+  Packs / bundles	Vendre 2 formations ensemble avec remise. Augmente le panier moyen.	M
+  Préventes / liste d’attente	Une formation « bientôt disponible » avec capture d’e-mail.	
+  Factures / reçus PDF	Génération automatique après paiement, téléchargeable depuis la page succès.	M
+2. Expérience acheteur & apprenant
+Avis / notes sur les formations : collecte après achat, affichage public, schema Review/AggregateRating (avec prudence sur les règles Google).
+FAQ spécifique par formation : actuellement la FAQ produit est codée en dur.
+3. Acquisition & contenu (SEO/AEO)
+Pages « services » dédiées : création de site web, application métier, boutique en ligne, SEO technique. Excellent pour capter des requêtes commerciales au Burkina et à l’international.
+Études de cas projets : une page par projet (/fr/projects/:slug) avec contexte, problème, solution, résultat. Très fort en SEO long terme et en crédibilité.
+Page tarifs : fourchettes par type de projet + FAQ. Réduit les demandes de devis non qualifiées.
+Newsletter : capture e-mail + envoi d’un guide gratuit, puis séquences automatiques ( Que vas t-on envoyer comme newsletter?)
+Flux RSS + IndexNow : indexation plus rapide des articles et nouvelles formations sur Bing/Yandex.
+Schema enrichi : VideoObject si aperçus vidéo, HowTo pour les tutoriels, Service par page service.
+Page auteur / « À propos étendu » : renforce l’E-E-A-T (expérience, expertise, autorité, confiance).
+Traduction complète EN : les pages légales et certains contenus par défaut sont encore surtout FR.
+4. Admin & opérations
+Tableau de bord revenus : CA par mois, conversion boutique, panier moyen, produits les plus vendus.
+Gestion des commandes : recherche, filtres (payé / en attente / remboursé), export CSV, remboursement marqué manuellement.
+Prévisualisation des brouillons : lien privé signé pour voir une formation non publiée avant publication.
+Programmation de publication : date/heure de mise en ligne automatique.
+Gestion des e-mails : modèles éditables + aperçu + test d’envoi depuis l’admin.
+Sauvegarde / export JSON : export de toutes les données settings en un clic.
+5. Sécurité & conformité
+Passkeys / WebAuthn en plus du TOTP pour l’admin.
+Liste des sessions actives avec révocation individuelle (l’infrastructure de sessions existe déjà).
+Bannière cookies / consentement analytics (RGPD) si Google Analytics reste actif.
+Demande d’export / suppression de données pour les acheteurs (droit RGPD).
+Alertes sécurité vers Telegram en plus de l’e-mail (plus réactif).
+Versionning des CGV : conserver l’acceptation liée à la version en vigueur au moment de l’achat (déjà partiellement fait via terms_version).
+6. Technique & performance
+Images responsives AVIF/WebP avec srcset : gain Core Web Vitals notable.
+Transitions de page (View Transitions API) : perception de rapidité.
