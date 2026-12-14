@@ -60,7 +60,13 @@ export const ROUTES = {
 
 export function normalizeApiPath(input = '/') {
   const raw = String(input || '/').split('?')[0];
-  let path = decodeURIComponent(raw).replace(/\/+/g, '/');
+  let decoded = raw;
+  try {
+    decoded = decodeURIComponent(raw);
+  } catch {
+    // Malformed percent-encoding must not turn a 404 into a 500.
+  }
+  let path = decoded.replace(/\/+/g, '/');
   if (!path.startsWith('/')) path = `/${path}`;
   if (path.length > 1) path = path.replace(/\/+$/, '');
   return path || '/';
@@ -69,5 +75,6 @@ export function normalizeApiPath(input = '/') {
 export function resolveRoute(pathname) {
   const normalized = normalizeApiPath(pathname);
   const key = normalized === '/api' ? '/' : normalized.replace(/^\/api(?=\/|$)/, '') || '/';
-  return { key, loader: ROUTES[key] || null };
+  const loader = Object.prototype.hasOwnProperty.call(ROUTES, key) ? ROUTES[key] : null;
+  return { key, loader };
 }

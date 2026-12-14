@@ -1,6 +1,13 @@
-﻿import { runDeliveryMaintenance } from '../_deliveryMaintenance.js';
+import { timingSafeEqual } from 'node:crypto';
+import { runDeliveryMaintenance } from '../_deliveryMaintenance.js';
 import { logSecurityEvent, maybePurgeSecurityData } from '../_securityLog.js';
 import { purgeExpiredChallenges } from '../_adminTwoFactor.js';
+
+function safeEqual(left, right) {
+  const a = Buffer.from(String(left));
+  const b = Buffer.from(String(right));
+  return a.length === b.length && timingSafeEqual(a, b);
+}
 
 function isAuthorized(req) {
   const secret = String(process.env.CRON_SECRET || '').trim();
@@ -12,10 +19,8 @@ function isAuthorized(req) {
     return !isProduction;
   }
 
-  return String(req.headers.authorization || '') === `Bearer ${secret}`;
+  return safeEqual(req.headers.authorization || '', `Bearer ${secret}`);
 }
-
-export const config = { maxDuration: 60 };
 
 export default async function handler(req, res) {
   // Vercel Cron / GitHub Actions / manual triggers: GET or POST.

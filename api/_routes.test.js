@@ -7,6 +7,11 @@ describe('api router routes', () => {
     expect(normalizeApiPath('shop/products?x=1')).toBe('/shop/products');
   });
 
+  it('does not throw on malformed percent-encoding', () => {
+    expect(() => normalizeApiPath('/api/%E0%A4%A')).not.toThrow();
+    expect(normalizeApiPath('/api/%E0%A4%A')).toBe('/api/%E0%A4%A');
+  });
+
   it('resolves every known route', () => {
     for (const key of Object.keys(ROUTES)) {
       const resolved = resolveRoute(`/api${key}`);
@@ -17,5 +22,11 @@ describe('api router routes', () => {
 
   it('returns null for unknown routes', () => {
     expect(resolveRoute('/api/does-not-exist').loader).toBeNull();
+  });
+
+  it('never resolves inherited object properties', () => {
+    for (const key of ['__proto__', 'constructor', 'toString', 'hasOwnProperty']) {
+      expect(resolveRoute(`/api/${key}`).loader).toBeNull();
+    }
   });
 });

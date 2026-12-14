@@ -1,50 +1,12 @@
 import { normalizeApiPath, resolveRoute } from './_routes.js';
+import { readRawBody } from './_rawBody.js';
 
 export const config = {
   maxDuration: 60,
 };
 
-function toBuffer(body) {
-  if (body === undefined || body === null) return Buffer.alloc(0);
-  if (Buffer.isBuffer(body)) return body;
-  if (typeof body === 'string') return Buffer.from(body);
-  if (body instanceof Uint8Array) return Buffer.from(body);
-  if (typeof body === 'object') return Buffer.from(JSON.stringify(body));
-  return Buffer.from(String(body));
-}
-
-async function readRawBody(req) {
-  // Vercel may pre-parse the body in some runtimes; prefer an explicit raw payload.
-  if (typeof req.rawBody === 'string' || Buffer.isBuffer(req.rawBody)) {
-    return toBuffer(req.rawBody);
-  }
-
-  // Web Request (Edge/Fetch-style) fallback.
-  if (typeof req.arrayBuffer === 'function' && typeof req.method === 'string' && !('socket' in req)) {
-    try {
-      return Buffer.from(await req.arrayBuffer());
-    } catch {
-      // fall through
-    }
-  }
-
-  // Node IncomingMessage stream. Read before `req.body` because Vercel exposes
-  // `body` as a lazy getter that consumes the stream and loses raw bytes.
-  if (typeof req.on === 'function') {
-    try {
-      const chunks = [];
-      for await (const chunk of req) chunks.push(Buffer.from(chunk));
-      if (chunks.length) return Buffer.concat(chunks);
-    } catch {
-      // fall through to already-parsed body
-    }
-  }
-
-  if (req.body !== undefined && req.body !== null && req.body !== '') {
-    return toBuffer(req.body);
-  }
-
-  return Buffer.alloc(0);
+function validRoutingHint(hint) {
+  return hint === '/api' || hint.startsWith('/api/');
 }
 
 function decorateResponse(res) {
@@ -85,17 +47,42 @@ export default async function handler(req, res) {
   try {
     const host = req.headers?.host || process.env.VERCEL_URL || 'localhost';
     const url = new URL(req.url || '/', `http://${host}`);
-    const routedPath = url.searchParams.get('__path') || url.pathname;
+
+    // The rewrite adds exactly one `__path` hint. No endpoint uses this param,
+    // so duplicates or values outside /api are rejected rather than letting an
+    // injected query param decide which handler runs.
+    const hints = url.searchParams.getAll('__path');
+    if (hints.length > 1) {
+      return res.status(400).json({ error: 'invalid_request' });
+    }
+    const hint = hints[0];
+    if (hint && !validRoutingHint(hint)) {
+      return res.status(400).json({ error: 'invalid_request' });
+    }
+
+    const routedPath = hint || url.pathname;
     const { key, loader } = resolveRoute(routedPath);
 
     if (!loader) {
       return res.status(404).json({ error: 'not_found', path: normalizeApiPath(key) });
     }
 
-    // Expose a clean query object: remove the rewrite routing hint so handlers
-    // see exactly the query string the browser sent.
-    if (!req.query) req.query = Object.fromEntries(url.searchParams);
-    if (req.query && typeof req.query === 'object') delete req.query.__path;
+    // Admin/analytics payloads must never be cached by a browser or proxy,
+    // even when an individual handler forgets to set the header.
+    if (
+      (key === '/analytics/stats' || key.startsWith('/admin')) &&
+      typeof res.setHeader === 'function'
+    ) {
+      res.setHeader('Cache-Control', 'no-store');
+    }
+
+    // Expose a clean query object: merge the URL query (works even if the
+    // runtime helper is unavailable) with the runtime-provided one, then remove
+    // the rewrite routing hint so handlers see exactly the browser's query.
+    const urlQuery = Object.fromEntries(url.searchParams);
+    const runtimeQuery = req.query && typeof req.query === 'object' ? req.query : {};
+    req.query = { ...urlQuery, ...runtimeQuery };
+    delete req.query.__path;
 
     // The SebPay webhook signs raw bytes. Read them before Vercel's lazy
     // `req.body` getter consumes the stream. Other handlers keep using the
@@ -103,7 +90,11 @@ export default async function handler(req, res) {
     if (key === '/checkout/webhook') {
       const method = String(req.method || 'GET').toUpperCase();
       if (method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS') {
-        req.rawBody = (await readRawBody(req)).toString('utf8');
+        const rawBody = await readRawBody(req);
+        if (rawBody === null) {
+          return res.status(400).json({ error: 'raw_body_unavailable' });
+        }
+        req.rawBody = rawBody;
       }
     }
 

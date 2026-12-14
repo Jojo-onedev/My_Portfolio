@@ -1,7 +1,5 @@
-﻿import { requireAdmin } from '../../../_adminAuth.js';
+import { requireAdmin } from '../../../_adminAuth.js';
 import { runDeliveryMaintenance } from '../../../_deliveryMaintenance.js';
-
-export const config = { maxDuration: 60 };
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {

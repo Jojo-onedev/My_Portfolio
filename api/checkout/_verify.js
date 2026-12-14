@@ -70,6 +70,9 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
+  // Buyer email, payment metadata and signed access links are per-buyer data.
+  res.setHeader('Cache-Control', 'no-store');
+
   if (
     !(await enforceRateLimit(req, res, {
       namespace: 'checkout:verify',

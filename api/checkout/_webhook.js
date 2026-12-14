@@ -7,10 +7,11 @@ import { deliverAccessEmail } from '../_delivery.js';
 import { recordOrder, readOrders } from '../_shopOrders.js';
 import { hasHandledEvent, markEventHandled } from '../_webhookEvents.js';
 import { logSecurityEvent } from '../_securityLog.js';
+import { readRawBody } from '../_rawBody.js';
 
 // SebPay signs the raw bytes we received, so the JSON body must not be
-// re-serialized before the signature check.
-export const config = { api: { bodyParser: false }, maxDuration: 30 };
+// re-serialized before the signature check. The single-function router
+// (api/index.js) reads those bytes and sets `req.rawBody` before calling us.
 
 const PAYMENT_STATUS_MAP = {
   approved: 'approved',
@@ -25,18 +26,6 @@ const PAYMENT_STATUS_MAP = {
 
 const toPaymentStatus = (value) =>
   PAYMENT_STATUS_MAP[String(value || '').toLowerCase()] || 'unknown';
-
-async function readRawBody(req) {
-  if (typeof req.rawBody === 'string') return req.rawBody;
-  if (Buffer.isBuffer(req.rawBody)) return req.rawBody.toString('utf8');
-  if (typeof req.body === 'string') return req.body;
-  if (Buffer.isBuffer(req.body)) return req.body.toString('utf8');
-  if (req.body && typeof req.body === 'object') return JSON.stringify(req.body);
-
-  const chunks = [];
-  for await (const chunk of req) chunks.push(Buffer.from(chunk));
-  return Buffer.concat(chunks).toString('utf8');
-}
 
 /**
  * SebPay sends `checkout_session_id` for checkout events. Fall back to the
@@ -101,6 +90,19 @@ export default async function handler(req, res) {
   }
 
   const rawBody = await readRawBody(req);
+  if (rawBody === null) {
+    console.error('SebPay webhook: raw body unavailable');
+    await logSecurityEvent({
+      type: 'sebpay_webhook_rejected',
+      outcome: 'fail',
+      req,
+      reason: 'raw_body_unavailable',
+      status: 400,
+      throttleSeconds: 30,
+    });
+    return res.status(400).json({ error: 'raw_body_unavailable' });
+  }
+
   const signature =
     req.headers['x-sebpay-webhook-signature'] || req.headers['X-SebPay-Webhook-Signature'] || '';
 
