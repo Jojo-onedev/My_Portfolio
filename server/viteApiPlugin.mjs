@@ -24,21 +24,6 @@ function loadEnv(root) {
   }
 }
 
-function resolveHandler(apiDir, pathname) {
-  const rel = decodeURIComponent(pathname.replace(/^\/api\/?/, '')).replace(/\/+$/, '');
-  if (!rel) return null;
-
-  const candidates = [
-    path.join(apiDir, `${rel}.js`),
-    path.join(apiDir, rel, 'index.js'),
-  ];
-
-  for (const candidate of candidates) {
-    if (fs.existsSync(candidate)) return candidate;
-  }
-  return null;
-}
-
 function readBody(req) {
   return new Promise((resolve, reject) => {
     const chunks = [];
@@ -69,14 +54,14 @@ function decorateResponse(res) {
 
 export function devApiRoutes() {
   let root = process.cwd();
-  let apiDir = path.join(root, 'api');
+  let routerFile = path.join(root, 'api', 'index.js');
 
   return {
     name: 'dev-api-routes',
     apply: 'serve',
     configResolved(config) {
       root = config.root;
-      apiDir = path.join(config.root, 'api');
+      routerFile = path.join(config.root, 'api', 'index.js');
     },
     configureServer(server) {
       loadEnv(root);
@@ -85,11 +70,11 @@ export function devApiRoutes() {
         const url = new URL(req.url, 'http://localhost');
         // Production rewrites /sitemap.xml to the dynamic sitemap function
         // (see vercel.json). Mirror it in local dev.
+        const originalPathname = url.pathname;
         if (url.pathname === '/sitemap.xml') url.pathname = '/api/sitemap';
         if (!url.pathname.startsWith('/api/')) return next();
 
-        const handlerFile = resolveHandler(apiDir, url.pathname);
-        if (!handlerFile) return next();
+        if (!fs.existsSync(routerFile)) return next();
 
         try {
           req.query = Object.fromEntries(url.searchParams);
@@ -109,20 +94,24 @@ export function devApiRoutes() {
               } catch {
                 req.body = {};
               }
+            } else if (contentType.includes('application/x-www-form-urlencoded')) {
+              req.body = Object.fromEntries(new URLSearchParams(rawText));
             } else {
               req.body = rawText;
             }
           } else {
             req.body = {};
+            req.rawBody = '';
           }
+
+          // Preserve the original request URL shape while exposing the routed path.
+          req.url = `${url.pathname}${url.search}`;
 
           decorateResponse(res);
 
           // Use Vite's SSR module loader instead of a native `import()` so the
           // whole API module graph is invalidated when a dependency changes.
-          // A native import with a per-request query string only busts the
-          // handler itself, leaving stale `api/_*.js` modules in Node's cache.
-          const mod = await server.ssrLoadModule(handlerFile, { fixStacktrace: true });
+          const mod = await server.ssrLoadModule(routerFile, { fixStacktrace: true });
           const handler = mod.default;
 
           if (typeof handler !== 'function') {
@@ -131,14 +120,16 @@ export function devApiRoutes() {
           }
 
           await handler(req, res);
+
+          // Restore for Vite's own logging/middleware expectations.
+          if (originalPathname === '/sitemap.xml') req.url = `${originalPathname}${url.search}`;
         } catch (error) {
           console.error(`[dev-api] ${req.method} ${url.pathname} failed:`, error);
-          if (!res.headersSent && typeof res.status === 'function') {
-            res.status(500).json({ error: 'Dev API error', message: error.message });
-          } else if (!res.headersSent) {
-            res.statusCode = 500;
-            res.setHeader('Content-Type', 'application/json; charset=utf-8');
-            res.end(JSON.stringify({ error: 'Dev API error', message: error.message }));
+          if (!res.headersSent) {
+            res.status(500).json({
+              error: 'Dev API error',
+              message: error?.message || 'Unknown error',
+            });
           }
         }
       });
