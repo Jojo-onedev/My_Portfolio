@@ -7,7 +7,7 @@ export function getMailerooConfig() {
   const apiKey = String(process.env.MAILEROO_API_KEY || '').trim();
   const fromEmail = String(process.env.MAILEROO_FROM_EMAIL || '').trim();
   const fromName = String(process.env.MAILEROO_FROM_NAME || 'Jonathan Bationo').trim();
-  const replyToRaw = String(process.env.MAILEROO_REPLY_TO || fromEmail).trim();
+  const replyToRaw = String(process.env.MAILEROO_REPLY_TO || process.env.CONTACT_EMAIL || 'bationojonathan5@gmail.com').trim();
   const replyTo = EMAIL_RE.test(replyToRaw) ? replyToRaw : '';
 
   return {

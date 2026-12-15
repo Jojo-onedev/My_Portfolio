@@ -1,3 +1,5 @@
+import { SITE } from '../src/seo/siteConfig.js';
+
 function escapeHtml(value) {
   return String(value == null ? '' : value)
     .replace(/&/g, '&amp;')
@@ -38,8 +40,8 @@ export function buildNewsletterConfirmEmail({ lang = 'fr', confirmUrl = '' }) {
 export function buildNewsletterWelcomeEmail({ lang = 'fr', unsubscribeUrl = '' }) {
   const isEn = lang === 'en';
   const subject = isEn
-    ? 'Welcome — your SEO checklist for SMEs'
-    : 'Bienvenue — votre checklist SEO pour PME';
+    ? 'Welcome - your SEO checklist for SMEs'
+    : 'Bienvenue - votre checklist SEO pour PME';
   const hello = isEn ? 'Welcome,' : 'Bienvenue,';
   const intro = isEn
     ? "You're confirmed. Once a month, I'll share project behind-the-scenes and practical web/SEO tips for SMEs. No spam, unsubscribe anytime."
@@ -70,9 +72,15 @@ export function buildNewsletterWelcomeEmail({ lang = 'fr', unsubscribeUrl = '' }
         'Liens internes entre services, projets et contact.',
         'Mesure des visites et conversions (analytics/événements).',
       ];
-  const outro = isEn
-    ? 'Need help applying this to your website? Reply to this email or request a quote.'
-    : "Besoin d'aide pour appliquer ça à votre site ? Répondez à cet e-mail ou demandez un devis.";
+  const contactEmail = SITE.email || 'bationojonathan5@gmail.com';
+  const siteUrl = String(SITE.url || 'https://bationojonathan.me').replace(/\/+$/, '');
+  const contactUrl = `${siteUrl}/${isEn ? 'en' : 'fr'}/#contact`;
+  const outroHtml = isEn
+    ? `Need help applying this to your website? <a href="mailto:${escapeHtml(contactEmail)}" style="color:#871a1a;">Email me</a> or <a href="${escapeHtml(contactUrl)}" style="color:#871a1a;">request a quote</a>.`
+    : `Besoin d'aide pour appliquer ça à votre site ? <a href="mailto:${escapeHtml(contactEmail)}" style="color:#871a1a;">Écrivez-moi</a> ou <a href="${escapeHtml(contactUrl)}" style="color:#871a1a;">demandez un devis</a>.`;
+  const outroPlain = isEn
+    ? `Need help applying this to your website? Email me: ${contactEmail} or request a quote: ${contactUrl}`
+    : `Besoin d'aide pour appliquer ça à votre site ? Écrivez-moi : ${contactEmail} ou demandez un devis : ${contactUrl}`;
   const unsub = isEn ? 'Unsubscribe' : 'Se désinscrire';
   const safeUnsub = escapeHtml(unsubscribeUrl);
   const list = items.map((it) => `<li style="margin:0 0 8px;">${escapeHtml(it)}</li>`).join('');
@@ -85,13 +93,13 @@ export function buildNewsletterWelcomeEmail({ lang = 'fr', unsubscribeUrl = '' }
         <p style="margin:0 0 12px;font-size:15px;font-weight:bold;color:#19050a;">${giftTitle}</p>
         <ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.7;color:#5c4a4f;">${list}</ul>
       </div>
-      <p style="margin:0;font-size:14px;line-height:1.7;color:#5c4a4f;">${outro}</p>
+      <p style="margin:0;font-size:14px;line-height:1.7;color:#5c4a4f;">${outroHtml}</p>
       <p style="margin:20px 0 0;font-size:12px;line-height:1.7;color:#8b7a7f;">
         <a href="https://bationojonathan.me" style="color:#871a1a;text-decoration:none;">bationojonathan.me</a>
         ${safeUnsub ? ` · <a href="${safeUnsub}" style="color:#8b7a7f;">${unsub}</a>` : ''}
       </p>
     </div>
   </body></html>`;
-  const plain = [hello, '', intro, '', giftTitle, ...items.map((it, i) => `${i + 1}. ${it}`), '', outro, '', unsubscribeUrl ? `${unsub}: ${unsubscribeUrl}` : '', 'Jonathan Bationo'].filter(Boolean).join('\n');
+  const plain = [hello, '', intro, '', giftTitle, ...items.map((it, i) => `${i + 1}. ${it}`), '', outroPlain, '', unsubscribeUrl ? `${unsub}: ${unsubscribeUrl}` : '', 'Jonathan Bationo'].filter(Boolean).join('\n');
   return { subject, html, plain };
 }
