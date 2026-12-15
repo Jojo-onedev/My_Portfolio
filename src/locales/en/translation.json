@@ -2,8 +2,10 @@
   "header": {
     "home": "Home",
     "about": "About",
+    "services": "Services",
     "projects": "Projects",
     "shop": "Shop",
+    "pricing": "Pricing",
     "skills": "Skills",
     "news": "News",
     "contact": "Contact",

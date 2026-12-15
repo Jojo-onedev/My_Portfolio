@@ -16,8 +16,10 @@ const Header = () => {
   const menuItems = [
     { to: localizePath('/#hero', lang), text: t('header.home') },
     { to: localizePath('/about', lang), text: t('header.about') },
+    { to: localizePath('/services', lang), text: t('header.services') },
     { to: localizePath('/#projects', lang), text: t('header.projects') },
     { to: localizePath('/boutique', lang), text: t('header.shop') },
+    { to: localizePath('/tarifs', lang), text: t('header.pricing') },
     { to: localizePath('/#contact', lang), text: t('header.contact') }
   ];
 

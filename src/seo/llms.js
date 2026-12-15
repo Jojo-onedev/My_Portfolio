@@ -48,10 +48,12 @@ ${serviceLines('fr')}
 
 - [Accueil](${frUrl('/')}) : présentation, services, projets, compétences, témoignages, contact
 - [À propos](${frUrl('/about')}) : parcours, expérience, compétences, certificats et FAQ
+- [Services](${frUrl('/services')}) : création de site web, application métier, boutique en ligne, SEO technique
+- [Tarifs](${frUrl('/tarifs')}) : fourchettes indicatives par type de projet et FAQ
 - [Projets](${frUrl('/projects')}) : sélection de réalisations web et applications
 - [Actualités](${frUrl('/news')}) : veille et articles sur le développement web et le design
 - [Boutique](${frUrl('/boutique')}) : formations et ressources numériques
-- [Équivalent anglais](${enUrl('/')}) : version anglaise du site
+- [Version anglaise](${enUrl('/')}) : English version of the site
 
 ## Boutique de formations
 
@@ -69,6 +71,8 @@ ${serviceLines('en')}
 
 - [Home](${enUrl('/')})
 - [About](${enUrl('/about')})
+- [Services](${enUrl('/services')})
+- [Pricing](${enUrl('/tarifs')})
 - [Projects](${enUrl('/projects')})
 - [News](${enUrl('/news')})
 - [Shop](${enUrl('/boutique')})
@@ -167,6 +171,10 @@ ${faqLines('en')}
 - Accueil EN : ${enUrl('/')}
 - À propos FR : ${frUrl('/about')}
 - À propos EN : ${enUrl('/about')}
+- Services FR : ${frUrl('/services')}
+- Services EN : ${enUrl('/services')}
+- Tarifs FR : ${frUrl('/tarifs')}
+- Pricing EN : ${enUrl('/tarifs')}
 - Projets FR : ${frUrl('/projects')}
 - Projets EN : ${enUrl('/projects')}
 - Actualités FR : ${frUrl('/news')}

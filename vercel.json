@@ -13,6 +13,9 @@
   "redirects": [
     { "source": "/about", "destination": "/fr/about", "permanent": true },
     { "source": "/projects", "destination": "/fr/projects", "permanent": true },
+    { "source": "/services", "destination": "/fr/services", "permanent": true },
+    { "source": "/services/:slug", "destination": "/fr/services/:slug", "permanent": true },
+    { "source": "/tarifs", "destination": "/fr/tarifs", "permanent": true },
     { "source": "/news", "destination": "/fr/news", "permanent": true },
     { "source": "/boutique", "destination": "/fr/boutique", "permanent": true },
     { "source": "/boutique/:slug", "destination": "/fr/boutique/:slug", "permanent": true },

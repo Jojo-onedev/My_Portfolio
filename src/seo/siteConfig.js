@@ -189,6 +189,30 @@ export const PAGE_COPY = {
         'Background, skills and approach of Jonathan Bationo, independent web developer and designer based in Burkina Faso.',
     },
   },
+  services: {
+    fr: {
+      title: 'Services',
+      description:
+        'Sites web, applications métier, boutiques en ligne et SEO technique : périmètre clair, délais honnêtes et accompagnement au Burkina Faso et à distance.',
+    },
+    en: {
+      title: 'Services',
+      description:
+        'Websites, business applications, online stores and technical SEO: clear scope, honest timelines and support in Burkina Faso and remotely.',
+    },
+  },
+  pricing: {
+    fr: {
+      title: 'Tarifs',
+      description:
+        'Fourchettes indicatives pour un site web, une application métier, une boutique en ligne, un audit SEO ou une maintenance. Devis gratuit et détaillé.',
+    },
+    en: {
+      title: 'Pricing',
+      description:
+        'Indicative ranges for a website, business application, online store, SEO audit or maintenance. Free, detailed quotes.',
+    },
+  },
   projects: {
     fr: {
       title: 'Projets',

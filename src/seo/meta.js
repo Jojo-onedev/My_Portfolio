@@ -4,6 +4,8 @@
  * the Vercel Edge runtime and in Node scripts.
  */
 import { LAST_UPDATED, PAGE_COPY, SITE } from './siteConfig.js';
+import { SERVICES, getService } from '../data/services.js';
+import { PRICING_FAQ, PRICING_PLANS } from '../data/pricing.js';
 
 const LANGS = ['fr', 'en'];
 const DEFAULT_LANG = 'fr';
@@ -13,6 +15,8 @@ const NOINDEX_ROBOTS = 'noindex, nofollow';
 const SITEMAP_PAGES = [
   { rest: '/', changefreq: 'weekly', priority: '1.0' },
   { rest: '/about', changefreq: 'monthly', priority: '0.8' },
+  { rest: '/services', changefreq: 'weekly', priority: '0.9' },
+  { rest: '/tarifs', changefreq: 'monthly', priority: '0.8' },
   { rest: '/projects', changefreq: 'weekly', priority: '0.8' },
   { rest: '/news', changefreq: 'weekly', priority: '0.7' },
   { rest: '/boutique', changefreq: 'weekly', priority: '0.9' },
@@ -59,10 +63,16 @@ export function resolvePage(pathname = '/') {
     return { lang, rest, kind: 'product', slug: segments[1] };
   }
 
+  if (segments[0] === 'services') {
+    if (!segments[1]) return { lang, rest, kind: 'services', slug: null };
+    return { lang, rest, kind: 'service', slug: segments[1] };
+  }
+
   const map = {
     about: 'about',
     projects: 'projects',
     news: 'news',
+    tarifs: 'pricing',
     cgv: 'cgv',
     'mentions-legales': 'mentions',
     confidentialite: 'privacy',
@@ -91,6 +101,9 @@ export function canonicalFor(page, product = null) {
   if (page.kind === 'product') {
     return absoluteUrl(localizePath(`/boutique/${product?.slug || page.slug || ''}`, page.lang));
   }
+  if (page.kind === 'service') {
+    return absoluteUrl(localizePath(`/services/${page.slug || ''}`, page.lang));
+  }
   return absoluteUrl(localizePath(page.rest, page.lang));
 }
 
@@ -104,11 +117,13 @@ export function buildMeta(
     kind === 'product'
       ? products.find((item) => String(item.slug) === String(page.slug)) || null
       : null;
+  const service = kind === 'service' ? getService(page.slug) : null;
 
   // A product page is only noindexed when the catalogue was actually loaded
   // and the slug is missing. If the catalogue call failed, keep the page
   // indexable rather than deindexing a real product during an outage.
   const missingProduct = kind === 'product' && productsReady && !product;
+  const missingService = kind === 'service' && !service;
 
   const copy = copyFor(kind, lang);
   let title;
@@ -117,6 +132,13 @@ export function buildMeta(
   if (kind === 'home') {
     title = SITE.title[lang];
     description = copy.description || SITE.description[lang];
+  } else if (kind === 'service') {
+    const serviceCopy = service ? service[lang] || service.fr : null;
+    title = `${serviceCopy?.title || copy.title} | ${SITE.name}`;
+    description = truncate(
+      serviceCopy?.description || serviceCopy?.tagline || copy.description || SITE.description[lang],
+      160
+    );
   } else if (kind === 'product') {
     title = product ? `${product.title} | ${SITE.name}` : `${copy.title} | ${SITE.name}`;
     description = truncate(
@@ -130,7 +152,13 @@ export function buildMeta(
 
   const canonical = canonicalFor(page, product);
   const image = product?.image ? absoluteUrl(product.image) : absoluteUrl(SITE.logo);
-  const noindex = Boolean(copy.noindex || kind === 'notfound' || kind === 'success' || missingProduct);
+  const noindex = Boolean(
+    copy.noindex ||
+      kind === 'notfound' ||
+      kind === 'success' ||
+      missingProduct ||
+      missingService
+  );
 
   return {
     lang,
@@ -226,10 +254,16 @@ function businessNode(lang) {
 
 function breadcrumbNode(page, label) {
   const homeUrl = absoluteUrl(localizePath('/', page.lang));
-  const items = [
-    { name: page.lang === 'en' ? 'Home' : 'Accueil', item: homeUrl },
-    { name: label, item: canonicalFor(page) },
-  ];
+  const items = [{ name: page.lang === 'en' ? 'Home' : 'Accueil', item: homeUrl }];
+
+  if (page.kind === 'service') {
+    items.push({
+      name: page.lang === 'en' ? 'Services' : 'Services',
+      item: absoluteUrl(localizePath('/services', page.lang)),
+    });
+  }
+
+  items.push({ name: label, item: canonicalFor(page) });
 
   return {
     '@type': 'BreadcrumbList',
@@ -263,7 +297,13 @@ export function buildJsonLdGraph(page, { product = null, description = '', title
   graph.push(webPage);
 
   if (kind !== 'home') {
-    graph.push(breadcrumbNode(page, kind === 'product' ? product?.title || copy.title : copy.title));
+    const label =
+      kind === 'product'
+        ? product?.title || copy.title
+        : kind === 'service'
+          ? (getService(page.slug)?.[lang]?.title || getService(page.slug)?.fr?.title || copy.title)
+          : copy.title;
+    graph.push(breadcrumbNode(page, label));
   }
 
   if (kind === 'about') {
@@ -273,11 +313,75 @@ export function buildJsonLdGraph(page, { product = null, description = '', title
       mainEntity: SITE.faq[lang].map((item) => ({
         '@type': 'Question',
         name: item.question,
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: item.answer,
-        },
+        acceptedAnswer: { '@type': 'Answer', text: item.answer },
       })),
+    });
+  }
+
+  if (kind === 'service') {
+    const service = getService(page.slug);
+    const serviceCopy = service ? service[lang] || service.fr : null;
+    if (serviceCopy) {
+      graph.push({
+        '@type': 'Service',
+        '@id': `${canonical}#service`,
+        name: serviceCopy.title,
+        description: serviceCopy.description,
+        serviceType: serviceCopy.title,
+        url: canonical,
+        inLanguage: lang,
+        provider: { '@id': `${SITE.url}/#business` },
+        areaServed: SITE.areaServed.map((name) => ({ '@type': 'Place', name })),
+        availableLanguage: ['French', 'English'],
+        offers: {
+          '@type': 'Offer',
+          url: canonical,
+          priceCurrency: 'XOF',
+          availability: 'https://schema.org/InStock',
+          seller: { '@id': `${SITE.url}/#business` },
+        },
+      });
+
+      graph.push({
+        '@type': 'FAQPage',
+        '@id': `${canonical}#faq`,
+        mainEntity: serviceCopy.faq.map((item) => ({
+          '@type': 'Question',
+          name: item.question,
+          acceptedAnswer: { '@type': 'Answer', text: item.answer },
+        })),
+      });
+    }
+  }
+
+  if (kind === 'pricing') {
+    graph.push({
+      '@type': 'FAQPage',
+      '@id': `${canonical}#faq`,
+      mainEntity: (PRICING_FAQ[lang] || PRICING_FAQ.fr).map((item) => ({
+        '@type': 'Question',
+        name: item.question,
+        acceptedAnswer: { '@type': 'Answer', text: item.answer },
+      })),
+    });
+
+    graph.push({
+      '@type': 'ItemList',
+      '@id': `${canonical}#offers`,
+      name: lang === 'en' ? 'Pricing' : 'Tarifs',
+      itemListElement: PRICING_PLANS.map((plan, index) => {
+        const p = plan[lang] || plan.fr;
+        return {
+          '@type': 'ListItem',
+          position: index + 1,
+          item: {
+            '@type': 'Service',
+            name: p.name,
+            description: p.forWho,
+            provider: { '@id': `${SITE.url}/#business` },
+          },
+        };
+      }),
     });
   }
 
@@ -487,6 +591,16 @@ function sitemapEntries(rest, { changefreq, priority, lastmod }) {
 /** Build a complete sitemap including published shop products and pre-sales. */
 export function buildSitemapXml(products = [], { lastmod = LAST_UPDATED } = {}) {
   const urls = SITEMAP_PAGES.flatMap((page) => sitemapEntries(page.rest, { ...page, lastmod }));
+
+  SERVICES.forEach((service) => {
+    urls.push(
+      ...sitemapEntries(`/services/${service.slug}`, {
+        changefreq: 'monthly',
+        priority: '0.8',
+        lastmod,
+      })
+    );
+  });
 
   const seen = new Set();
   products

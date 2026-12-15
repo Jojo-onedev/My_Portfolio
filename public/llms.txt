@@ -22,10 +22,12 @@
 
 - [Accueil](https://bationojonathan.me/fr) : présentation, services, projets, compétences, témoignages, contact
 - [À propos](https://bationojonathan.me/fr/about) : parcours, expérience, compétences, certificats et FAQ
+- [Services](https://bationojonathan.me/fr/services) : création de site web, application métier, boutique en ligne, SEO technique
+- [Tarifs](https://bationojonathan.me/fr/tarifs) : fourchettes indicatives par type de projet et FAQ
 - [Projets](https://bationojonathan.me/fr/projects) : sélection de réalisations web et applications
 - [Actualités](https://bationojonathan.me/fr/news) : veille et articles sur le développement web et le design
 - [Boutique](https://bationojonathan.me/fr/boutique) : formations et ressources numériques
-- [Équivalent anglais](https://bationojonathan.me/en) : version anglaise du site
+- [Version anglaise](https://bationojonathan.me/en) : English version of the site
 
 ## Boutique de formations
 
@@ -63,6 +65,8 @@ Jonathan Bationo is an independent web developer and designer based in Réo, Bur
 
 - [Home](https://bationojonathan.me/en)
 - [About](https://bationojonathan.me/en/about)
+- [Services](https://bationojonathan.me/en/services)
+- [Pricing](https://bationojonathan.me/en/tarifs)
 - [Projects](https://bationojonathan.me/en/projects)
 - [News](https://bationojonathan.me/en/news)
 - [Shop](https://bationojonathan.me/en/boutique)

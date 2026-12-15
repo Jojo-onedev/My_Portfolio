@@ -2,8 +2,10 @@
   "header": {
     "home": "Accueil",
     "about": "À propos",
+    "services": "Services",
     "projects": "Projets",
     "shop": "Boutique",
+    "pricing": "Tarifs",
     "skills": "Compétences",
     "news": "Actualités",
     "contact": "Contact",

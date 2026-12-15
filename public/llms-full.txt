@@ -110,6 +110,10 @@ Courses and resources are purchased online through SebPay (Mobile Money or bank 
 - Accueil EN : https://bationojonathan.me/en
 - À propos FR : https://bationojonathan.me/fr/about
 - À propos EN : https://bationojonathan.me/en/about
+- Services FR : https://bationojonathan.me/fr/services
+- Services EN : https://bationojonathan.me/en/services
+- Tarifs FR : https://bationojonathan.me/fr/tarifs
+- Pricing EN : https://bationojonathan.me/en/tarifs
 - Projets FR : https://bationojonathan.me/fr/projects
 - Projets EN : https://bationojonathan.me/en/projects
 - Actualités FR : https://bationojonathan.me/fr/news
