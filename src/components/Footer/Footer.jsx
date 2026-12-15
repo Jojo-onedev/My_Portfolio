@@ -5,6 +5,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useState, useEffect } from 'react';
 import { isSupportedLang, localizePath } from '../../utils/i18nRouting';
+import NewsletterForm from '../Newsletter/NewsletterForm';
 
 const DEFAULT_EMAIL = 'bationojonathan5@gmail.com';
 const DEFAULT_WHATSAPP = '22664740266';
@@ -49,6 +50,7 @@ const Footer = () => {
           <div className="portfolio-footer-brand">
             <Link className="portfolio-footer-wordmark" to={localizePath('/#hero', lang)}>Jonathan<span>.</span></Link>
             <p>{t('footer.desc')}</p>
+            <NewsletterForm source="footer" />
             <div className="portfolio-footer-socials">
               {socialLinks.map((link) => (
                 <a key={link.name} href={link.url} target="_blank" rel="noopener noreferrer" aria-label={link.name}>

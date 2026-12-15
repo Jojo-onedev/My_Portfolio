@@ -12,6 +12,7 @@ const PRIVATE_KEYS = new Set([
   'shop_coupons',
   'admin_audit_log',
   'admin_security_2fa',
+  'newsletter_subscribers',
 ]);
 
 /**
@@ -24,7 +25,8 @@ const isPrivateKey = (key) => {
     PRIVATE_KEYS.has(value) ||
     value.startsWith('shop_') ||
     value.startsWith('security_') ||
-    value.startsWith('admin_')
+    value.startsWith('admin_') ||
+    value.startsWith('newsletter_')
   );
 };
 
