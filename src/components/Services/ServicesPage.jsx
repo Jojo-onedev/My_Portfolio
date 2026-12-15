@@ -36,7 +36,7 @@ const ServicesPage = () => {
     title: isEnglish ? 'Build the right digital tool' : 'Construire le bon outil numérique',
     intro: isEnglish
       ? 'Websites, business applications, online stores and technical SEO. Clear scope, honest timelines and a maintainable result — for SMEs, organisations and independent professionals in Burkina Faso and abroad.'
-      : "Sites web, applications métier, boutiques en ligne et SEO technique. Un périmètre clair, des délais honnêtes et un résultat maintenable — pour les PME, organisations et indépendants au Burkina Faso et à l'international.",
+      : "Sites web, applications métier, boutiques en ligne et SEO technique. Un périmètre clair, des délais honnêtes et un résultat maintenable pour les PME, organisations et indépendants au Burkina Faso et à l'international.",
     quote: isEnglish ? 'Request a quote' : 'Demander un devis',
     pricing: isEnglish ? 'See pricing' : 'Voir les tarifs',
     what: isEnglish ? 'What I can build for you' : 'Ce que je peux construire pour vous',
