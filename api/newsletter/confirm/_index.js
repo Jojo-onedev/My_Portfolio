@@ -13,6 +13,7 @@ function escapeHtml(value) {
 
 function htmlPage({ title, message, ctaHref, ctaLabel, lang = 'fr' }) {
   return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <meta name="robots" content="noindex,nofollow" />
   <title>${escapeHtml(title)}</title></head>
   <body style="margin:0;background:#f6f3f1;font-family:Arial,sans-serif;color:#19050a;padding:24px;">
     <div style="max-width:560px;margin:40px auto;background:#fff;border:1px solid #e8e1dd;border-radius:20px;padding:32px;">
