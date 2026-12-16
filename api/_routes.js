@@ -19,6 +19,7 @@ export const ROUTES = {
   '/admin/about/professional': () => import('./admin/about/professional/_index.js'),
   '/admin/about/skills': () => import('./admin/about/skills/_index.js'),
   '/admin/audit': () => import('./admin/audit/_index.js'),
+  '/admin/emails': () => import('./admin/emails/_index.js'),
   '/admin/login': () => import('./admin/_login.js'),
   '/admin/login/resend': () => import('./admin/login/_resend.js'),
   '/admin/login/verify': () => import('./admin/login/_verify.js'),

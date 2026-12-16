@@ -28,6 +28,7 @@ const EMPTY_PRODUCT = {
   paymentLink: '',
   accessLink: '',
   status: 'draft',
+  publishAt: '',
   order: 0,
   featured: false,
 };
@@ -92,7 +93,8 @@ const FIELDS = [  { key: 'title', label: 'Titre', type: 'text', required: true, 
   { key: 'faqText', label: 'FAQ (une ligne = Question | Réponse)', type: 'textarea', rows: 6, full: true, placeholder: 'Comment accéder à la formation ? | Après paiement, vous recevez un e-mail avec votre lien personnel.\nPuis-je payer en plusieurs fois ? | Non, le paiement est unique.' },
   { key: 'paymentLink', label: 'Lien de paiement de secours (facultatif)', type: 'text', full: true, placeholder: 'Utilisé si SebPay est indisponible' },
   { key: 'accessLink', label: 'Lien d’accès à la formation (privé)', type: 'text', full: true, placeholder: 'Google Drive, Notion, espace membre… jamais affiché publiquement' },
-  { key: 'status', label: 'Statut', type: 'select', options: [['published', 'Publié'], ['coming_soon', 'Bientôt disponible (pré-vente)'], ['draft', 'Brouillon']] },
+  { key: 'status', label: 'Statut', type: 'select', options: [['published', 'Publié'], ['coming_soon', 'Bientôt disponible (pré-vente)'], ['scheduled', 'Programmé (publication auto)'], ['draft', 'Brouillon']] },
+  { key: 'publishAt', label: 'Date/heure de publication (si programmé)', type: 'datetime-local', placeholder: '' },
   { key: 'order', label: 'Ordre d’affichage', type: 'number', placeholder: '0' },
   { key: 'featured', label: 'Mettre en avant', type: 'checkbox', full: true },
 ];
@@ -531,6 +533,7 @@ const ShopManager = () => {
         modules: product.modules ?? '',
         highlights: Array.isArray(product.highlights) ? product.highlights.join('\n') : (product.highlights || ''),
         faqText: formatFaqText(product.faq),
+        publishAt: product.publishAt ? String(product.publishAt).slice(0,16) : '',
       });
     } else {
       setEditingId(null);
@@ -794,6 +797,26 @@ const ShopManager = () => {
     }
   };
 
+
+  const markRefunded = async (order) => {
+    if (!window.confirm('Marquer cette commande comme remboursée ? (action manuelle, aucun remboursement automatique)')) return;
+    setBusyOrder(order.sessionId);
+    try {
+      const res = await adminFetch('/api/admin/shop/orders', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId: order.sessionId, paymentStatus: 'refunded' }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || 'Erreur');
+      setOrders((prev) => prev.map((o) => (o.sessionId === order.sessionId ? { ...o, ...data.order, paymentStatus: 'refunded' } : o)));
+      setOrdersFeedback({ type: 'success', message: 'Commande marquée comme remboursée.' });
+    } catch (error) {
+      setOrdersFeedback({ type: 'error', message: error.message });
+    } finally {
+      setBusyOrder('');
+    }
+  };
   const toggleAccess = async (order) => {
     if (!order?.sessionId) return;
     const revoke = !order.accessRevoked;
@@ -841,8 +864,12 @@ const ShopManager = () => {
   };
 
   const orderStatusLabel = (order) => {
+    if (order.paymentStatus === 'refunded') return 'Remboursé';
     if (order.paymentStatus !== 'approved') {
-      return order.paymentStatus === 'pending' ? 'Paiement en attente' : 'Paiement non confirmé';
+      if (order.paymentStatus === 'pending') return 'Paiement en attente';
+      if (order.paymentStatus === 'declined') return 'Paiement refusé';
+      if (order.paymentStatus === 'cancelled') return 'Paiement annulé';
+      return 'Paiement non confirmé';
     }
     if (order.accessRevoked) return 'Accès révoqué';
     if (order.deliveryStatus === 'sent') return 'E-mail envoyé';
@@ -851,6 +878,7 @@ const ShopManager = () => {
   };
 
   const orderStatusColor = (order) => {
+    if (order.paymentStatus === 'refunded') return '#b45309';
     if (order.paymentStatus !== 'approved') return 'var(--pf-text-soft)';
     if (order.accessRevoked) return 'var(--pf-status-bad)';
     if (order.deliveryStatus === 'sent') return 'var(--pf-status-good)';
@@ -864,14 +892,33 @@ const ShopManager = () => {
 
   const now = new Date();
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
-  const approvedOrders = orders.filter((o) => o.paymentStatus === 'approved');
-  const monthOrders = approvedOrders.filter((o) => {
+  const revenueOrders = orders.filter((o) => o.paymentStatus === 'approved');
+  const monthOrders = revenueOrders.filter((o) => {
     const t = Date.parse(o.createdAt || '');
     return Number.isFinite(t) && t >= monthStart;
   });
   const monthRevenue = monthOrders.reduce((sum, o) => sum + (Number(o.amount) || 0), 0);
   const avgCart = monthOrders.length ? Math.round(monthRevenue / monthOrders.length) : 0;
-  const conversion = totalVisits ? ((approvedOrders.length / totalVisits) * 100).toFixed(2) : '0.00';
+  const conversion = totalVisits ? ((revenueOrders.length / totalVisits) * 100).toFixed(2) : '0.00';
+  const monthlyRevenue = Array.from({ length: 6 }).map((_, idx) => {
+    const d = new Date(now.getFullYear(), now.getMonth() - (5 - idx), 1);
+    const start = d.getTime();
+    const endM = new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime();
+    const label = d.toLocaleDateString('fr-FR', { month: 'short' });
+    const value = revenueOrders
+      .filter((o) => { const t = Date.parse(o.createdAt || ''); return Number.isFinite(t) && t >= start && t < endM; })
+      .reduce((sum, o) => sum + (Number(o.amount) || 0), 0);
+    return { label, value };
+  });
+  const topProducts = Object.values(
+    revenueOrders.reduce((acc, o) => {
+      const key = o.productId || o.productTitle || 'unknown';
+      if (!acc[key]) acc[key] = { title: o.productTitle || o.productId || 'Produit', count: 0, revenue: 0 };
+      acc[key].count += 1;
+      acc[key].revenue += Number(o.amount) || 0;
+      return acc;
+    }, {})
+  ).sort((a, b) => b.count - a.count || b.revenue - a.revenue).slice(0, 5);
 
   return (
     <div className="space-y-8">
@@ -999,7 +1046,7 @@ const ShopManager = () => {
         <div className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-4">
           <div className="rounded-2xl border border-[var(--pf-line)] bg-[var(--pf-ink)] p-4">
             <p className="text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">CA du mois</p>
-            <p className="mt-1 text-lg font-black text-[var(--pf-text)] [font-family:var(--pf-font-display)]">{monthRevenue} XOF</p>
+            <p className="mt-1 text-lg font-black text-[var(--pf-text)] [font-family:var(--pf-font-display)]">{monthRevenue.toLocaleString('fr-FR')} XOF</p>
           </div>
           <div className="rounded-2xl border border-[var(--pf-line)] bg-[var(--pf-ink)] p-4">
             <p className="text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">Ventes du mois</p>
@@ -1007,7 +1054,7 @@ const ShopManager = () => {
           </div>
           <div className="rounded-2xl border border-[var(--pf-line)] bg-[var(--pf-ink)] p-4">
             <p className="text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">Panier moyen</p>
-            <p className="mt-1 text-lg font-black text-[var(--pf-text)] [font-family:var(--pf-font-display)]">{avgCart} XOF</p>
+            <p className="mt-1 text-lg font-black text-[var(--pf-text)] [font-family:var(--pf-font-display)]">{avgCart.toLocaleString('fr-FR')} XOF</p>
           </div>
           <div className="rounded-2xl border border-[var(--pf-line)] bg-[var(--pf-ink)] p-4">
             <p className="text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">Conversion</p>
@@ -1015,6 +1062,44 @@ const ShopManager = () => {
           </div>
         </div>
 
+
+        <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className="rounded-2xl border border-[var(--pf-line)] bg-[var(--pf-ink)] p-4">
+            <p className="text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">CA (6 derniers mois)</p>
+            <div className="mt-4 space-y-2">
+              {monthlyRevenue.map((m) => {
+                const max = Math.max(1, ...monthlyRevenue.map((x) => x.value));
+                return (
+                  <div key={m.label} className="flex items-center gap-3">
+                    <span className="w-10 text-[10px] uppercase tracking-widest text-[var(--pf-text-soft)] [font-family:var(--pf-font-body)]">{m.label}</span>
+                    <div className="h-2 flex-1 rounded-full bg-[var(--pf-line)] overflow-hidden">
+                      <div className="h-full rounded-full bg-[var(--pf-red)]" style={{ width: `${Math.round((m.value / max) * 100)}%` }} />
+                    </div>
+                    <span className="w-24 text-right text-[10px] text-[var(--pf-text-soft)] [font-family:var(--pf-font-body)]">{m.value.toLocaleString('fr-FR')}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+          <div className="rounded-2xl border border-[var(--pf-line)] bg-[var(--pf-ink)] p-4">
+            <p className="text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">Produits les plus vendus</p>
+            {topProducts.length === 0 ? (
+              <p className="mt-4 text-xs text-[var(--pf-text-soft)] [font-family:var(--pf-font-body)]">Aucune vente payée pour le moment.</p>
+            ) : (
+              <div className="mt-4 space-y-3">
+                {topProducts.map((p) => (
+                  <div key={p.title} className="flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-bold text-[var(--pf-text)] [font-family:var(--pf-font-body)]">{p.title}</p>
+                      <p className="text-[10px] text-[var(--pf-text-soft)] [font-family:var(--pf-font-body)]">{p.count} vente(s)</p>
+                    </div>
+                    <span className="text-[10px] font-bold text-[var(--pf-text)] [font-family:var(--pf-font-body)]">{p.revenue.toLocaleString('fr-FR')} XOF</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
         <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-6">
           <input
             type="text"
@@ -1029,6 +1114,7 @@ const ShopManager = () => {
             <option value="pending">En attente</option>
             <option value="declined">Refusé</option>
             <option value="cancelled">Annulé</option>
+            <option value="refunded">Remboursé</option>
           </select>
           <select value={orderDeliveryFilter} onChange={(e) => setOrderDeliveryFilter(e.target.value)} className="rounded-lg border border-[var(--pf-line)] bg-[var(--pf-ink)] px-3 py-2 text-xs text-[var(--pf-text)] [font-family:var(--pf-font-body)]">
             <option value="">Livraison : toutes</option>
@@ -1097,6 +1183,12 @@ const ShopManager = () => {
                     ) : null}
                     {order.manualDelivery ? (
                       <span className="text-[9px] font-bold uppercase tracking-widest text-[var(--pf-status-good)] [font-family:var(--pf-font-body)]">Livré manuellement</span>
+                    ) : null}
+                    {order.paymentStatus === 'approved' ? (
+                      <button type="button" onClick={() => markRefunded(order)} disabled={busyOrder === order.sessionId} className="rounded-full border px-3 py-1 text-[9px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)]" style={{ borderColor: 'rgba(180,83,9,0.35)', color: '#b45309' }}>Marquer remboursé</button>
+                    ) : null}
+                    {order.paymentStatus === 'refunded' ? (
+                      <span className="text-[9px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)]" style={{ color: '#b45309' }}>Remboursé</span>
                     ) : null}
                   </div>
                 </div>

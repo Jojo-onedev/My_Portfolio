@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { supabase } from '../../lib/supabaseClient';
 import { useTranslation } from 'react-i18next';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -34,6 +35,8 @@ function formatReviewDate(value, lang) {
 const ProductPage = () => {
   const { t, i18n } = useTranslation();
   const { lang: routeLang, slug } = useParams();
+  const [searchParams] = useSearchParams();
+  const isPreview = searchParams.get('preview') === '1';
   const lang = isSupportedLang(routeLang) ? routeLang : (i18n.language?.startsWith('en') ? 'en' : 'fr');
 
   const [products, setProducts] = useState([]);
@@ -80,10 +83,27 @@ const ProductPage = () => {
       setLoading(true);
       setError(false);
       try {
-        const res = await fetch('/api/shop/products');
-        if (!res.ok) throw new Error('Failed to load products');
-        const data = await res.json();
-        if (active) setProducts(Array.isArray(data.products) ? data.products : []);
+        let list = [];
+        if (isPreview) {
+          const { data: sessionData } = await supabase.auth.getSession();
+          const token = sessionData?.session?.access_token;
+          if (token) {
+            const res = await fetch('/api/admin/shop/products', {
+              headers: { Authorization: `Bearer ${token}` },
+            });
+            if (res.ok) {
+              const data = await res.json();
+              list = Array.isArray(data.products) ? data.products : [];
+            }
+          }
+        }
+        if (!list.length) {
+          const res = await fetch('/api/shop/products');
+          if (!res.ok) throw new Error('Failed to load products');
+          const data = await res.json();
+          list = Array.isArray(data.products) ? data.products : [];
+        }
+        if (active) setProducts(list);
       } catch {
         if (active) setError(true);
       } finally {
@@ -93,7 +113,7 @@ const ProductPage = () => {
 
     loadProducts();
     return () => { active = false; };
-  }, []);
+  }, [isPreview]);
 
   const product = products.find(
     (item) => item.slug === slug || String(item.id) === String(slug)
@@ -321,10 +341,16 @@ const ProductPage = () => {
         image={product.image || undefined}
         type="product"
         product={product}
+        noindex={isPreview}
       />
 
       <section className="portfolio-about py-16 md:py-20">
         <div className="portfolio-container">
+          {isPreview ? (
+            <div className="mb-6 rounded-2xl border border-[rgba(180,83,9,0.35)] bg-[rgba(180,83,9,0.08)] px-4 py-3 text-xs font-bold uppercase tracking-widest text-[#b45309] [font-family:var(--pf-font-body)]">
+              Aperçu admin — ce produit peut ne pas être public.
+            </div>
+          ) : null}
           <Link
             to={`/${lang}/boutique`}
             className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)] transition-colors hover:text-[var(--pf-red)]"

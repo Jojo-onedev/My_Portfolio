@@ -1,4 +1,4 @@
-import { readProducts, sortProducts, toPublicProduct } from './_shopData.js';
+import { readProducts, sortProducts, toPublicProduct, isProductPublic, autoPublishScheduledProducts, writeProducts } from './_shopData.js';
 import {
   computeBundlePricing,
   readBundles,
@@ -34,9 +34,14 @@ export async function readCatalog() {
     readReviews().catch(() => []),
   ]);
 
+  const { products: nextProducts, changed } = autoPublishScheduledProducts(products);
+  if (changed) {
+    await writeProducts(nextProducts).catch(() => null);
+  }
+
   const publicProducts = sortProducts(
-    products
-      .filter((product) => PUBLIC_PRODUCT_STATUSES.includes(product.status))
+    nextProducts
+      .filter((product) => isProductPublic(product))
       .map(toPublicProduct)
       .map((product) => withReviewSummary(product, reviews))
   );
@@ -64,7 +69,9 @@ export async function findCatalogItem(idOrSlug, { sellableOnly = true } = {}) {
   );
 
   if (product) {
-    if (sellableOnly && product.status !== 'published') return null;
+    const t = Date.parse(product.publishAt || '');
+    const scheduledLive = product.status === 'scheduled' && Number.isFinite(t) && t <= Date.now();
+    if (sellableOnly && !(product.status === 'published' || scheduledLive)) return null;
     return {
       type: 'product',
       item: product,

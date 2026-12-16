@@ -1,6 +1,7 @@
 import { readProducts } from '../../_shopData.js';
 import { addWaitlistEntry, isValidWaitlistEmail } from '../../_waitlist.js';
 import { buildWaitlistEmail, getMailerooConfig, sendMail } from '../../_email.js';
+import { readEmailTemplates, applyEmailTemplate } from '../../_emailTemplates.js';
 import { enforceRateLimit } from '../../_rateLimit.js';
 
 function readBody(body) {
@@ -75,7 +76,13 @@ export default async function handler(req, res) {
     // Best-effort confirmation: a mail failure must not lose the signup.
     if (!alreadyRegistered && getMailerooConfig().configured) {
       try {
-        const mail = buildWaitlistEmail({ productTitle: product.title, buyerName, lang });
+        const emailTemplates = await readEmailTemplates().catch(() => null);
+        const mail = applyEmailTemplate(buildWaitlistEmail({ productTitle: product.title, buyerName, lang }), {
+          id: 'waitlist',
+          lang,
+          templates: emailTemplates,
+          variables: { productTitle: product.title, buyerName: buyerName || '' },
+        });
         await sendMail({
           to: entry.email,
           toName: buyerName,

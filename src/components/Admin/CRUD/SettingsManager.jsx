@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { SaveIcon } from '@heroicons/react/outline';
 import { adminFetch } from '../../../lib/api';
+import EmailTemplatesPanel from './EmailTemplatesPanel';
 
 const SettingsManager = () => {
   const [settings, setSettings] = useState({});
@@ -35,6 +36,27 @@ const SettingsManager = () => {
 
   const handleToggle = (_key) => {
     setSettings((prev) => ({ ...prev, [_key]: !prev[_key] }));
+  };
+
+  const handleExport = async () => {
+    try {
+      const res = await adminFetch('/api/admin/settings');
+      if (!res.ok) throw new Error('Failed to fetch settings');
+      const data = await res.json();
+      const payload = { exportedAt: new Date().toISOString(), settings: data.settings || {} };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `portfolio-settings-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error(err);
+      alert("Erreur lors de l'export.");
+    }
   };
 
   const handleSave = async (e) => {
@@ -122,9 +144,18 @@ const SettingsManager = () => {
 
   return (
     <div className="space-y-12">
-      <div>
-        <h1 className="text-3xl font-black [font-family:var(--pf-font-display)] tracking-tighter text-[var(--pf-text)] uppercase">Configuration Générale</h1>
-        <p className="text-[var(--pf-text-soft)] font-light mt-1 [font-family:var(--pf-font-body)]">Personnalisez les informations globales du site</p>
+      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+        <div>
+          <h1 className="text-3xl font-black [font-family:var(--pf-font-display)] tracking-tighter text-[var(--pf-text)] uppercase">Configuration Générale</h1>
+          <p className="text-[var(--pf-text-soft)] font-light mt-1 [font-family:var(--pf-font-body)]">Personnalisez les informations globales du site</p>
+        </div>
+        <button
+          type="button"
+          onClick={handleExport}
+          className="rounded-[28px] border border-[var(--pf-line)] px-6 py-4 text-[10px] font-bold uppercase tracking-widest transition-all [font-family:var(--pf-font-body)] text-[var(--pf-text)] hover:border-[var(--pf-red)]"
+        >
+          Exporter JSON
+        </button>
       </div>
 
       <form onSubmit={handleSave} className="space-y-8 max-w-4xl">
@@ -190,6 +221,8 @@ const SettingsManager = () => {
           <span>{saving ? 'Enregistrement…' : 'Sauvegarder les modifications'}</span>
         </button>
       </form>
+
+      <EmailTemplatesPanel />
     </div>
   );
 };

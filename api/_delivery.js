@@ -3,6 +3,7 @@ import { retrieveCheckoutSession } from './_sebpay.js';
 import { buildAccessEmail, sendMail, getMailerooConfig, MailerooError, buildReceiptEmail } from './_email.js';
 import { recordOrder, findOrder, appendDeliveryLog, markCouponUsed } from './_shopOrders.js';
 import { buildAccessUrl, isAccessRevoked } from './_accessLinks.js';
+import { readEmailTemplates, applyEmailTemplate } from './_emailTemplates.js';
 
 /**
  * In-memory fast path. Persistent dedupe lives in `shop_orders` so a restart
@@ -283,7 +284,8 @@ export async function deliverAccessEmail({ sessionId, overrideEmail = '', force 
 
   const primaryLink = accessLinks[0];
 
-  const email = buildAccessEmail({
+  const emailTemplates = await readEmailTemplates().catch(() => null);
+  const email = applyEmailTemplate(buildAccessEmail({
     productTitle: catalogItem.title,
     accessLink: primaryLink.url,
     accessLinks,
@@ -292,6 +294,16 @@ export async function deliverAccessEmail({ sessionId, overrideEmail = '', force 
     currency: session.currency,
     reference: session.external_reference,
     lang,
+  }), {
+    id: 'delivery',
+    lang,
+    templates: emailTemplates,
+    variables: {
+      productTitle: catalogItem.title,
+      buyerName: buyerName || '',
+      amount: session.amount ?? '',
+      reference: session.external_reference || '',
+    },
   });
 
   const nextAttempts = attempts + 1;
@@ -338,13 +350,23 @@ export async function deliverAccessEmail({ sessionId, overrideEmail = '', force 
 
   // Send a separate payment receipt (best-effort, non-blocking).
   try {
-    const receipt = buildReceiptEmail({
+    const receipt = applyEmailTemplate(buildReceiptEmail({
       productTitle: catalogItem.title,
       amount: session.amount,
       currency: session.currency,
       reference: session.external_reference,
       buyerName,
       lang,
+    }), {
+      id: 'receipt',
+      lang,
+      templates: emailTemplates,
+      variables: {
+        productTitle: catalogItem.title,
+        buyerName: buyerName || '',
+        amount: session.amount ?? '',
+        reference: session.external_reference || '',
+      },
     });
     await sendMail({
       to: buyerEmail,

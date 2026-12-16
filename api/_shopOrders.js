@@ -13,7 +13,7 @@ const MAX_ORDERS = 500;
 const toText = (value) => (value == null ? '' : String(value).trim());
 
 const DELIVERY_STATUSES = ['pending', 'sending', 'sent', 'failed'];
-const PAYMENT_STATUSES = ['pending', 'approved', 'declined', 'cancelled', 'unknown'];
+const PAYMENT_STATUSES = ['pending', 'approved', 'declined', 'cancelled', 'refunded', 'unknown'];
 const MAX_LOG_ENTRIES = 20;
 
 const toNumber = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0);
@@ -82,6 +82,8 @@ export function normalizeOrder(raw = {}) {
     manualDelivery: Boolean(raw.manualDelivery),
     manualDeliveryAt: toText(raw.manualDeliveryAt),
     manualDeliveryBy: toText(raw.manualDeliveryBy),
+    refundedAt: toText(raw.refundedAt),
+    refundedBy: toText(raw.refundedBy),
     couponCode: toText(raw.couponCode),
     couponCounted: Boolean(raw.couponCounted),
     invoiceNumber: toText(raw.invoiceNumber),

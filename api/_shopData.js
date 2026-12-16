@@ -50,6 +50,8 @@ export function normalizeProduct(raw = {}, index = 0) {
   const price = toPositiveNumber(raw.price) || 0;
   const oldPrice = toPositiveNumber(raw.oldPrice);
   const modules = toPositiveNumber(raw.modules);
+  const publishAtRaw = toText(raw.publishAt);
+  const publishAt = publishAtRaw && !Number.isNaN(Date.parse(publishAtRaw)) ? new Date(publishAtRaw).toISOString() : '';
 
   return {
     id,
@@ -71,6 +73,7 @@ export function normalizeProduct(raw = {}, index = 0) {
     paymentLink: toText(raw.paymentLink),
     accessLink: toText(raw.accessLink),
     status: SHOP_STATUSES.includes(raw.status) ? raw.status : 'published',
+    publishAt,
     order: Number.isFinite(Number(raw.order)) ? Number(raw.order) : index,
     featured: Boolean(raw.featured),
   };
@@ -98,6 +101,30 @@ export function sortProducts(products = []) {
     if (a.order !== b.order) return a.order - b.order;
     return a.title.localeCompare(b.title);
   });
+}
+
+export function isProductPublic(product, now = Date.now()) {
+  if (product?.status === 'published' || product?.status === 'coming_soon') return true;
+  if (product?.status === 'scheduled') {
+    const t = Date.parse(product?.publishAt || '');
+    return Number.isFinite(t) && t <= now;
+  }
+  return false;
+}
+
+export function autoPublishScheduledProducts(products = [], now = Date.now()) {
+  let changed = false;
+  const next = products.map((product) => {
+    if (product?.status === 'scheduled') {
+      const t = Date.parse(product?.publishAt || '');
+      if (Number.isFinite(t) && t <= now) {
+        changed = true;
+        return { ...product, status: 'published' };
+      }
+    }
+    return product;
+  });
+  return { products: next, changed };
 }
 
 /** Remove fields that must never reach the browser before payment. */
@@ -153,11 +180,11 @@ export async function publicShopHandler(req, res) {
 
   try {
     const products = await readProducts();
-    const published = sortProducts(
-      products
-        .filter((product) => product.status === 'published' || product.status === 'coming_soon')
-        .map(toPublicProduct)
-    );
+    const { products: nextProducts, changed } = autoPublishScheduledProducts(products);
+    if (changed) {
+      await writeProducts(nextProducts).catch(() => null);
+    }
+    const published = sortProducts(nextProducts.filter((product) => isProductPublic(product)).map(toPublicProduct));
     return res.status(200).json({ products: published });
   } catch (error) {
     return fail(res, error, 'Public shop error');

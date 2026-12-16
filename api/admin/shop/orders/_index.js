@@ -102,6 +102,18 @@ export default async function handler(req, res) {
 
       const patch = {};
       if (body.adminNote !== undefined) patch.adminNote = String(body.adminNote || '').trim();
+      if (body.paymentStatus !== undefined) {
+        const allowed = ['pending', 'approved', 'declined', 'cancelled', 'refunded', 'unknown'];
+        const nextStatus = String(body.paymentStatus || '').trim();
+        if (!allowed.includes(nextStatus)) {
+          return res.status(400).json({ error: 'invalid_payment_status' });
+        }
+        patch.paymentStatus = nextStatus;
+        if (nextStatus === 'refunded') {
+          patch.refundedAt = new Date().toISOString();
+          patch.refundedBy = admin.email || admin.id || '';
+        }
+      }
       if (body.manualDelivery !== undefined) {
         patch.manualDelivery = Boolean(body.manualDelivery);
         if (patch.manualDelivery) {
