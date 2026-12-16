@@ -33,6 +33,11 @@ describe('api router routes', () => {
     }
   });
 
+  it('registers the admin image upload route', () => {
+    expect(ROUTES['/admin/uploads/image']).toBeTypeOf('function');
+    expect(resolveRoute('/api/admin/uploads/image').key).toBe('/admin/uploads/image');
+  });
+
   it('returns null for unknown routes', () => {
     expect(resolveRoute('/api/does-not-exist').loader).toBeNull();
   });

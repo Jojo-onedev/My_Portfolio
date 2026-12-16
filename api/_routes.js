@@ -44,6 +44,7 @@ export const ROUTES = {
   '/admin/shop/waitlist': () => import('./admin/shop/waitlist/_index.js'),
   '/admin/skills': () => import('./admin/skills/_index.js'),
   '/admin/testimonials': () => import('./admin/testimonials/_index.js'),
+  '/admin/uploads/image': () => import('./admin/uploads/image/_index.js'),
   '/analytics/stats': () => import('./analytics/_stats.js'),
   '/analytics/visit': () => import('./analytics/_visit.js'),
   '/checkout/coupon': () => import('./checkout/_coupon.js'),

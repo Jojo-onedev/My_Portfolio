@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { PlusIcon, PencilIcon, TrashIcon, ExternalLinkIcon } from '@heroicons/react/outline';
 import { adminFetch } from '../../../lib/api';
+import ImageUploadField from './ImageUploadField';
 
 const ProjectManager = () => {
   const [projects, setProjects] = useState([]);
@@ -262,7 +263,7 @@ const ProjectManager = () => {
                     htmlFor="project-image"
                     className="text-[10px] font-bold [font-family:var(--pf-font-body)] uppercase tracking-widest ml-1 text-[var(--pf-text-soft)]"
                   >
-                    Image URL
+                    Image (URL ou fichier)
                   </label>
                   <input
                     id="project-image"
@@ -270,8 +271,22 @@ const ProjectManager = () => {
                     required
                     value={formData.image}
                     onChange={(e) => setFormData({ ...formData, image: e.target.value })}
+                    placeholder="https://… ou /images/…"
                     className="w-full px-5 py-3 rounded-lg bg-[var(--pf-ink)] border border-[var(--pf-line)] text-[var(--pf-text)] focus:border-[var(--pf-red)] outline-none transition-all text-sm [font-family:var(--pf-font-body)]"
                   />
+                  <ImageUploadField
+                    id="project-image-upload"
+                    value={formData.image}
+                    variant="project"
+                    onChange={(url) => setFormData((previous) => ({ ...previous, image: url }))}
+                  />
+                  {formData.image && (
+                    <img
+                      src={formData.image}
+                      alt=""
+                      className="mt-3 aspect-video w-full max-w-md rounded-lg border border-[var(--pf-line)] object-cover"
+                    />
+                  )}
                 </div>
 
                 <div className="space-y-2">

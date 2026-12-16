@@ -10,6 +10,7 @@ import {
 import { adminFetch } from '../../../lib/api';
 import { formatPrice, getMinimumCheckoutAmount } from '../../../utils/currency';
 import { slugify } from '../../../utils/slug';
+import ImageUploadField from './ImageUploadField';
 
 const EMPTY_PRODUCT = {
   title: '',
@@ -81,7 +82,7 @@ const FIELDS = [  { key: 'title', label: 'Titre', type: 'text', required: true, 
   { key: 'slug', label: 'Slug (URL)', type: 'text', placeholder: 'Généré depuis le titre si vide' },
   { key: 'subtitle', label: 'Accroche', type: 'text', full: true, placeholder: 'Une phrase qui résume la promesse de la formation' },
   { key: 'description', label: 'Description', type: 'textarea', rows: 5, full: true, placeholder: 'Décrivez la formation, le public visé et les résultats attendus…' },
-  { key: 'image', label: 'Image de couverture (URL)', type: 'text', full: true, placeholder: 'https://…' },
+  { key: 'image', label: 'Image de couverture (URL ou fichier)', type: 'text', full: true, placeholder: 'https://… ou /images/…' },
   { key: 'price', label: 'Prix', type: 'number', placeholder: 'Ex : 25000' },
   { key: 'oldPrice', label: 'Ancien prix (barré)', type: 'number', placeholder: 'Facultatif' },
   { key: 'currency', label: 'Devise', type: 'select', options: [['XOF', 'FCFA (XOF)'], ['XAF', 'FCFA (XAF)'], ['EUR', 'Euro']] },
@@ -1782,12 +1783,21 @@ const ShopManager = () => {
                         />
                       )}
 
-                      {field.key === 'image' && formData.image && (
-                        <img
-                          src={formData.image}
-                          alt=""
-                          className="mt-3 h-32 w-full rounded-lg border border-[var(--pf-line)] object-cover"
-                        />
+                      {field.key === 'image' && (
+                        <>
+                          <ImageUploadField
+                            id="shop-image-upload"
+                            value={formData.image}
+                            onChange={(url) => setFormData((previous) => ({ ...previous, image: url }))}
+                          />
+                          {formData.image && (
+                            <img
+                              src={formData.image}
+                              alt=""
+                              className="mt-3 aspect-[16/10] w-full max-w-md rounded-lg border border-[var(--pf-line)] object-cover"
+                            />
+                          )}
+                        </>
                       )}
 
                       {field.key === 'price' && minimumPrice > 0 && (
@@ -1884,16 +1894,28 @@ const ShopManager = () => {
 
                   <div>
                     <label htmlFor="bundle-image" className="ml-1 block text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
-                      Image de couverture (URL)
+                      Image de couverture (URL ou fichier)
                     </label>
                     <input
                       id="bundle-image"
                       type="text"
                       value={bundleForm.image}
                       onChange={(event) => setBundleForm({ ...bundleForm, image: event.target.value })}
-                      placeholder="https://…"
+                      placeholder="https://… ou /images/…"
                       className="mt-2 w-full rounded-lg border border-[var(--pf-line)] bg-[var(--pf-ink)] px-4 py-3 text-sm text-[var(--pf-text)] outline-none [font-family:var(--pf-font-body)] focus:border-[var(--pf-red)]"
                     />
+                    <ImageUploadField
+                      id="bundle-image-upload"
+                      value={bundleForm.image}
+                      onChange={(url) => setBundleForm((previous) => ({ ...previous, image: url }))}
+                    />
+                    {bundleForm.image && (
+                      <img
+                        src={bundleForm.image}
+                        alt=""
+                        className="mt-3 aspect-[16/10] w-full max-w-md rounded-lg border border-[var(--pf-line)] object-cover"
+                      />
+                    )}
                   </div>
 
                   <div className="md:col-span-2">
