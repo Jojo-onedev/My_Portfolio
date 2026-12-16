@@ -560,6 +560,15 @@ const CheckoutSuccess = () => {  const { t, i18n } = useTranslation();
                     {t('shop.success.contact')}
                   </Link>
                 </div>
+
+                <p className="mt-6 text-center">
+                  <Link
+                    to={`/${lang}/confidentialite#mes-droits`}
+                    className="text-[11px] font-bold uppercase tracking-widest text-[var(--pf-text-soft)] underline decoration-[var(--pf-line)] underline-offset-4 transition-colors hover:text-[var(--pf-red)] [font-family:var(--pf-font-body)]"
+                  >
+                    {t('shop.success.privacyLink')}
+                  </Link>
+                </p>
               </>
             )}
           </div>

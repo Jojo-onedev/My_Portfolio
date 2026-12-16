@@ -78,6 +78,8 @@ export function normalizeOrder(raw = {}) {
     lastResendAt: toText(raw.lastResendAt),
     adminAlerted: Boolean(raw.adminAlerted),
     paymentApprovedAt: toText(raw.paymentApprovedAt),
+    termsVersion: toText(raw.termsVersion) || toText(raw.terms_version),
+    termsAcceptedAt: toText(raw.termsAcceptedAt) || toText(raw.terms_accepted_at),
     adminNote: toText(raw.adminNote),
     manualDelivery: Boolean(raw.manualDelivery),
     manualDeliveryAt: toText(raw.manualDeliveryAt),

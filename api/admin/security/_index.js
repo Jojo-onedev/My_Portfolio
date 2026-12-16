@@ -5,6 +5,7 @@ import {
   maybePurgeSecurityData,
   readBlocks,
   readSecurityEvents,
+  securityAlertChannels,
   setIpBlock,
   unblockIp,
 } from '../../_securityLog.js';
@@ -122,6 +123,7 @@ export default async function handler(req, res) {
         events,
         stats: buildStats(all),
         blocks,
+        alerts: securityAlertChannels(),
         retentionDays: RETENTION_DAYS,
         generatedAt: new Date().toISOString(),
       });

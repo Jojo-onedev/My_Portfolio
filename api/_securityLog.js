@@ -3,6 +3,7 @@ import { supabase } from './_supabase.js';
 import { clientIp } from './_rateLimit.js';
 import { sendMail, buildSecurityAlertEmail } from './_email.js';
 import { purgeExpiredAdmissions } from './_adminSessions.js';
+import { purgeExpiredWebAuthnChallenges } from './_adminPasskeys.js';
 
 /**
  * Security event log + temporary IP blocks.
@@ -164,7 +165,7 @@ export async function logSecurityEvent({
       return null;
     }
 
-    if (alert) sendSecurityAlert(entry);
+    if (alert) await sendSecurityAlert(entry);
 
     return entry;
   } catch (error) {
@@ -174,25 +175,110 @@ export async function logSecurityEvent({
 }
 
 const alertState = new Map();
+const ALERT_THROTTLE_MS = 15 * 60 * 1000;
 
-function sendSecurityAlert(entry) {
-  const recipient = toText(process.env.ADMIN_ALERT_EMAIL);
-  if (!recipient) return;
+export function getTelegramAlertConfig() {
+  const token = toText(process.env.TELEGRAM_BOT_TOKEN);
+  const chatId = toText(process.env.TELEGRAM_CHAT_ID);
+  return { configured: Boolean(token && chatId), token, chatId };
+}
 
-  const throttleKey = `${entry.type}:${entry.ipHash}`;
+/** Public (secret-free) status of the configured security alert channels. */
+export function securityAlertChannels() {
+  return {
+    email: Boolean(toText(process.env.ADMIN_ALERT_EMAIL)),
+    telegram: getTelegramAlertConfig().configured,
+  };
+}
+
+/** Plain-text Telegram payload (no parse_mode so untrusted values are safe). */
+export function buildTelegramSecurityAlert(entry = {}) {
+  const location = [entry.city, entry.country].filter(Boolean).join(', ');
+  const lines = [
+    '🚨 Alerte de sécurité — bationojonathan.me',
+    `Événement : ${toText(entry.type) || 'security_event'}`,
+    `Résultat : ${toText(entry.outcome) || 'fail'}`,
+    `Date : ${toText(entry.at) || new Date().toISOString()}`,
+    entry.ip ? `IP : ${toText(entry.ip)}` : '',
+    location ? `Localisation : ${location}` : '',
+    entry.email ? `Compte : ${toText(entry.email)}` : '',
+    entry.reason ? `Raison : ${toText(entry.reason)}` : '',
+    entry.path && entry.path !== '/' ? `Route : ${toText(entry.method)} ${toText(entry.path)}`.trim() : '',
+    entry.details ? `Détails : ${toText(entry.details)}` : '',
+    entry.userAgent ? `Navigateur : ${toText(entry.userAgent).slice(0, 180)}` : '',
+  ].filter(Boolean);
+
+  return lines.join('\n').slice(0, 3900);
+}
+
+function shouldThrottleAlert(channelKey) {
   const now = Date.now();
-  const last = alertState.get(throttleKey) || 0;
-  if (now - last < 15 * 60 * 1000) return;
-  alertState.set(throttleKey, now);
+  const last = alertState.get(channelKey) || 0;
+  if (now - last < ALERT_THROTTLE_MS) return true;
+  alertState.set(channelKey, now);
+  return false;
+}
+
+async function sendTelegramAlert(entry, config) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 6000);
 
   try {
-    const mail = buildSecurityAlertEmail(entry);
-    sendMail({ to: recipient, ...mail, tags: ['admin-security-alert'] }).catch((error) => {
-      console.error('Security alert email error:', error?.message || error);
-    });
-  } catch (error) {
-    console.error('Security alert email build error:', error?.message || error);
+    const response = await fetch(
+      `https://api.telegram.org/bot${config.token}/sendMessage`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chat_id: config.chatId,
+          text: buildTelegramSecurityAlert(entry),
+          disable_web_page_preview: true,
+        }),
+        signal: controller.signal,
+      }
+    );
+
+    if (!response.ok) {
+      const detail = await response.text().catch(() => '');
+      console.error('Security alert Telegram error:', response.status, detail.slice(0, 200));
+    }
+  } finally {
+    clearTimeout(timeout);
   }
+}
+
+async function sendSecurityAlert(entry) {
+  const recipient = toText(process.env.ADMIN_ALERT_EMAIL);
+  const telegram = getTelegramAlertConfig();
+  if (!recipient && !telegram.configured) return;
+
+  const baseKey = `${entry.type}:${entry.ipHash}`;
+  const tasks = [];
+
+  if (recipient && !shouldThrottleAlert(`email:${baseKey}`)) {
+    try {
+      const mail = buildSecurityAlertEmail(entry);
+      tasks.push(
+        sendMail({ to: recipient, ...mail, tags: ['admin-security-alert'] }).catch((error) => {
+          console.error('Security alert email error:', error?.message || error);
+        })
+      );
+    } catch (error) {
+      console.error('Security alert email build error:', error?.message || error);
+    }
+  }
+
+  if (telegram.configured && !shouldThrottleAlert(`telegram:${baseKey}`)) {
+    tasks.push(
+      sendTelegramAlert(entry, telegram).catch((error) => {
+        console.error('Security alert Telegram error:', error?.message || error);
+      })
+    );
+  }
+
+  // Keep the request alive until the alerts are sent: on serverless the
+  // function can be frozen as soon as the response is returned.
+  await Promise.allSettled(tasks);
 }
 
 const EVENT_OUTCOMES = new Set(['success', 'fail', 'blocked']);
@@ -440,5 +526,6 @@ export async function maybePurgeSecurityData({ force = false } = {}) {
     purgeSecurityEvents(),
     purgeExpiredBlocks(),
     purgeExpiredAdmissions(),
+    purgeExpiredWebAuthnChallenges(),
   ]);
 }

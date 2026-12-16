@@ -59,16 +59,19 @@ async function resolveSessionId(body) {
 }
 
 function orderPatchFromPayload(body, sessionId, paymentStatus) {
+  const metadata = body.metadata || {};
   return {
     sessionId,
-    reference: body.external_reference || '',
-    buyerEmail: body.metadata?.buyer_email || '',
-    buyerName: body.metadata?.buyer_name || '',
-    productId: body.metadata?.product_id || '',
-    productSlug: body.metadata?.product_slug || '',
-    amount: body.amount,
-    currency: body.currency,
-    lang: body.metadata?.lang === 'en' ? 'en' : 'fr',
+    ...(body.external_reference ? { reference: body.external_reference } : {}),
+    ...(metadata.buyer_email ? { buyerEmail: metadata.buyer_email } : {}),
+    ...(metadata.buyer_name ? { buyerName: metadata.buyer_name } : {}),
+    ...(metadata.product_id ? { productId: metadata.product_id } : {}),
+    ...(metadata.product_slug ? { productSlug: metadata.product_slug } : {}),
+    ...(body.amount != null ? { amount: body.amount } : {}),
+    ...(body.currency ? { currency: body.currency } : {}),
+    ...(metadata.lang ? { lang: metadata.lang === 'en' ? 'en' : 'fr' } : {}),
+    ...(metadata.terms_version ? { termsVersion: metadata.terms_version } : {}),
+    ...(metadata.terms_accepted_at ? { termsAcceptedAt: metadata.terms_accepted_at } : {}),
     paymentStatus,
     ...(paymentStatus === 'approved' ? { paymentApprovedAt: new Date().toISOString() } : {}),
   };
@@ -187,15 +190,18 @@ export default async function handler(req, res) {
 
   const sessionStatus = toPaymentStatus(session?.transaction_status || session?.status);
   if (sessionStatus !== 'approved') {
+    const metadata = session.metadata || {};
     await recordOrder({
       sessionId,
       paymentStatus: sessionStatus,
-      buyerEmail: session.metadata?.buyer_email || '',
-      buyerName: session.metadata?.buyer_name || '',
-      productId: session.metadata?.product_id || '',
-      amount: session.amount,
-      currency: session.currency,
-      reference: session.external_reference,
+      ...(metadata.buyer_email ? { buyerEmail: metadata.buyer_email } : {}),
+      ...(metadata.buyer_name ? { buyerName: metadata.buyer_name } : {}),
+      ...(metadata.product_id ? { productId: metadata.product_id } : {}),
+      ...(metadata.terms_version ? { termsVersion: metadata.terms_version } : {}),
+      ...(metadata.terms_accepted_at ? { termsAcceptedAt: metadata.terms_accepted_at } : {}),
+      ...(session.amount != null ? { amount: session.amount } : {}),
+      ...(session.currency ? { currency: session.currency } : {}),
+      ...(session.external_reference ? { reference: session.external_reference } : {}),
     });
     await markHandled(eventId);
     return res.status(200).json({ ok: true, ignored: true, status: sessionStatus });

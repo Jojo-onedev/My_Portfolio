@@ -19,6 +19,7 @@ import { supabase } from './_supabase.js';
 
 const ADMIT_PREFIX = 'security_session_';
 const DEFAULT_TTL_HOURS = 7 * 24;
+const SESSION_RECORD_RE = /^[a-f0-9]{32}$/;
 
 function ttlMs() {
   const hours = Number(process.env.ADMIN_SESSION_TTL_HOURS) || DEFAULT_TTL_HOURS;
@@ -52,7 +53,14 @@ export function sessionIdFromToken(token) {
 
 export async function admitSession(
   accessToken,
-  { userId, email = '', method = 'password', mfaPending = false } = {}
+  {
+    userId,
+    email = '',
+    method = 'password',
+    mfaPending = false,
+    ip = '',
+    userAgent = '',
+  } = {}
 ) {
   const sessionId = sessionIdFromToken(accessToken);
   if (!sessionId) return { ok: false, reason: 'missing_session_id' };
@@ -64,6 +72,8 @@ export async function admitSession(
     email: String(email || ''),
     method: String(method || 'password'),
     mfaPending: Boolean(mfaPending),
+    ip: String(ip || '').slice(0, 64),
+    userAgent: String(userAgent || '').slice(0, 300),
     admittedAt: new Date(now).toISOString(),
     expiresAt: new Date(now + ttlMs()).toISOString(),
   };
@@ -156,6 +166,122 @@ export async function revokeSessionAdmission(accessToken) {
     return false;
   }
   return true;
+}
+
+function recordIdFromKey(key) {
+  const value = String(key || '');
+  if (!value.startsWith(ADMIT_PREFIX)) return '';
+  return value.slice(ADMIT_PREFIX.length);
+}
+
+/**
+ * List active admin sessions for the security dashboard. The raw Supabase
+ * session id is never returned; the opaque hash suffix identifies the row for
+ * individual revocation.
+ */
+export async function listActiveSessions({ userId = '' } = {}) {
+  try {
+    const { data, error } = await supabase
+      .from('settings')
+      .select('key, value')
+      .like('key', `${ADMIT_PREFIX}%`);
+
+    if (error) {
+      console.error('Session admission list error:', error.message);
+      return [];
+    }
+
+    const now = Date.now();
+    const wantedUser = String(userId || '').trim();
+    const sessions = [];
+
+    for (const row of data || []) {
+      const id = recordIdFromKey(row.key);
+      if (!SESSION_RECORD_RE.test(id)) continue;
+
+      let parsed;
+      try {
+        parsed = JSON.parse(row.value);
+      } catch {
+        continue;
+      }
+      if (!parsed || typeof parsed !== 'object') continue;
+      if (!parsed.expiresAt || Date.parse(parsed.expiresAt) <= now) continue;
+      if (wantedUser && String(parsed.userId || '') !== wantedUser) continue;
+
+      sessions.push({
+        id,
+        sessionId: String(parsed.sessionId || ''),
+        userId: String(parsed.userId || ''),
+        email: String(parsed.email || ''),
+        method: String(parsed.method || 'password'),
+        mfaPending: Boolean(parsed.mfaPending),
+        admittedAt: String(parsed.admittedAt || ''),
+        expiresAt: String(parsed.expiresAt || ''),
+        mfaConfirmedAt: String(parsed.mfaConfirmedAt || ''),
+        ip: String(parsed.ip || ''),
+        userAgent: String(parsed.userAgent || ''),
+      });
+    }
+
+    return sessions.sort((a, b) =>
+      String(b.admittedAt || '').localeCompare(String(a.admittedAt || ''))
+    );
+  } catch (error) {
+    console.error('Session admission list error:', error?.message || error);
+    return [];
+  }
+}
+
+/**
+ * Revoke one session admission by its opaque record id. When `userId` is
+ * provided the record must belong to that admin (prevents cross-account
+ * revocation through a guessed id).
+ */
+export async function revokeSessionById(id, { userId = '' } = {}) {
+  const recordId = String(id || '').trim();
+  if (!SESSION_RECORD_RE.test(recordId)) {
+    return { ok: false, reason: 'invalid_id' };
+  }
+
+  const key = `${ADMIT_PREFIX}${recordId}`;
+
+  try {
+    const { data, error } = await supabase
+      .from('settings')
+      .select('value')
+      .eq('key', key)
+      .maybeSingle();
+
+    if (error) {
+      console.error('Session admission read error:', error.message);
+      return { ok: false, reason: 'read_failed' };
+    }
+    if (!data?.value) return { ok: false, reason: 'not_found' };
+
+    let parsed;
+    try {
+      parsed = JSON.parse(data.value);
+    } catch {
+      parsed = null;
+    }
+
+    const wantedUser = String(userId || '').trim();
+    if (wantedUser && String(parsed?.userId || '') !== wantedUser) {
+      return { ok: false, reason: 'not_found' };
+    }
+
+    const { error: deleteError } = await supabase.from('settings').delete().eq('key', key);
+    if (deleteError) {
+      console.error('Session admission delete error:', deleteError.message);
+      return { ok: false, reason: 'delete_failed' };
+    }
+
+    return { ok: true, id: recordId, userId: String(parsed?.userId || '') };
+  } catch (error) {
+    console.error('Session admission revoke error:', error?.message || error);
+    return { ok: false, reason: 'revoke_failed' };
+  }
 }
 
 /** Remove expired admissions so the settings table stays small. */

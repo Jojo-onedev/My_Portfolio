@@ -130,7 +130,8 @@
     "legal": "Informations légales",
     "legalNotice": "Mentions légales",
     "terms": "CGV",
-    "privacy": "Confidentialité"
+    "privacy": "Confidentialité",
+    "cookies": "Cookies"
   },
   "home": {
     "hero": {
@@ -396,7 +397,8 @@
       "amount": "Montant réglé",
       "reference": "Référence",
       "backToShop": "Retour à la boutique",
-      "contact": "Me contacter"
+      "contact": "Me contacter",
+      "privacyLink": "Gérer mes données (export / suppression)"
     }
   },
   "seo": {

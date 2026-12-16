@@ -84,7 +84,7 @@ export default async function handler(req, res) {
   if (record.method !== 'email') {
     return res.status(400).json({
       error: 'not_email_challenge',
-      message: 'Ce challenge utilise une application d’authentification.',
+      message: 'Ce challenge ne se valide pas par code e-mail.',
     });
   }
 

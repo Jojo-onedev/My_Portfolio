@@ -5,6 +5,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useState, useEffect } from 'react';
 import { isSupportedLang, localizePath } from '../../utils/i18nRouting';
+import { openConsentBanner } from '../../utils/consent';
 import NewsletterForm from '../Newsletter/NewsletterForm';
 
 const DEFAULT_EMAIL = 'bationojonathan5@gmail.com';
@@ -93,6 +94,13 @@ const Footer = () => {
             <Link to={localizePath('/mentions-legales', lang)}>{t('footer.legalNotice')}</Link>
             <Link to={localizePath('/cgv', lang)}>{t('footer.terms')}</Link>
             <Link to={localizePath('/confidentialite', lang)}>{t('footer.privacy')}</Link>
+            <button
+              type="button"
+              onClick={openConsentBanner}
+              className="pf-footer-cookie-button"
+            >
+              {t('footer.cookies')}
+            </button>
           </nav>
         </div>
       </div>

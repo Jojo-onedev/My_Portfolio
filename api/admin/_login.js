@@ -16,6 +16,7 @@ import {
   twoFactorConfigured,
 } from '../_adminTwoFactor.js';
 import { admitSession } from '../_adminSessions.js';
+import { hasPasskeys } from '../_adminPasskeys.js';
 import { sendMail, buildAdminOtpEmail, getMailerooConfig } from '../_email.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -97,6 +98,7 @@ export default async function handler(req, res) {
       status: 403,
       details: block.reason || '',
       throttleSeconds: 30,
+      alert: true,
     });
 
     res.setHeader('Retry-After', String(retryAfter));
@@ -169,6 +171,7 @@ export default async function handler(req, res) {
         reason: 'bad_password',
         status: 401,
         details: error?.message || '',
+        alert: true,
       });
 
       return res.status(401).json({
@@ -208,6 +211,7 @@ export default async function handler(req, res) {
       userId: user.id,
       reason: 'not_admin',
       status: 403,
+      alert: true,
     });
 
     return res.status(403).json({
@@ -218,6 +222,7 @@ export default async function handler(req, res) {
 
   // 5. Second factor.
   const twoFactor = await getTwoFactorForUser(user.id);
+  const passkeyAvailable = await hasPasskeys(user.id);
 
   if (twoFactor.enabled) {
     if (!twoFactorConfigured()) {
@@ -335,6 +340,7 @@ export default async function handler(req, res) {
         challengeToken: challenge.token,
         sentTo: maskEmail(user.email || email),
         expiresIn: OTP_MINUTES * 60,
+        passkeyAvailable,
       });
     }
 
@@ -387,6 +393,45 @@ export default async function handler(req, res) {
       method: 'totp',
       challengeToken: challenge.token,
       expiresIn: OTP_MINUTES * 60,
+      passkeyAvailable,
+    });
+  }
+
+  // 5b. Password accepted and a passkey is registered: require the passkey as
+  // the second factor (also covers admins who only use a passkey, without TOTP).
+  if (passkeyAvailable) {
+    let challenge;
+    try {
+      challenge = await createChallenge({
+        userId: user.id,
+        email: user.email || email,
+        method: 'passkey',
+        session,
+        ip,
+        userAgent: req.headers?.['user-agent'] || '',
+      });
+    } catch (error) {
+      console.error('2FA challenge error:', error?.message || error);
+      await revokeSession(authData.session);
+      return res.status(500).json({ error: 'challenge_failed' });
+    }
+
+    await logSecurityEvent({
+      type: 'admin_login_mfa_required',
+      outcome: 'success',
+      req,
+      email: user.email || email,
+      userId: user.id,
+      reason: 'passkey_required',
+      status: 200,
+    });
+
+    return res.status(200).json({
+      mfaRequired: true,
+      method: 'passkey',
+      challengeToken: challenge.token,
+      expiresIn: OTP_MINUTES * 60,
+      passkeyAvailable: true,
     });
   }
 
@@ -397,6 +442,8 @@ export default async function handler(req, res) {
     email: user.email || email,
     method: 'password',
     mfaPending: REQUIRE_MFA,
+    ip,
+    userAgent: req.headers?.['user-agent'] || '',
   });
 
   if (!admission.ok) {

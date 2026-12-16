@@ -1159,6 +1159,12 @@ const ShopManager = () => {
                     {' · '}
                     <span className="normal-case tracking-normal">{order.sessionId}</span>
                   </p>
+                  {order.termsVersion ? (
+                    <p className="mt-1 text-[10px] [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                      CGV {order.termsVersion}
+                      {order.termsAcceptedAt ? ` · acceptées le ${formatOrderDate(order.termsAcceptedAt)}` : ''}
+                    </p>
+                  ) : null}
                   {order.deliveryStatus === 'failed' && order.deliveryError ? (
                     <p className="mt-1 line-clamp-2 text-[10px] [font-family:var(--pf-font-body)] text-[var(--pf-status-bad)]" title={order.deliveryError}>
                       {order.deliveryError}

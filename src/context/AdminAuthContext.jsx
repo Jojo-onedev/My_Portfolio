@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { startAuthentication } from '@simplewebauthn/browser';
 import { supabase } from '../lib/supabaseClient';
 import { adminFetch } from '../lib/api';
 
@@ -97,10 +98,13 @@ export const AdminAuthProvider = ({ children }) => {
           challengeToken: data.challengeToken,
           sentTo: data.sentTo,
           expiresIn: data.expiresIn,
+          passkeyAvailable: Boolean(data.passkeyAvailable),
           message:
-            data.method === 'email'
-              ? `Un code a été envoyé à ${data.sentTo}.`
-              : 'Saisissez le code de votre application d’authentification.',
+            data.method === 'passkey'
+              ? 'Validez la connexion avec votre passkey (empreinte, visage ou clé de sécurité).'
+              : data.method === 'email'
+                ? `Un code a été envoyé à ${data.sentTo}.`
+                : 'Saisissez le code de votre application d’authentification.',
         };
       }
 
@@ -200,6 +204,73 @@ export const AdminAuthProvider = ({ children }) => {
     }
   }, []);
 
+  /** Step 2 (alternative): validate the login with a WebAuthn passkey. */
+  const verifyPasskey = useCallback(async (challengeToken) => {
+    try {
+      const begin = await postJson('/api/admin/login/passkey', {
+        action: 'begin',
+        challengeToken,
+      });
+      if (!begin.res.ok) {
+        return {
+          ok: false,
+          reason: begin.data.error || 'passkey_failed',
+          message: begin.data.message || 'Passkey indisponible.',
+        };
+      }
+
+      let assertion;
+      try {
+        assertion = await startAuthentication({ optionsJSON: begin.data.options });
+      } catch (error) {
+        return {
+          ok: false,
+          reason: 'passkey_cancelled',
+          message:
+            error?.name === 'NotAllowedError'
+              ? 'Passkey annulée ou délai dépassé. Réessayez.'
+              : 'Impossible d’utiliser cette passkey sur cet appareil.',
+        };
+      }
+
+      const finish = await postJson('/api/admin/login/passkey', {
+        action: 'finish',
+        challengeToken,
+        response: assertion,
+      });
+
+      if (finish.res.ok && finish.data.session) {
+        const { error } = await supabase.auth.setSession(finish.data.session);
+        if (error) {
+          return {
+            ok: false,
+            reason: 'session_failed',
+            message: 'Connexion impossible. Réessayez.',
+          };
+        }
+
+        setUser(finish.data.user || null);
+        setIsAuthenticated(true);
+        setMfaEnabled(true);
+        setMfaSetupRequired(false);
+        return { ok: true };
+      }
+
+      return {
+        ok: false,
+        reason: finish.data.error || 'passkey_failed',
+        message: finish.data.message || 'Passkey refusée.',
+        attemptsLeft: finish.data.attemptsLeft,
+      };
+    } catch {
+      return {
+        ok: false,
+        reason: 'network',
+        message: 'Serveur inaccessible. Vérifiez votre connexion.',
+      };
+    }
+  }, []);
+
   /** Re-send the e-mail code without restarting the password step. */
   const resendMfa = useCallback(async (challengeToken) => {
     try {
@@ -251,6 +322,7 @@ export const AdminAuthProvider = ({ children }) => {
         isAuthenticated,
         login,
         verifyMfa,
+        verifyPasskey,
         resendMfa,
         logout,
         loading,

@@ -36,13 +36,16 @@ async function refreshPendingOrders(orders) {
     toRefresh.map(async (order) => {
       try {
         const session = await retrieveCheckoutSession(order.sessionId);
+        const metadata = session.metadata || {};
         await recordOrder({
           sessionId: order.sessionId,
           reference: session.external_reference,
-          buyerEmail: session.metadata?.buyer_email || order.buyerEmail,
-          buyerName: session.metadata?.buyer_name || order.buyerName,
-          productId: session.metadata?.product_id || order.productId,
-          productSlug: session.metadata?.product_slug || order.productSlug,
+          buyerEmail: metadata.buyer_email || order.buyerEmail,
+          buyerName: metadata.buyer_name || order.buyerName,
+          productId: metadata.product_id || order.productId,
+          productSlug: metadata.product_slug || order.productSlug,
+          ...(metadata.terms_version ? { termsVersion: metadata.terms_version } : {}),
+          ...(metadata.terms_accepted_at ? { termsAcceptedAt: metadata.terms_accepted_at } : {}),
           amount: session.amount,
           currency: session.currency,
           paymentStatus: toPaymentStatus(session),
@@ -75,6 +78,8 @@ const toCsv = (orders) => {
     'deliveryAttempts',
     'deliveredAt',
     'manualDelivery',
+    'termsVersion',
+    'termsAcceptedAt',
     'adminNote',
   ];
   const escape = (value) => {

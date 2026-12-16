@@ -19,24 +19,21 @@
  * - Google Analytics: Separate integration via GoogleAnalytics.jsx (VITE_GA_MEASUREMENT_ID)
  * 
  * CONSENT:
- * - Currently: No consent mechanism implemented (collection starts immediately)
- * - TODO: Add consent banner/check before collecting personal data (visitorId, IP, userAgent)
- * - GDPR/CCPA: IP address + userAgent may constitute personal data
- * 
+ * - Collection only starts after an explicit opt-in stored by utils/consent.js
+ * - Without consent, no visitorId, no geolocation call and no analytics POST
+ * - Refusing removes the visitorId and analytics cookies (see clearAnalyticsData)
+ *
  * ERROR HANDLING:
  * - Geolocation failures: Silent (geo defaults to 'Local'/'Local')
  * - Analytics POST failures: Silent (no retry, no user notification)
  * - Network errors: Caught and ignored
- * 
- * RECOMMENDED IMPROVEMENTS:
- * 1. Add consent management (cookie banner or localStorage flag)
- * 2. Implement data retention policy (auto-delete after X days)
- * 3. Add user-facing privacy policy page
- * 4. Allow visitorId reset / opt-out
- * 5. Log analytics errors server-side for monitoring
  */
 
+import { hasAnalyticsConsent } from './consent';
+
 export const logVisit = async (path) => {
+  if (!hasAnalyticsConsent()) return;
+
   try {
     const visitorId = localStorage.getItem('visitor_id') || Math.random().toString(36).substring(2, 15);
     localStorage.setItem('visitor_id', visitorId);

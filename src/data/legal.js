@@ -4,6 +4,12 @@
  * Keep these details accurate. This site is published by an individual
  * (not a registered company), so no company registration number is required.
  */
+/**
+ * Version of the terms of sale in force. Each order stores the version and
+ * timestamp the buyer accepted so a later change cannot rewrite past consent.
+ */
+export const TERMS_VERSION = '2026-12-16';
+
 export const LEGAL_ENTITY = {
   name: 'Jonathan Bationo',
   status: 'Développeur web indépendant',
@@ -15,8 +21,8 @@ export const LEGAL_ENTITY = {
   hostAddress: '440 N Barranca Ave #4133, Covina, CA 91723, États-Unis',
   hostUrl: 'https://vercel.com',
   updatedAt: {
-    fr: '8 décembre 2026',
-    en: 'December 8, 2026',
+    fr: '16 décembre 2026',
+    en: 'December 16, 2026',
   },
 };
 
@@ -172,6 +178,7 @@ const DOCS = {
             'L’Acheteur communique son nom et son adresse e-mail avant le paiement. Ces informations servent uniquement à la livraison de l’accès et au suivi de la commande.',
             'L’Acheteur doit cocher la case d’acceptation des CGV et de la politique de confidentialité avant de poursuivre le paiement.',
             'La validation du paiement vaut confirmation de la commande.',
+            'Seule la version des CGV en vigueur à la date de l’acceptation est applicable à la commande. La version acceptée et la date d’acceptation sont enregistrées avec la commande.',
           ],
         },
         {
@@ -262,6 +269,7 @@ const DOCS = {
             'The Buyer provides their name and email address before payment. This information is used only to deliver access and to track the order.',
             'The Buyer must tick the box accepting the Terms and the privacy policy before proceeding to payment.',
             'Validating the payment confirms the order.',
+            'Only the version of the Terms in force at the date of acceptance applies to the order. The accepted version and acceptance date are recorded with the order.',
           ],
         },
         {
@@ -336,8 +344,9 @@ const DOCS = {
         {
           heading: '2. Données collectées',
           paragraphs: [
-            'Lors d’un achat : nom, adresse e-mail, identifiant de la session de paiement, formation achetée, montant et devise, statut du paiement et historique d’envoi des e-mails d’accès.',
-            'Lors de la navigation : pages visitées, type d’appareil et données techniques de connexion, dans le cadre de la mesure d’audience.',
+            'Lors d’un achat : nom, adresse e-mail, identifiant de la session de paiement, formation achetée, montant et devise, statut du paiement, version et date d’acceptation des CGV et historique d’envoi des e-mails d’accès.',
+            'Lors d’une demande relative à vos données : adresse e-mail, type de demande (export ou suppression), référence de commande éventuelle et message, ainsi que l’état de traitement de la demande.',
+            'Lors de la navigation : pages visitées, type d’appareil et données techniques de connexion, uniquement si vous avez accepté la mesure d’audience.',
             'Lors des tentatives de connexion à l’administration : adresse IP, date et heure, navigateur, pays/ville approximatifs et résultat de la tentative, afin de détecter les accès non autorisés.',
             'Les données bancaires complètes ne sont jamais collectées par le site : elles sont traitées par SebPay.',
           ],
@@ -374,6 +383,7 @@ const DOCS = {
           heading: '7. Durée de conservation',
           paragraphs: [
             'Les données de commande sont conservées le temps nécessaire à la gestion de l’accès, au service après-vente et au respect des obligations légales et comptables.',
+            'En cas de demande de suppression, les données d’identité de l’acheteur (nom, e-mail) sont supprimées ou anonymisées ; les éléments strictement nécessaires à la comptabilité peuvent être conservés sous forme anonymisée. La demande elle-même est conservée de façon pseudonymisée comme preuve du traitement.',
             'Les données de mesure d’audience sont conservées pour une durée limitée, conformément aux réglages des outils utilisés.',
             'Les journaux de sécurité de l’administration (tentatives de connexion, adresses IP) sont conservés 90 jours maximum, sauf nécessité de sécurité ou obligation légale.',
           ],
@@ -382,23 +392,23 @@ const DOCS = {
           heading: '8. Vos droits',
           paragraphs: [
             'Vous disposez notamment de droits d’accès, de rectification, d’effacement, de limitation, d’opposition et, lorsque applicable, de portabilité.',
-            `Pour exercer ces droits, écrivez à ${LEGAL_ENTITY.email}. Une réponse vous sera apportée dans les délais prévus par la réglementation.`,
+            'Vous pouvez demander une copie de vos données (export) ou leur suppression directement via le formulaire « Exercer vos droits » situé sur cette page, ou en écrivant à ' + `${LEGAL_ENTITY.email}. Une réponse vous sera apportée dans les délais prévus par la réglementation.`,
+            'Les demandes sont examinées par l’éditeur et peuvent nécessiter une vérification de votre identité ou de la commande concernée.',
             'Si vous estimez que vos droits ne sont pas respectés, vous pouvez saisir l’autorité compétente en matière de protection des données.',
           ],
         },
         {
           heading: '9. Cookies et mesure d’audience',
           paragraphs: [
-            'Le site peut utiliser des outils de mesure d’audience (Vercel Analytics et, le cas échéant, Google Analytics) pour comprendre l’utilisation des pages et améliorer l’expérience.',
-            'Les cookies strictement nécessaires au fonctionnement du site ne requièrent pas de consentement. Les outils de mesure non essentiels sont utilisés conformément à la réglementation applicable.',
+            'Un bandeau de consentement vous est proposé lors de votre première visite. Aucun outil de mesure d’audience non essentiel (mesure d’audience interne, Vercel Analytics, Speed Insights, Google Analytics le cas échéant) n’est chargé et aucune donnée de navigation n’est collectée avant votre accord.',
+            'Vous pouvez accepter ou refuser ces outils, puis modifier votre choix à tout moment en cliquant sur « Cookies » dans le pied de page. En cas de refus, aucun identifiant de visiteur n’est créé et les cookies de mesure d’audience sont supprimés.',
+            'Les cookies et stockages strictement nécessaires au fonctionnement du site et à la sécurité (session d’administration, préférence de langue, mémorisation de votre choix) ne requièrent pas de consentement.',
           ],
         },
         {
           heading: '10. Sécurité',
           paragraphs: [
-            'Des mesures techniques et organisationnelles raisonnables sont mises en œuvre pour protéger les données contre l’accès non autorisé, la perte ou l’altération.',
-            'Les accès à l’administration sont journalisés (adresse IP, date, navigateur) et protégés par une limitation de débit et, lorsque activée, une double authentification.',
-            'Les secrets serveur (clés API, clé de service Supabase) ne sont jamais exposés au navigateur.',
+            'Des mesures techniques et organisationnelles raisonnables sont mises en œuvre pour protéger les données contre l’accès non autorisé, la perte ou l’altération.'
           ],
         },
         {
@@ -425,8 +435,9 @@ const DOCS = {
         {
           heading: '2. Data collected',
           paragraphs: [
-            'When you purchase: name, email address, payment session identifier, course purchased, amount and currency, payment status and access email delivery history.',
-            'When you browse: pages visited, device type and technical connection data for audience measurement.',
+            'When you purchase: name, email address, payment session identifier, course purchased, amount and currency, payment status, terms version and acceptance date, and access email delivery history.',
+            'When you make a data request: email address, request type (export or deletion), optional order reference and message, and the status of the request.',
+            'When you browse: pages visited, device type and technical connection data, only if you have accepted audience measurement.',
             'When someone attempts to sign in to the administration: IP address, date and time, browser, approximate country/city and the result of the attempt, in order to detect unauthorised access.',
             'Full banking data is never collected by this website: it is processed by SebPay.',
           ],
@@ -463,6 +474,7 @@ const DOCS = {
           heading: '7. Retention',
           paragraphs: [
             'Order data is kept for as long as necessary to manage access, provide after-sales service and comply with legal and accounting obligations.',
+            'If you request deletion, buyer identity data (name, email) is deleted or anonymised; records strictly required for accounting may be kept in anonymised form. The request itself is kept in pseudonymised form as proof that it was processed.',
             'Audience measurement data is kept for a limited period, in accordance with the settings of the tools used.',
             'Administration security logs (sign-in attempts, IP addresses) are kept for a maximum of 90 days, unless required for security or legal reasons.',
           ],
@@ -471,22 +483,25 @@ const DOCS = {
           heading: '8. Your rights',
           paragraphs: [
             'You have rights of access, rectification, erasure, restriction, objection and, where applicable, portability.',
-            `To exercise these rights, write to ${LEGAL_ENTITY.email}. A response will be provided within the timeframes set by law.`,
+            `You can request a copy of your data (export) or their deletion directly through the “Exercise your rights” form on this page, or by writing to ${LEGAL_ENTITY.email}. A response will be provided within the timeframes set by law.`,
+            'Requests are reviewed by the publisher and may require verification of your identity or the relevant order.',
             'If you believe your rights are not respected, you may contact the competent data protection authority.',
           ],
         },
         {
           heading: '9. Cookies and analytics',
           paragraphs: [
-            'The website may use audience measurement tools (Vercel Analytics and, where applicable, Google Analytics) to understand page usage and improve the experience.',
-            'Cookies strictly necessary for the website to function do not require consent. Non-essential analytics tools are used in accordance with applicable law.',
+            'A consent banner is shown on your first visit. No non-essential audience measurement tool (internal analytics, Vercel Analytics, Speed Insights, Google Analytics where configured) is loaded and no browsing data is collected before you consent.',
+            'You can accept or refuse these tools and change your choice at any time by clicking “Cookies” in the footer. If you refuse, no visitor identifier is created and analytics cookies are removed.',
+            'Cookies and storage strictly necessary for the website to operate and remain secure (admin session, language preference, your saved choice) do not require consent.',
           ],
         },
         {
           heading: '10. Security',
           paragraphs: [
             'Reasonable technical and organisational measures are implemented to protect data against unauthorised access, loss or alteration.',
-            'Administration access is logged (IP address, date, browser) and protected by rate limiting and, when enabled, a second factor.',
+            'Administration access is logged (IP address, date, browser) and protected by rate limiting, two-factor authentication (TOTP app, email code, backup codes) and/or a WebAuthn passkey.',
+            'Active admin sessions can be listed and revoked individually; critical security events can trigger an alert by email and/or Telegram.',
             'Server secrets (API keys, Supabase service key) are never exposed to the browser.',
           ],
         },

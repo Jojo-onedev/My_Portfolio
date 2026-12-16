@@ -10,8 +10,10 @@ const PRIVATE_KEYS = new Set([
   'shop_access_revocations',
   'shop_webhook_events',
   'shop_coupons',
+  'shop_privacy_requests',
   'admin_audit_log',
   'admin_security_2fa',
+  'admin_passkeys',
   'newsletter_subscribers',
 ]);
 

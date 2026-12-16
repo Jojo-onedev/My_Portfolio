@@ -119,6 +119,13 @@ export default async function handler(req, res) {
     });
   }
 
+  if (record.method === 'passkey') {
+    return res.status(400).json({
+      error: 'passkey_required',
+      message: 'Utilisez votre passkey pour valider cette connexion.',
+    });
+  }
+
   if (!code) {
     return res.status(400).json({ error: 'missing_code', message: 'Saisissez votre code.' });
   }
@@ -160,6 +167,7 @@ export default async function handler(req, res) {
       reason: 'bad_code',
       status: 401,
       details: `method=${record.method}; attempts=${attempts}`,
+      alert: true,
     });
 
     return res.status(401).json({
@@ -177,6 +185,8 @@ export default async function handler(req, res) {
     userId: record.userId,
     email: record.email,
     method: `2fa:${record.method}`,
+    ip: record.ip || ip,
+    userAgent: record.userAgent || req.headers?.['user-agent'] || '',
   });
 
   if (!admission.ok) {

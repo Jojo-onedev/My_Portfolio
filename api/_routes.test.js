@@ -20,6 +20,19 @@ describe('api router routes', () => {
     }
   });
 
+  it('registers the lot 5 security, privacy and passkey routes', () => {
+    for (const route of [
+      '/admin/login/passkey',
+      '/admin/security/passkeys',
+      '/admin/security/sessions',
+      '/admin/privacy',
+      '/privacy/request',
+    ]) {
+      expect(ROUTES[route], route).toBeTypeOf('function');
+      expect(resolveRoute(`/api${route}`).key).toBe(route);
+    }
+  });
+
   it('returns null for unknown routes', () => {
     expect(resolveRoute('/api/does-not-exist').loader).toBeNull();
   });

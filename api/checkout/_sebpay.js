@@ -4,6 +4,7 @@ import { createCheckoutSession, getSebpayConfig, SebpayError } from '../_sebpay.
 import { recordOrder } from '../_shopOrders.js';
 import { enforceRateLimit } from '../_rateLimit.js';
 import { formatPrice, getMinimumCheckoutAmount } from '../../src/utils/currency.js';
+import { TERMS_VERSION } from '../../src/data/legal.js';
 import { readCoupons, validateCoupon, applyCoupon } from '../_coupons.js';
 
 function normalizeOrigin(value) {
@@ -154,6 +155,7 @@ export default async function handler(req, res) {
 
     const isBundle = catalogItem.type === 'bundle';
     const productIds = catalogItem.includedProducts.map((product) => String(product.id));
+    const termsAcceptedAt = new Date().toISOString();
 
     const session = await createCheckoutSession({
       amount: finalPrice,
@@ -180,8 +182,8 @@ export default async function handler(req, res) {
         lang,
         subtotal_amount: subtotal,
         discount_amount: discountAmount,
-        terms_accepted_at: new Date().toISOString(),
-        terms_version: '2026-12-08',
+        terms_accepted_at: termsAcceptedAt,
+        terms_version: TERMS_VERSION,
         ...(buyerEmail ? { buyer_email: buyerEmail } : {}),
         ...(buyerName ? { buyer_name: buyerName } : {}),
         ...(appliedCoupon ? { coupon_code: appliedCoupon } : {}),
@@ -206,6 +208,8 @@ export default async function handler(req, res) {
       currency: catalogItem.currency || 'XOF',
       lang,
       paymentStatus: 'pending',
+      termsVersion: TERMS_VERSION,
+      termsAcceptedAt,
       couponCode: appliedCoupon,
     });
 

@@ -182,8 +182,13 @@ Les endpoints sensibles sont protégés par un limiteur partagé (`api/_rateLimi
 | `POST /api/admin/login` | 10 / 10 min / IP et 5 / 10 min / e-mail |
 | `POST /api/admin/login/verify` | 20 / 10 min / IP |
 | `POST /api/admin/login/resend` | 4 / 10 min / IP |
+| `POST /api/admin/login/passkey` | 30 / 10 min / IP |
+| `POST /api/privacy/request` | 5 / 10 min / IP |
 | `GET/POST /api/admin/security` | 120 / min / IP |
 | `GET/POST /api/admin/security/two-factor` | 30 / min / IP |
+| `GET/POST /api/admin/security/passkeys` | 30 / min / IP |
+| `GET/DELETE /api/admin/security/sessions` | 60 / min / IP |
+| `GET/POST /api/admin/privacy` | 60 / min / IP |
 | `GET /api/admin/session` | 60 requêtes / min / IP |
 
 ```bash
@@ -211,16 +216,22 @@ La connexion admin passe désormais par `POST /api/admin/login` (serveur), plus 
 - le journal filtrable : date, type, résultat, e-mail masqué, IP, pays/ville, route, raison, navigateur ;
 - la liste des blocages actifs et un formulaire pour bloquer/débloquer une IP ;
 - l'export CSV ;
-- la configuration 2FA.
+- la configuration 2FA (TOTP, code e-mail, codes de secours) et les passkeys WebAuthn ;
+- la liste des sessions admin actives avec révocation individuelle ;
+- le statut des canaux d'alerte (e-mail et Telegram) ;
+- les demandes RGPD des acheteurs (export / suppression) reçues depuis la page de confidentialité.
 
 Les événements sont stockés dans `settings` sous `security_evt_*` (une ligne par événement, pas de tableau JSON partagé), les blocages sous `security_block_*`, et les challenges de connexion sous `security_challenge_*` (chiffrés AES-256-GCM, supprimés après validation ou expiration). La rétention est de 90 jours par défaut (`SECURITY_LOG_RETENTION_DAYS`) et la purge est déclenchée par le tableau de bord et le cron de livraison.
 
-**Double authentification.** Deux modes sont disponibles, activables depuis l'onglet Sécurité :
+**Double authentification.** Trois modes sont disponibles, activables depuis l'onglet Sécurité :
 
 - **TOTP** (recommandé) : application d'authentification (Google Authenticator, Authy, 1Password…), secret affiché une seule fois, codes de secours générés à l'activation ;
-- **code par e-mail** : code à 6 chiffres envoyé via Maileroo, valable 10 minutes, renvoi possible.
+- **code par e-mail** : code à 6 chiffres envoyé via Maileroo, valable 10 minutes, renvoi possible ;
+- **passkey WebAuthn** : empreinte, reconnaissance faciale, code de l'appareil ou clé de sécurité. Enregistrable dans l'onglet Sécurité, elle sert de second facteur après le mot de passe (ou de facteur obligatoire si aucune autre 2FA n'est configurée). Les passkeys sont stockées chiffrées dans `settings.admin_passkeys` (`admin_*`, jamais exposé par `/api/settings`).
 
-Après le mot de passe, le serveur crée un challenge de 10 minutes contenant la session Supabase **chiffrée** ; la session n'est renvoyée au navigateur qu'après validation du code. Les codes de secours (`XXXXX-XXXXX`) fonctionnent une seule fois. En l'absence de 2FA active, la connexion reste possible mais l'activation est fortement recommandée.
+Après le mot de passe, le serveur crée un challenge de 10 minutes contenant la session Supabase **chiffrée** ; la session n'est renvoyée au navigateur qu'après validation du code ou de la passkey. Les codes de secours (`XXXXX-XXXXX`) fonctionnent une seule fois. En l'absence de 2FA active (et sans passkey), la connexion reste possible mais l'activation est fortement recommandée.
+
+**Sessions actives.** `GET /api/admin/security/sessions` liste les sessions admises côté serveur (méthode, IP approximative, navigateur, expiration) sans exposer l'identifiant Supabase brut. `DELETE /api/admin/security/sessions?id=…` révoque une session précise ; l'action est journalisée.
 
 Chaque session validée est aussi enregistrée côté serveur (`security_session_*`) et l'API admin refuse tout jeton Supabase qui n'a pas suivi ce flux. Concrètement, connaître le mot de passe ne suffit pas : appeler `supabase.auth.signInWithPassword` directement depuis le navigateur donne un jeton qui sera rejeté (403 `session_not_verified`), même si la 2FA n'est pas encore activée.
 
@@ -235,13 +246,30 @@ SECURITY_LOG_RETENTION_DAYS=90
 # Durée de validité d'une session admin validée (défaut : 168 h)
 ADMIN_SESSION_TTL_HOURS=168
 # Mode strict : tant qu'aucune 2FA n'est active, la session ne peut atteindre
-# que les routes d'activation (/api/admin/security/two-factor).
+# que les routes d'activation (/api/admin/security/two-factor ou passkey).
 ADMIN_REQUIRE_2FA=false
+# WebAuthn : domaine et origine autorisés pour les passkeys. En production,
+# définissez-les explicitement (sinon SITE_URL est utilisé).
+WEBAUTHN_RP_ID=bationojonathan.me
+WEBAUTHN_ORIGIN=https://bationojonathan.me
+WEBAUTHN_RP_NAME=Portfolio Jonathan Bationo
 ```
 
-Sans `ADMIN_SECURITY_SECRET`, le serveur retombe sur `ACCESS_LINK_SECRET` / `SEBPAY_WEBHOOK_SECRET` / `SUPABASE_SERVICE_ROLE_KEY`. Définissez-le explicitement en production. Si `ADMIN_ALERT_EMAIL` est renseigné, les blocages automatiques et les accès non autorisés déclenchent aussi une alerte e-mail (anti-spam : 15 minutes par IP/type).
+Sans `ADMIN_SECURITY_SECRET`, le serveur retombe sur `ACCESS_LINK_SECRET` / `SEBPAY_WEBHOOK_SECRET` / `SUPABASE_SERVICE_ROLE_KEY`. Définissez-le explicitement en production. Si `ADMIN_ALERT_EMAIL` est renseigné, les tentatives de connexion non autorisées (mot de passe refusé, compte non admin, IP bloquée, second facteur invalide/verrouillé) et les blocages automatiques déclenchent une alerte e-mail (anti-spam : 15 minutes par IP/type). Les mêmes événements sont envoyés sur Telegram si `TELEGRAM_BOT_TOKEN` et `TELEGRAM_CHAT_ID` sont définis (throttle indépendant de 15 minutes par canal). Une connexion réussie n’envoie pas d’alerte.
 
-Avec `ADMIN_REQUIRE_2FA=true`, un administrateur qui n'a pas encore activé la 2FA est redirigé vers **Admin → Sécurité** et ne peut plus utiliser le reste de l'interface tant qu'il n'a pas configuré TOTP ou le code e-mail. La désactivation de la 2FA est alors refusée.
+Avec `ADMIN_REQUIRE_2FA=true`, un administrateur qui n'a pas encore activé la 2FA est redirigé vers **Admin → Sécurité** et ne peut plus utiliser le reste de l'interface tant qu'il n'a pas configuré TOTP, le code e-mail ou une passkey. La désactivation de la 2FA est alors refusée.
+
+**Demandes RGPD des acheteurs.** La page `/:lang/confidentialite` contient le formulaire « Exercer vos droits » (`#mes-droits`). Il envoie `POST /api/privacy/request` (limité à 5 demandes / 10 min / IP) avec le type (`export` ou `deletion`), l'e-mail d'achat, une référence de commande facultative et un message. Les demandes sont stockées dans `settings.shop_privacy_requests` (clé privée `shop_*`). Dans **Admin → Sécurité**, l'admin :
+
+- génère l'export JSON des données de l'acheteur (commandes, newsletter, avis) et le transmet après vérification ;
+- exécute la suppression : les commandes sont anonymisées (nom, e-mail, notes et journaux de livraison effacés, montants conservés pour la comptabilité), l'abonnement newsletter est supprimé et les avis liés sont retirés ;
+- peut refuser la demande avec un motif.
+
+Une fois traitée ou refusée, la demande est pseudonymisée (e-mail remplacé par une empreinte HMAC) et conservée comme preuve de traitement.
+
+**Version des CGV.** `TERMS_VERSION` dans `src/data/legal.js` identifie la version en vigueur. Chaque commande enregistre `termsVersion` et `termsAcceptedAt` au moment du paiement (métadonnées SebPay, webhook et commande admin/CSV). La page CGV affiche la version courante ; une modification ultérieure des CGV ne réécrit jamais l'acceptation passée.
+
+**Cookies et mesure d'audience.** Le bandeau de consentement (`src/components/Consent/ConsentBanner.jsx`) bloque tout outil non essentiel (mesure d'audience interne, Vercel Analytics, Speed Insights, Google Analytics) jusqu'à un accord explicite stocké dans `localStorage` (`pf_cookie_consent`). Le bouton « Cookies » du pied de page permet de modifier le choix ; en cas de refus, les cookies de mesure d'audience sont supprimés.
 
 **Pages légales et consentement**
 

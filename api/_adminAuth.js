@@ -2,6 +2,7 @@ import { supabase } from './_supabase.js';
 import { logSecurityEvent } from './_securityLog.js';
 import { confirmSessionMfa, isSessionAdmitted } from './_adminSessions.js';
 import { getTwoFactorForUser } from './_adminTwoFactor.js';
+import { hasPasskeys } from './_adminPasskeys.js';
 
 export function bearerToken(req) {
   const header = req.headers?.authorization || req.headers?.Authorization || '';
@@ -120,13 +121,14 @@ export async function requireAdmin(req, res, { allowMfaPending = false } = {}) {
   // reach the enrollment endpoints until a second factor is active.
   if (admission.entry?.mfaPending && !allowMfaPending) {
     const twoFactor = await getTwoFactorForUser(data.user.id);
+    const hasPasskey = twoFactor.enabled ? false : await hasPasskeys(data.user.id);
 
-    if (twoFactor.enabled) {
+    if (twoFactor.enabled || hasPasskey) {
       await confirmSessionMfa(token);
     } else {
       res.status(403).json({
         error: 'mfa_setup_required',
-        message: 'Activez la double authentification pour continuer.',
+        message: 'Activez la double authentification (TOTP, e-mail ou passkey) pour continuer.',
       });
       await logSecurityEvent({
         type: 'admin_mfa_setup_required',

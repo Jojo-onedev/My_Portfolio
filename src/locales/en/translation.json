@@ -130,7 +130,8 @@
     "legal": "Legal",
     "legalNotice": "Legal notice",
     "terms": "Terms of sale",
-    "privacy": "Privacy"
+    "privacy": "Privacy",
+    "cookies": "Cookies"
   },
   "home": {
     "hero": {
@@ -396,7 +397,8 @@
       "amount": "Amount paid",
       "reference": "Reference",
       "backToShop": "Back to shop",
-      "contact": "Contact me"
+      "contact": "Contact me",
+      "privacyLink": "Manage my data (export / deletion)"
     }
   },
   "seo": {

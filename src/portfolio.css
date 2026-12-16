@@ -1345,13 +1345,23 @@ body {
   font-size: 12px;
 }
 
-.portfolio-footer-legal a {
+.portfolio-footer-legal a,
+.portfolio-footer-legal .pf-footer-cookie-button {
   color: var(--pf-text-soft);
   text-decoration: none;
   transition: color 0.2s ease;
 }
 
-.portfolio-footer-legal a:hover {
+.portfolio-footer-legal .pf-footer-cookie-button {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.portfolio-footer-legal a:hover,
+.portfolio-footer-legal .pf-footer-cookie-button:hover {
   color: var(--pf-red);
 }
 

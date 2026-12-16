@@ -45,7 +45,7 @@ function encryptionKey() {
   return createHash('sha256').update(getSecret()).digest();
 }
 
-function encryptJson(value) {
+export function encryptJson(value) {
   const key = encryptionKey();
   const iv = randomBytes(12);
   const cipher = createCipheriv('aes-256-gcm', key, iv);
@@ -59,7 +59,7 @@ function encryptJson(value) {
   )}`;
 }
 
-function decryptJson(token) {
+export function decryptJson(token) {
   const key = encryptionKey();
   const [ivPart, payloadPart, tagPart] = String(token || '').split('.');
   if (!ivPart || !payloadPart || !tagPart) throw new Error('malformed_encrypted_value');
@@ -292,7 +292,7 @@ export async function createChallenge({
   const record = {
     userId: String(userId || ''),
     email: String(email || ''),
-    method: method === 'email' ? 'email' : 'totp',
+    method: method === 'email' ? 'email' : method === 'passkey' ? 'passkey' : 'totp',
     session,
     ip: String(ip || ''),
     userAgent: String(userAgent || '').slice(0, 300),

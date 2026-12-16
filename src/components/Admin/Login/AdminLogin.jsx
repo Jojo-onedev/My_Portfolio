@@ -17,7 +17,7 @@ const AdminLogin = () => {
   const [isResending, setIsResending] = useState(false);
   const [error, setError] = useState('');
 
-  const { login, verifyMfa, resendMfa } = useAdminAuth();
+  const { login, verifyMfa, verifyPasskey, resendMfa } = useAdminAuth();
   const navigate = useNavigate();
 
   const handleChange = (event) => {
@@ -57,6 +57,7 @@ const AdminLogin = () => {
         token: result.challengeToken,
         method: result.method,
         sentTo: result.sentTo,
+        passkeyAvailable: Boolean(result.passkeyAvailable),
       });
       setStep('mfa');
       setInfo(result.message || '');
@@ -91,6 +92,13 @@ const AdminLogin = () => {
       return;
     }
 
+    if (result.reason === 'passkey_required') {
+      setChallenge((previous) => ({ ...previous, method: 'passkey' }));
+      setError(result.message || 'Utilisez votre passkey pour valider cette connexion.');
+      setIsLoading(false);
+      return;
+    }
+
     if (
       result.reason === 'challenge_expired' ||
       result.reason === 'invalid_challenge' ||
@@ -105,6 +113,40 @@ const AdminLogin = () => {
     }
 
     setError(result.message || 'Code invalide.');
+    setIsLoading(false);
+  };
+
+  const handlePasskey = async () => {
+    setError('');
+
+    if (!challenge?.token) {
+      resetToCredentials();
+      return;
+    }
+
+    setIsLoading(true);
+    const result = await verifyPasskey(challenge.token);
+
+    if (result.ok) {
+      navigate('/admin/dashboard');
+      return;
+    }
+
+    if (
+      result.reason === 'challenge_expired' ||
+      result.reason === 'invalid_challenge' ||
+      result.reason === 'too_many_attempts' ||
+      result.reason === 'too_many_passkeys'
+    ) {
+      setError(result.message || 'Session expirée. Reconnectez-vous.');
+      setIsLoading(false);
+      setStep('credentials');
+      setChallenge(null);
+      setCode('');
+      return;
+    }
+
+    setError(result.message || 'Passkey refusée.');
     setIsLoading(false);
   };
 
@@ -216,6 +258,47 @@ const AdminLogin = () => {
               {isLoading ? 'Vérification…' : "S'authentifier"}
             </button>
           </form>
+        ) : challenge?.method === 'passkey' ? (
+          <div className="space-y-6">
+            <div className="rounded-2xl border border-[var(--pf-line)] bg-[var(--pf-ink)] px-5 py-4 text-xs leading-relaxed text-[var(--pf-text-soft)] [font-family:var(--pf-font-body)]">
+              <p>
+                Cette connexion doit être confirmée avec votre passkey (empreinte, visage,
+                code de l’appareil ou clé de sécurité).
+              </p>
+              {info && <p className="mt-2 font-bold text-[var(--pf-text)]">{info}</p>}
+            </div>
+
+            {error && (
+              <motion.p
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                role="alert"
+                className="pf-status-bad-soft text-[10px] font-bold text-center uppercase tracking-widest py-3 rounded-lg [font-family:var(--pf-font-body)]"
+              >
+                {error}
+              </motion.p>
+            )}
+
+            <button
+              type="button"
+              onClick={handlePasskey}
+              disabled={isLoading}
+              className="w-full py-5 rounded-[28px] bg-[var(--pf-red)] text-[var(--pf-on-red)] font-black uppercase tracking-widest text-sm shadow-xl shadow-[var(--pf-red)]/30 hover:bg-[var(--pf-coral)] hover:text-[var(--pf-ink)] transition-all active:scale-95 disabled:opacity-50 disabled:grayscale disabled:cursor-not-allowed [font-family:var(--pf-font-body)]"
+            >
+              {isLoading ? 'Vérification…' : 'Utiliser ma passkey'}
+            </button>
+
+            <div className="flex flex-col gap-3 text-center">
+              <button
+                type="button"
+                onClick={resetToCredentials}
+                disabled={isLoading}
+                className="text-[10px] font-bold uppercase tracking-widest text-[var(--pf-text-soft)] hover:text-[var(--pf-text)] transition-colors disabled:opacity-40 [font-family:var(--pf-font-body)]"
+              >
+                &larr; Revenir à la connexion
+              </button>
+            </div>
+          </div>
         ) : (
           <form onSubmit={handleVerify} className="space-y-6">
             <div className="rounded-2xl border border-[var(--pf-line)] bg-[var(--pf-ink)] px-5 py-4 text-xs leading-relaxed text-[var(--pf-text-soft)] [font-family:var(--pf-font-body)]">
@@ -289,6 +372,16 @@ const AdminLogin = () => {
                   className="text-[10px] font-bold uppercase tracking-widest text-[var(--pf-red)] hover:text-[var(--pf-coral)] transition-colors disabled:opacity-40 [font-family:var(--pf-font-body)]"
                 >
                   {isResending ? 'Envoi…' : 'Renvoyer le code'}
+                </button>
+              )}
+              {challenge?.passkeyAvailable && (
+                <button
+                  type="button"
+                  onClick={handlePasskey}
+                  disabled={isLoading}
+                  className="text-[10px] font-bold uppercase tracking-widest text-[var(--pf-red)] hover:text-[var(--pf-coral)] transition-colors disabled:opacity-40 [font-family:var(--pf-font-body)]"
+                >
+                  Utiliser une passkey
                 </button>
               )}
               <button

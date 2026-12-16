@@ -16,8 +16,10 @@ import { useTranslation } from 'react-i18next';
 import { Analytics } from '@vercel/analytics/react';
 import { SpeedInsights } from '@vercel/speed-insights/react';
 import GoogleAnalytics from './components/Analytics/GoogleAnalytics';
+import ConsentBanner from './components/Consent/ConsentBanner';
 import SEO from './components/SEO/SEO';
 import { getPreferredLang, isSupportedLang, localizePath } from './utils/i18nRouting';
+import { getAnalyticsConsent, subscribeConsent } from './utils/consent';
 
 const News = React.lazy(() => import('./components/News/News'));
 const NotFound = React.lazy(() => import('./components/NotFound/NotFound'));
@@ -86,7 +88,12 @@ function App() {
   const [isReady, setIsReady] = useState(false);
   const [settings, setSettings] = useState({});
   const [settingsLoading, setSettingsLoading] = useState(true);
+  const [analyticsConsent, setAnalyticsConsentState] = useState(() => getAnalyticsConsent());
   const location = useLocation();
+
+  useEffect(() => subscribeConsent((record) => {
+    setAnalyticsConsentState(record?.analytics || null);
+  }), []);
 
   useEffect(() => {
     const timer = setTimeout(() => setIsReady(true), 400);
@@ -110,25 +117,14 @@ function App() {
   }, []);
 
   useEffect(() => {
-    if (!isReady) return;
-    logVisit(location.pathname);
+    if (!isReady || analyticsConsent !== 'granted') return;
 
-    const gaId = import.meta.env.VITE_GA_MEASUREMENT_ID;
-    if (gaId && !window.gtag) {
-      const script = document.createElement('script');
-      script.async = true;
-      script.src = `https://www.googletagmanager.com/gtag/js?id=${gaId}`;
-      document.head.appendChild(script);
-      window.dataLayer = window.dataLayer || [];
-      window.gtag = function() { window.dataLayer.push(arguments); };
-      window.gtag('js', new Date());
-      window.gtag('config', gaId);
-    }
+    logVisit(location.pathname);
 
     if (window.gtag) {
       window.gtag('event', 'page_view', { page_path: location.pathname });
     }
-  }, [location.pathname, isReady]);
+  }, [location.pathname, isReady, analyticsConsent]);
 
   if (!isReady) {
     return (
@@ -205,9 +201,14 @@ function App() {
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>
-      <Analytics />
-      <SpeedInsights />
-      <GoogleAnalytics />
+      {analyticsConsent === 'granted' && (
+        <>
+          <Analytics />
+          <SpeedInsights />
+        </>
+      )}
+      <GoogleAnalytics consent={analyticsConsent} />
+      <ConsentBanner />
     </div>
   );
 }

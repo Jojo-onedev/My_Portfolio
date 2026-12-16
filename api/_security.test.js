@@ -1,5 +1,11 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { hashIp, maskEmail, requestContext } from './_securityLog.js';
+import {
+  buildTelegramSecurityAlert,
+  hashIp,
+  maskEmail,
+  requestContext,
+  securityAlertChannels,
+} from './_securityLog.js';
 import { decodeJwtPayload, sessionIdFromToken } from './_adminSessions.js';
 import {
   generateBackupCodes,
@@ -108,5 +114,61 @@ describe('security alert email', () => {
     expect(mail.html).not.toContain('<script>');
     expect(mail.html).not.toContain('<img src=x');
     expect(mail.html).toContain('203.0.113.10');
+  });
+});
+
+describe('security alert Telegram', () => {
+  it('builds a plain-text message with the event context', () => {
+    const text = buildTelegramSecurityAlert({
+      type: 'admin_login_rate_limited',
+      outcome: 'blocked',
+      at: '2026-12-16T10:00:00.000Z',
+      ip: '203.0.113.10',
+      city: 'Ouagadougou',
+      country: 'BF',
+      email: 'jo***@example.com',
+      reason: 'too_many_attempts',
+      path: '/api/admin/login',
+      method: 'POST',
+      details: 'IP bloquée 15 min',
+    });
+
+    expect(text).toContain('admin_login_rate_limited');
+    expect(text).toContain('203.0.113.10');
+    expect(text).toContain('Ouagadougou, BF');
+    expect(text).toContain('too_many_attempts');
+    expect(text).toContain('jo***@example.com');
+    expect(text.length).toBeLessThanOrEqual(3900);
+  });
+
+  it('reports configured channels without exposing secrets', () => {
+    const previous = {
+      email: process.env.ADMIN_ALERT_EMAIL,
+      token: process.env.TELEGRAM_BOT_TOKEN,
+      chat: process.env.TELEGRAM_CHAT_ID,
+    };
+
+    try {
+      delete process.env.ADMIN_ALERT_EMAIL;
+      delete process.env.TELEGRAM_BOT_TOKEN;
+      delete process.env.TELEGRAM_CHAT_ID;
+      expect(securityAlertChannels()).toEqual({ email: false, telegram: false });
+
+      process.env.ADMIN_ALERT_EMAIL = 'admin@example.com';
+      process.env.TELEGRAM_BOT_TOKEN = '123:secret-token';
+      process.env.TELEGRAM_CHAT_ID = '987654';
+      const status = securityAlertChannels();
+      expect(status).toEqual({ email: true, telegram: true });
+      expect(JSON.stringify(status)).not.toContain('secret-token');
+    } finally {
+      for (const [key, value] of [
+        ['ADMIN_ALERT_EMAIL', previous.email],
+        ['TELEGRAM_BOT_TOKEN', previous.token],
+        ['TELEGRAM_CHAT_ID', previous.chat],
+      ]) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+    }
   });
 });

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
+import { startRegistration } from '@simplewebauthn/browser';
 import {
   ShieldCheckIcon,
   ShieldExclamationIcon,
@@ -33,6 +34,15 @@ const TYPE_LABELS = {
   admin_session_rejected: 'Session admin refusée',
   admin_mfa_setup_required: '2FA obligatoire non configurée',
   admin_logout: 'Déconnexion',
+  admin_session_revoked: 'Session révoquée',
+  admin_passkey_added: 'Passkey ajoutée',
+  admin_passkey_renamed: 'Passkey renommée',
+  admin_passkey_removed: 'Passkey supprimée',
+  admin_passkey_failed: 'Échec passkey',
+  admin_privacy_exported: 'Export RGPD généré',
+  admin_privacy_deleted: 'Suppression RGPD effectuée',
+  admin_privacy_rejected: 'Demande RGPD refusée',
+  privacy_request_received: 'Demande RGPD reçue',
   admin_ip_blocked: 'IP bloquée (admin)',
   admin_ip_unblocked: 'IP débloquée (admin)',
   sebpay_webhook_rejected: 'Webhook SebPay rejeté',
@@ -97,6 +107,15 @@ const SecurityManager = () => {
   const [busy, setBusy] = useState('');
   const { refreshSecurityState } = useAdminAuth();
 
+  const [alerts, setAlerts] = useState(null);
+  const [sessions, setSessions] = useState([]);
+  const [passkeys, setPasskeys] = useState([]);
+  const [passkeyMeta, setPasskeyMeta] = useState(null);
+  const [passkeyName, setPasskeyName] = useState('');
+  const [privacyRequests, setPrivacyRequests] = useState([]);
+  const [privacyCounts, setPrivacyCounts] = useState({ pending: 0, completed: 0, rejected: 0 });
+  const [privacyExport, setPrivacyExport] = useState(null);
+
   const [blockIp, setBlockIp] = useState('');
   const [blockMinutes, setBlockMinutes] = useState('60');
   const [blockReason, setBlockReason] = useState('');
@@ -140,6 +159,7 @@ const SecurityManager = () => {
       setEvents(Array.isArray(data.events) ? data.events : []);
       setStats({ ...EMPTY_STATS, ...(data.stats || {}) });
       setBlocks(Array.isArray(data.blocks) ? data.blocks : []);
+      setAlerts(data.alerts || null);
       if (data.retentionDays) setRetentionDays(data.retentionDays);
     } catch {
       if (requestRef.current === requestId) {
@@ -161,13 +181,59 @@ const SecurityManager = () => {
     }
   }, []);
 
+  const loadSessions = useCallback(async () => {
+    try {
+      const response = await adminFetch('/api/admin/security/sessions');
+      if (!response.ok) return;
+      const data = await response.json();
+      setSessions(Array.isArray(data.sessions) ? data.sessions : []);
+    } catch {
+      // non-blocking
+    }
+  }, []);
+
+  const loadPasskeys = useCallback(async () => {
+    try {
+      const response = await adminFetch('/api/admin/security/passkeys');
+      if (!response.ok) return;
+      const data = await response.json();
+      setPasskeys(Array.isArray(data.passkeys) ? data.passkeys : []);
+      setPasskeyMeta(data);
+    } catch {
+      // non-blocking
+    }
+  }, []);
+
+  const loadPrivacyRequests = useCallback(async () => {
+    try {
+      const response = await adminFetch('/api/admin/privacy');
+      if (!response.ok) return;
+      const data = await response.json();
+      setPrivacyRequests(Array.isArray(data.requests) ? data.requests : []);
+      setPrivacyCounts(data.counts || { pending: 0, completed: 0, rejected: 0 });
+    } catch {
+      // non-blocking
+    }
+  }, []);
+
   useEffect(() => {
     load();
   }, [load]);
 
   useEffect(() => {
     loadTwoFactor();
-  }, [loadTwoFactor]);
+    loadSessions();
+    loadPasskeys();
+    loadPrivacyRequests();
+  }, [loadTwoFactor, loadSessions, loadPasskeys, loadPrivacyRequests]);
+
+  const reloadAll = () => {
+    load();
+    loadTwoFactor();
+    loadSessions();
+    loadPasskeys();
+    loadPrivacyRequests();
+  };
 
   const postSecurity = async (payload) => {
     const response = await adminFetch('/api/admin/security', {
@@ -324,6 +390,171 @@ const SecurityManager = () => {
     }
   };
 
+  const postPasskey = async (payload) => {
+    const response = await adminFetch('/api/admin/security/passkeys', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.message || data.error || 'passkey_action_failed');
+    if (Array.isArray(data.passkeys)) setPasskeys(data.passkeys);
+    return data;
+  };
+
+  const handleRegisterPasskey = async () => {
+    setBusy('register_passkey');
+    setFeedback(null);
+    try {
+      const begin = await postPasskey({ action: 'begin_registration' });
+      let attestation;
+      try {
+        attestation = await startRegistration({ optionsJSON: begin.options });
+      } catch (error) {
+        notify(
+          'error',
+          error?.name === 'NotAllowedError'
+            ? 'Enregistrement de la passkey annulé ou délai dépassé.'
+            : 'Impossible de créer une passkey sur cet appareil.'
+        );
+        return;
+      }
+
+      await postPasskey({
+        action: 'finish_registration',
+        challengeId: begin.challengeId,
+        name: passkeyName.trim(),
+        response: attestation,
+      });
+      setPasskeyName('');
+      await refreshSecurityState();
+      await Promise.all([loadPasskeys(), loadTwoFactor(), load()]);
+      notify('success', 'Passkey enregistrée.');
+    } catch (error) {
+      notify('error', error.message || "Impossible d'enregistrer la passkey.");
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const handleRenamePasskey = async (id) => {
+    const current = passkeys.find((item) => item.id === id);
+    const name = window.prompt('Nouveau nom de la passkey', current?.name || '');
+    if (name == null) return;
+
+    setBusy(`rename_passkey:${id}`);
+    try {
+      await postPasskey({ action: 'rename', id, name });
+      notify('success', 'Passkey renommée.');
+    } catch (error) {
+      notify('error', error.message || 'Impossible de renommer la passkey.');
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const handleDeletePasskey = async (id) => {
+    if (!window.confirm('Supprimer cette passkey ? Elle ne pourra plus servir à vous connecter.')) {
+      return;
+    }
+
+    setBusy(`delete_passkey:${id}`);
+    try {
+      await postPasskey({ action: 'delete', id });
+      await refreshSecurityState();
+      await Promise.all([loadPasskeys(), loadTwoFactor()]);
+      notify('success', 'Passkey supprimée.');
+    } catch (error) {
+      notify('error', error.message || 'Impossible de supprimer la passkey.');
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const handleRevokeSession = async (id) => {
+    if (!window.confirm('Révoquer cette session ? Elle devra se reconnecter immédiatement.')) {
+      return;
+    }
+
+    setBusy(`revoke_session:${id}`);
+    try {
+      const response = await adminFetch(
+        `/api/admin/security/sessions?id=${encodeURIComponent(id)}`,
+        { method: 'DELETE' }
+      );
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'session_revoke_failed');
+      if (Array.isArray(data.sessions)) setSessions(data.sessions);
+      notify('success', 'Session révoquée.');
+    } catch (error) {
+      notify('error', error.message || 'Impossible de révoquer cette session.');
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const downloadJson = (data, filename) => {
+    const blob = new Blob([JSON.stringify(data, null, 2)], {
+      type: 'application/json;charset=utf-8;',
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handlePrivacyAction = async (request, action) => {
+    if (!request?.id) return;
+
+    if (action === 'delete') {
+      const confirmed = window.confirm(
+        `Supprimer ou anonymiser les données de ${request.email || 'cet acheteur'} ? Cette action est irréversible.`
+      );
+      if (!confirmed) return;
+    }
+
+    let note = '';
+    if (action === 'reject') {
+      const answer = window.prompt('Motif du refus (optionnel)', '');
+      if (answer == null) return;
+      note = answer;
+    }
+
+    setBusy(`privacy:${action}:${request.id}`);
+    try {
+      const response = await adminFetch('/api/admin/privacy', {
+        method: 'POST',
+        body: JSON.stringify({ action, id: request.id, note }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || data.error || 'privacy_action_failed');
+
+      if (action === 'export') {
+        setPrivacyExport(data.export || null);
+        downloadJson(
+          data.export || {},
+          `export-donnees-${new Date().toISOString().slice(0, 10)}.json`
+        );
+        notify('success', 'Export généré et téléchargé. Pensez à le transmettre à l’acheteur.');
+      } else if (action === 'delete') {
+        const summary = data.summary || {};
+        notify(
+          'success',
+          `Données supprimées/anonymisées : ${summary.ordersAnonymized || 0} commande(s), ${summary.subscribersRemoved || 0} abonné(s), ${summary.reviewsRemoved || 0} avis.`
+        );
+      } else {
+        notify('success', 'Demande refusée et clôturée.');
+      }
+
+      await Promise.all([loadPrivacyRequests(), load()]);
+    } catch (error) {
+      notify('error', error.message || 'Impossible de traiter cette demande.');
+    } finally {
+      setBusy('');
+    }
+  };
+
   const copyText = async (value, label) => {
     try {
       await navigator.clipboard.writeText(value);
@@ -419,10 +650,7 @@ const SecurityManager = () => {
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
-            onClick={() => {
-              load();
-              loadTwoFactor();
-            }}
+            onClick={reloadAll}
             disabled={loading}
             className="flex items-center gap-2 rounded-[28px] border border-[var(--pf-line)] px-5 py-3 text-[10px] font-bold uppercase tracking-widest transition-all [font-family:var(--pf-font-body)] text-[var(--pf-text)] disabled:opacity-40"
           >
@@ -440,6 +668,30 @@ const SecurityManager = () => {
           </button>
         </div>
       </header>
+
+      {alerts && (
+        <div className="flex flex-wrap items-center gap-3 text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)]">
+          <span className="text-[var(--pf-text-soft)]">Alertes de sécurité :</span>
+          <span
+            className={`rounded-full border px-3 py-1 ${
+              alerts.email
+                ? 'border-[var(--pf-status-good)]/40 text-[var(--pf-status-good)]'
+                : 'border-[var(--pf-line)] text-[var(--pf-text-soft)]'
+            }`}
+          >
+            E-mail {alerts.email ? 'configuré' : 'non configuré'}
+          </span>
+          <span
+            className={`rounded-full border px-3 py-1 ${
+              alerts.telegram
+                ? 'border-[var(--pf-status-good)]/40 text-[var(--pf-status-good)]'
+                : 'border-[var(--pf-line)] text-[var(--pf-text-soft)]'
+            }`}
+          >
+            Telegram {alerts.telegram ? 'configuré' : 'non configuré'}
+          </span>
+        </div>
+      )}
 
       {feedback && (
         <div
@@ -680,6 +932,308 @@ const SecurityManager = () => {
           </div>
         )}
       </section>
+
+      {/* Passkeys */}
+      <section className="rounded-[28px] border border-[var(--pf-line)] bg-[var(--pf-panel)] p-6">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+          <div className="flex items-start gap-4">
+            <div className="rounded-2xl bg-[var(--pf-ink)] p-3 text-[var(--pf-red)]">
+              <KeyIcon className="h-6 w-6" />
+            </div>
+            <div>
+              <h2 className="text-lg font-black uppercase tracking-tighter [font-family:var(--pf-font-display)] text-[var(--pf-text)]">
+                Passkeys (WebAuthn)
+              </h2>
+              <p className="mt-1 max-w-2xl text-xs leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                Une passkey remplace le code à usage unique : empreinte, reconnaissance faciale,
+                code de l’appareil ou clé de sécurité. Elle sert de second facteur après le mot de
+                passe, ou de facteur principal si aucun autre 2FA n’est configuré.
+              </p>
+              {passkeyMeta?.serverConfigured === false && (
+                <p className="mt-2 text-[10px] font-bold uppercase tracking-widest text-[var(--pf-status-bad)] [font-family:var(--pf-font-body)]">
+                  ADMIN_SECURITY_SECRET manquant côté serveur.
+                </p>
+              )}
+              {passkeyMeta?.serverConfigured && passkeyMeta?.webauthnConfigured === false && (
+                <p className="mt-2 text-[10px] font-bold uppercase tracking-widest text-[var(--pf-status-bad)] [font-family:var(--pf-font-body)]">
+                  Origine WebAuthn indisponible : configurez SITE_URL ou WEBAUTHN_ORIGIN.
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+            <input
+              type="text"
+              value={passkeyName}
+              onChange={(event) => setPasskeyName(event.target.value)}
+              placeholder="Nom (ex. iPhone, YubiKey)"
+              maxLength={60}
+              className="w-full rounded-lg border border-[var(--pf-line)] bg-[var(--pf-ink)] px-3 py-3 text-xs text-[var(--pf-text)] outline-none placeholder-[var(--pf-text-soft)] focus:border-[var(--pf-red)] sm:w-56"
+            />
+            <button
+              type="button"
+              onClick={handleRegisterPasskey}
+              disabled={
+                busy === 'register_passkey' ||
+                passkeyMeta?.serverConfigured === false ||
+                passkeyMeta?.webauthnConfigured === false
+              }
+              className="flex items-center justify-center gap-2 rounded-[28px] bg-[var(--pf-red)] px-5 py-3 text-[10px] font-black uppercase tracking-widest text-[var(--pf-on-red)] shadow-lg shadow-[var(--pf-red)]/20 disabled:opacity-40 [font-family:var(--pf-font-body)]"
+            >
+              <KeyIcon className="h-4 w-4" />
+              {busy === 'register_passkey' ? 'Enregistrement…' : 'Ajouter une passkey'}
+            </button>
+          </div>
+        </div>
+
+        {passkeys.length === 0 ? (
+          <p className="mt-5 text-xs text-[var(--pf-text-soft)] [font-family:var(--pf-font-body)]">
+            Aucune passkey enregistrée pour ce compte.
+          </p>
+        ) : (
+          <div className="mt-5 space-y-3">
+            {passkeys.map((passkey) => (
+              <div
+                key={passkey.id}
+                className="flex flex-col gap-3 rounded-2xl border border-[var(--pf-line)] px-4 py-3 text-xs [font-family:var(--pf-font-body)] sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div>
+                  <p className="font-bold text-[var(--pf-text)]">{passkey.name}</p>
+                  <p className="mt-1 text-[10px] text-[var(--pf-text-soft)]">
+                    Ajoutée le {formatDate(passkey.createdAt)}
+                    {passkey.lastUsedAt
+                      ? ` — dernière utilisation ${formatDate(passkey.lastUsedAt)}`
+                      : ' — jamais utilisée'}
+                    {passkey.backedUp ? ' — synchronisée' : ''}
+                  </p>
+                </div>
+                <div className="flex gap-4">
+                  <button
+                    type="button"
+                    onClick={() => handleRenamePasskey(passkey.id)}
+                    disabled={busy === `rename_passkey:${passkey.id}`}
+                    className="text-[10px] font-bold uppercase tracking-widest text-[var(--pf-text)] disabled:opacity-40"
+                  >
+                    Renommer
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeletePasskey(passkey.id)}
+                    disabled={busy === `delete_passkey:${passkey.id}`}
+                    className="text-[10px] font-bold uppercase tracking-widest text-[var(--pf-status-bad)] disabled:opacity-40"
+                  >
+                    Supprimer
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Sessions & privacy requests */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section className="rounded-[28px] border border-[var(--pf-line)] bg-[var(--pf-panel)] p-6">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-black uppercase tracking-tighter [font-family:var(--pf-font-display)] text-[var(--pf-text)]">
+                Sessions actives
+              </h2>
+              <p className="mt-1 text-xs leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                Révoquez une session si vous ne reconnaissez pas l’appareil.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={loadSessions}
+              className="rounded-full border border-[var(--pf-line)] px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-[var(--pf-text-soft)] [font-family:var(--pf-font-body)]"
+            >
+              Actualiser
+            </button>
+          </div>
+
+          {sessions.length === 0 ? (
+            <p className="mt-4 text-xs text-[var(--pf-text-soft)] [font-family:var(--pf-font-body)]">
+              Aucune session active enregistrée.
+            </p>
+          ) : (
+            <div className="mt-4 space-y-3">
+              {sessions.map((session) => (
+                <div
+                  key={session.id}
+                  className="rounded-2xl border border-[var(--pf-line)] px-4 py-3 text-xs [font-family:var(--pf-font-body)]"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="font-bold text-[var(--pf-text)]">
+                        {session.current ? 'Session actuelle' : session.method || 'Session'}
+                      </p>
+                      <p className="mt-1 text-[10px] text-[var(--pf-text-soft)]">
+                        {session.ip || 'IP inconnue'} — depuis le {formatDate(session.admittedAt)}
+                      </p>
+                      <p className="mt-1 text-[10px] text-[var(--pf-text-soft)]">
+                        Expire le {formatDate(session.expiresAt)}
+                      </p>
+                      {session.userAgent && (
+                        <p className="mt-1 break-all text-[10px] opacity-70">
+                          {session.userAgent.slice(0, 160)}
+                        </p>
+                      )}
+                    </div>
+                    {!session.current && (
+                      <button
+                        type="button"
+                        onClick={() => handleRevokeSession(session.id)}
+                        disabled={busy === `revoke_session:${session.id}`}
+                        className="whitespace-nowrap text-[10px] font-bold uppercase tracking-widest text-[var(--pf-status-bad)] disabled:opacity-40"
+                      >
+                        Révoquer
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="rounded-[28px] border border-[var(--pf-line)] bg-[var(--pf-panel)] p-6">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-black uppercase tracking-tighter [font-family:var(--pf-font-display)] text-[var(--pf-text)]">
+                Demandes de données (RGPD)
+              </h2>
+              <p className="mt-1 text-xs leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
+                {privacyCounts.pending || 0} en attente — {privacyCounts.completed || 0} traitée(s) —{' '}
+                {privacyCounts.rejected || 0} refusée(s). Les demandes traitées sont pseudonymisées.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={loadPrivacyRequests}
+              className="rounded-full border border-[var(--pf-line)] px-3 py-1.5 text-[10px] font-bold uppercase tracking-widest text-[var(--pf-text-soft)] [font-family:var(--pf-font-body)]"
+            >
+              Actualiser
+            </button>
+          </div>
+
+          {privacyRequests.length === 0 ? (
+            <p className="mt-4 text-xs text-[var(--pf-text-soft)] [font-family:var(--pf-font-body)]">
+              Aucune demande reçue pour le moment.
+            </p>
+          ) : (
+            <div className="mt-4 space-y-3">
+              {privacyRequests.map((request) => (
+                <div
+                  key={request.id}
+                  className="rounded-2xl border border-[var(--pf-line)] px-4 py-3 text-xs [font-family:var(--pf-font-body)]"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="font-bold text-[var(--pf-text)]">
+                      {request.type === 'deletion' ? 'Suppression' : 'Export'} —{' '}
+                      {request.status === 'pending'
+                        ? 'en attente'
+                        : request.status === 'completed'
+                          ? 'traitée'
+                          : 'refusée'}
+                    </p>
+                    <span className="text-[10px] text-[var(--pf-text-soft)]">
+                      {formatDate(request.createdAt)}
+                    </span>
+                  </div>
+
+                  {request.status === 'pending' ? (
+                    <>
+                      <p className="mt-1 text-[var(--pf-text-soft)]">
+                        {request.email || '—'}
+                        {request.orderRef ? ` — réf. ${request.orderRef}` : ''}
+                      </p>
+                      {request.message && (
+                        <p className="mt-1 whitespace-pre-wrap text-[10px] leading-relaxed text-[var(--pf-text-soft)]">
+                          {request.message}
+                        </p>
+                      )}
+                      <div className="mt-3 flex flex-wrap gap-4">
+                        <button
+                          type="button"
+                          onClick={() => handlePrivacyAction(request, 'export')}
+                          disabled={busy === `privacy:export:${request.id}`}
+                          className="text-[10px] font-bold uppercase tracking-widest text-[var(--pf-red)] disabled:opacity-40"
+                        >
+                          Générer l’export
+                        </button>
+                        {request.type === 'deletion' && (
+                          <button
+                            type="button"
+                            onClick={() => handlePrivacyAction(request, 'delete')}
+                            disabled={busy === `privacy:delete:${request.id}`}
+                            className="text-[10px] font-bold uppercase tracking-widest text-[var(--pf-status-bad)] disabled:opacity-40"
+                          >
+                            Supprimer les données
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handlePrivacyAction(request, 'reject')}
+                          disabled={busy === `privacy:reject:${request.id}`}
+                          className="text-[10px] font-bold uppercase tracking-widest text-[var(--pf-text-soft)] disabled:opacity-40"
+                        >
+                          Refuser
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <p className="mt-2 text-[10px] leading-relaxed text-[var(--pf-text-soft)]">
+                      Traitée le {formatDate(request.processedAt)}
+                      {request.resolutionNote ? ` — ${request.resolutionNote}` : ''}
+                      {request.emailHash ? ` — empreinte ${request.emailHash.slice(0, 12)}…` : ''}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {privacyExport && (
+            <div className="mt-5 rounded-2xl border border-[var(--pf-line)] bg-[var(--pf-ink)] p-4">
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--pf-text)] [font-family:var(--pf-font-body)]">
+                  Dernier export — {privacyExport.subject}
+                </p>
+                <div className="flex gap-3">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      downloadJson(
+                        privacyExport,
+                        `export-donnees-${privacyExport.subject || 'acheteur'}.json`
+                      )
+                    }
+                    className="text-[10px] font-bold uppercase tracking-widest text-[var(--pf-red)] [font-family:var(--pf-font-body)]"
+                  >
+                    Télécharger
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      copyText(JSON.stringify(privacyExport, null, 2), 'Export JSON')
+                    }
+                    className="text-[10px] font-bold uppercase tracking-widest text-[var(--pf-text-soft)] [font-family:var(--pf-font-body)]"
+                  >
+                    Copier
+                  </button>
+                </div>
+              </div>
+              <p className="mt-2 text-[10px] text-[var(--pf-text-soft)] [font-family:var(--pf-font-body)]">
+                {privacyExport.orders?.length || 0} commande(s),{' '}
+                {privacyExport.newsletter?.length || 0} abonnement(s) newsletter,{' '}
+                {privacyExport.reviews?.length || 0} avis.
+              </p>
+            </div>
+          )}
+        </section>
+      </div>
 
       {/* Stats */}
       <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">

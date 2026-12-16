@@ -4,6 +4,7 @@ import { enforceRateLimit } from '../_rateLimit.js';
 import { logSecurityEvent } from '../_securityLog.js';
 import { isSessionAdmitted, revokeSessionAdmission } from '../_adminSessions.js';
 import { getTwoFactorForUser } from '../_adminTwoFactor.js';
+import { listPasskeys } from '../_adminPasskeys.js';
 
 async function resolveSession(req, res) {
   const token = bearerToken(req);
@@ -115,13 +116,16 @@ export default async function handler(req, res) {
   }
 
   const twoFactor = await getTwoFactorForUser(session.user.id);
+  const passkeys = await listPasskeys(session.user.id);
+  const mfaEnabled = Boolean(twoFactor.enabled || passkeys.length > 0);
 
   return res.status(200).json({
     admin: true,
     email: session.user.email || null,
     userId: session.user.id,
-    mfaEnabled: Boolean(twoFactor.enabled),
-    mfaMethod: twoFactor.enabled ? twoFactor.method : null,
-    mfaSetupRequired: session.mfaPending,
+    mfaEnabled,
+    mfaMethod: twoFactor.enabled ? twoFactor.method : passkeys.length > 0 ? 'passkey' : null,
+    passkeyCount: passkeys.length,
+    mfaSetupRequired: Boolean(session.mfaPending && !mfaEnabled),
   });
 }
