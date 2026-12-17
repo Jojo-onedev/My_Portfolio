@@ -346,7 +346,7 @@ const DOCS = {
           paragraphs: [
             'Lors d’un achat : nom, adresse e-mail, identifiant de la session de paiement, formation achetée, montant et devise, statut du paiement, version et date d’acceptation des CGV et historique d’envoi des e-mails d’accès.',
             'Lors d’une demande relative à vos données : adresse e-mail, type de demande (export ou suppression), référence de commande éventuelle et message, ainsi que l’état de traitement de la demande.',
-            'Lors de la navigation : pages visitées, type d’appareil et données techniques de connexion, uniquement si vous avez accepté la mesure d’audience.',
+            'Lors de la navigation : pages visitées, référent, type d’appareil et données techniques de connexion, uniquement si vous avez accepté la mesure d’audience. Le pays et la ville approximatifs sont déduits des en-têtes de connexion de l’hébergeur, sans service tiers.',
             'Lors des tentatives de connexion à l’administration : adresse IP, date et heure, navigateur, pays/ville approximatifs et résultat de la tentative, afin de détecter les accès non autorisés.',
             'Les données bancaires complètes ne sont jamais collectées par le site : elles sont traitées par SebPay.',
           ],
@@ -384,7 +384,7 @@ const DOCS = {
           paragraphs: [
             'Les données de commande sont conservées le temps nécessaire à la gestion de l’accès, au service après-vente et au respect des obligations légales et comptables.',
             'En cas de demande de suppression, les données d’identité de l’acheteur (nom, e-mail) sont supprimées ou anonymisées ; les éléments strictement nécessaires à la comptabilité peuvent être conservés sous forme anonymisée. La demande elle-même est conservée de façon pseudonymisée comme preuve du traitement.',
-            'Les données de mesure d’audience sont conservées pour une durée limitée, conformément aux réglages des outils utilisés.',
+            'Les données de mesure d’audience sont conservées 24 mois maximum, puis supprimées automatiquement.',
             'Les journaux de sécurité de l’administration (tentatives de connexion, adresses IP) sont conservés 90 jours maximum, sauf nécessité de sécurité ou obligation légale.',
           ],
         },
@@ -437,7 +437,7 @@ const DOCS = {
           paragraphs: [
             'When you purchase: name, email address, payment session identifier, course purchased, amount and currency, payment status, terms version and acceptance date, and access email delivery history.',
             'When you make a data request: email address, request type (export or deletion), optional order reference and message, and the status of the request.',
-            'When you browse: pages visited, device type and technical connection data, only if you have accepted audience measurement.',
+            'When you browse: pages visited, referrer, device type and technical connection data, only if you have accepted audience measurement. Approximate country and city are derived from the hosting provider request headers, with no third-party service.',
             'When someone attempts to sign in to the administration: IP address, date and time, browser, approximate country/city and the result of the attempt, in order to detect unauthorised access.',
             'Full banking data is never collected by this website: it is processed by SebPay.',
           ],
@@ -475,7 +475,7 @@ const DOCS = {
           paragraphs: [
             'Order data is kept for as long as necessary to manage access, provide after-sales service and comply with legal and accounting obligations.',
             'If you request deletion, buyer identity data (name, email) is deleted or anonymised; records strictly required for accounting may be kept in anonymised form. The request itself is kept in pseudonymised form as proof that it was processed.',
-            'Audience measurement data is kept for a limited period, in accordance with the settings of the tools used.',
+            'Audience measurement data is kept for a maximum of 24 months, then automatically deleted.',
             'Administration security logs (sign-in attempts, IP addresses) are kept for a maximum of 90 days, unless required for security or legal reasons.',
           ],
         },

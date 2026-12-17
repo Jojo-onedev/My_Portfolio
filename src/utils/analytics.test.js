@@ -2,26 +2,11 @@ import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { logVisit } from '../utils/analytics';
 import { CONSENT_STORAGE_KEY } from '../utils/consent';
 
-const originalLocation = window.location;
-
 const grantedConsent = JSON.stringify({
   analytics: 'granted',
   at: '2026-12-16T10:00:00.000Z',
   version: 1,
 });
-
-/**
- * `logVisit` skips the ipapi.co call on localhost, but jsdom reports
- * `localhost` by default. Tests override the location so the geolocation
- * branch (the one they assert on) actually runs.
- */
-const mockHostname = (hostname) => {
-  Object.defineProperty(window, 'location', {
-    configurable: true,
-    writable: true,
-    value: { ...originalLocation, hostname },
-  });
-};
 
 const mockStorage = (initial = {}) => {
   const store = new Map(Object.entries(initial));
@@ -37,21 +22,13 @@ describe('logVisit', () => {
     vi.clearAllMocks();
     mockStorage({ [CONSENT_STORAGE_KEY]: grantedConsent });
     sessionStorage.clear();
-    mockHostname('example.com');
-    global.fetch = vi.fn()
-      .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ country_name: 'France', city: 'Paris' }) })
-      .mockResolvedValueOnce({ ok: true });
+    global.fetch = vi.fn().mockResolvedValue({ ok: true });
     Object.defineProperty(document, 'referrer', { value: 'https://google.com/', configurable: true });
     Object.defineProperty(navigator, 'userAgent', { value: 'Test Agent', configurable: true });
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
-    Object.defineProperty(window, 'location', {
-      configurable: true,
-      writable: true,
-      value: originalLocation,
-    });
   });
 
   it('generates and stores visitorId in localStorage', async () => {
@@ -67,13 +44,14 @@ describe('logVisit', () => {
     await logVisit('/test-page');
 
     expect(localStorage.setItem).toHaveBeenCalledWith('visitor_id', 'existing-visitor-id');
-    expect(global.fetch).toHaveBeenCalledTimes(2);
+    expect(global.fetch).toHaveBeenCalledTimes(1);
   });
 
-  it('sends analytics data with correct structure', async () => {
+  it('sends analytics data with correct structure and no client geolocation', async () => {
     await logVisit('/test-page');
 
-    const analyticsCall = global.fetch.mock.calls[1];
+    const analyticsCall = global.fetch.mock.calls[0];
+    expect(global.fetch).toHaveBeenCalledTimes(1);
     expect(analyticsCall[0]).toBe('/api/analytics/visit');
     expect(analyticsCall[1].method).toBe('POST');
 
@@ -82,30 +60,14 @@ describe('logVisit', () => {
       path: '/test-page',
       userAgent: 'Test Agent',
       referrer: 'https://google.com/',
-      country: expect.any(String),
-      city: expect.any(String),
       visitorId: expect.any(String),
     });
-  });
-
-  it('handles geolocation fetch failure gracefully', async () => {
-    global.fetch = vi.fn()
-      .mockResolvedValueOnce({ ok: false })
-      .mockResolvedValueOnce({ ok: true });
-
-    await logVisit('/test-page');
-
-    expect(global.fetch).toHaveBeenCalledTimes(2);
-    const analyticsCall = global.fetch.mock.calls[1];
-    const body = JSON.parse(analyticsCall[1].body);
-    expect(body.country).toBe('Local');
-    expect(body.city).toBe('Local');
+    expect(callBody.country).toBeUndefined();
+    expect(callBody.city).toBeUndefined();
   });
 
   it('handles analytics fetch failure silently', async () => {
-    global.fetch = vi.fn()
-      .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({ country_name: 'France', city: 'Paris' }) })
-      .mockRejectedValueOnce(new Error('Network error'));
+    global.fetch = vi.fn().mockRejectedValueOnce(new Error('Network error'));
 
     await expect(logVisit('/test-page')).resolves.toBeUndefined();
   });
@@ -113,7 +75,7 @@ describe('logVisit', () => {
   it('includes visitorId, userAgent, referrer in payload', async () => {
     await logVisit('/another-page');
 
-    const analyticsCall = global.fetch.mock.calls[1];
+    const analyticsCall = global.fetch.mock.calls[0];
     const body = JSON.parse(analyticsCall[1].body);
     expect(body.visitorId).toBeDefined();
     expect(body.userAgent).toBe('Test Agent');

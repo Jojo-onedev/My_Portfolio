@@ -67,6 +67,39 @@ export default async function handler(req, res) {
       return res.status(404).json({ error: 'not_found', path: normalizeApiPath(key) });
     }
 
+    // A blocked IP must not be able to reach the admin surface, even if the
+    // block was triggered on the login endpoint. /admin/login keeps its own
+    // detailed check and logging below.
+    const method = String(req.method || 'GET').toUpperCase();
+    const isAdminSurface = key === '/analytics/stats' || (key.startsWith('/admin') && key !== '/admin/login');
+    if (isAdminSurface && method !== 'OPTIONS') {
+      const [{ clientIp }, { isIpBlocked, logSecurityEvent }] = await Promise.all([
+        import('./_rateLimit.js'),
+        import('./_securityLog.js'),
+      ]);
+      const block = await isIpBlocked(clientIp(req));
+      if (block) {
+        const retryAfter = Math.max(
+          1,
+          Math.ceil((Date.parse(block.until) - Date.now()) / 1000) || 60
+        );
+        await logSecurityEvent({
+          type: 'admin_api_blocked',
+          outcome: 'blocked',
+          req,
+          reason: 'ip_blocked',
+          status: 403,
+          throttleSeconds: 120,
+        });
+        res.setHeader('Retry-After', String(retryAfter));
+        return res.status(403).json({
+          error: 'ip_blocked',
+          message: 'Accès temporairement bloqué. Réessayez plus tard.',
+          retryAfter,
+        });
+      }
+    }
+
     // Admin/analytics payloads must never be cached by a browser or proxy,
     // even when an individual handler forgets to set the header.
     if (
@@ -88,7 +121,6 @@ export default async function handler(req, res) {
     // `req.body` getter consumes the stream. Other handlers keep using the
     // runtime-provided parsed body.
     if (key === '/checkout/webhook') {
-      const method = String(req.method || 'GET').toUpperCase();
       if (method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS') {
         const rawBody = await readRawBody(req);
         if (rawBody === null) {

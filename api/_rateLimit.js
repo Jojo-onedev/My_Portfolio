@@ -17,11 +17,14 @@ function upstashConfig() {
 }
 
 export function clientIp(req) {
-  const forwarded = String(req.headers?.['x-forwarded-for'] || '')
+  const vercelForwarded = String(req.headers?.['x-vercel-forwarded-for'] || '')
     .split(',')[0]
     .trim();
   const realIp = String(req.headers?.['x-real-ip'] || '').trim();
-  return forwarded || realIp || req.socket?.remoteAddress || 'unknown';
+  const forwarded = String(req.headers?.['x-forwarded-for'] || '')
+    .split(',')[0]
+    .trim();
+  return vercelForwarded || realIp || forwarded || req.socket?.remoteAddress || 'unknown';
 }
 
 function memoryLimit(namespace, key, limit, windowMs) {

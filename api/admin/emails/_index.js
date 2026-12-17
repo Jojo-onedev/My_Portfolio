@@ -7,6 +7,7 @@ import {
 } from '../../_emailTemplates.js';
 import { EMAIL_TEMPLATE_DEFS, getTemplateDef, interpolateTemplate } from '../../../src/data/emailTemplates.js';
 import { sendMail, getMailerooConfig } from '../../_email.js';
+import { enforceRateLimit } from '../../_rateLimit.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -76,6 +77,17 @@ export default async function handler(req, res) {
       if (body.action === 'test') {
         const def = getTemplateDef(body.id);
         if (!def) return res.status(400).json({ error: 'invalid_template' });
+
+        if (
+          !(await enforceRateLimit(req, res, {
+            namespace: 'admin:emails:test',
+            key: admin.id || admin.email || 'admin',
+            limit: 10,
+            windowSeconds: 600,
+          }))
+        ) {
+          return;
+        }
 
         const to = String(body.to || '').trim();
         if (!EMAIL_RE.test(to)) {

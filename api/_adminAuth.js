@@ -3,6 +3,10 @@ import { logSecurityEvent } from './_securityLog.js';
 import { confirmSessionMfa, isSessionAdmitted } from './_adminSessions.js';
 import { getTwoFactorForUser } from './_adminTwoFactor.js';
 import { hasPasskeys } from './_adminPasskeys.js';
+import { enforceRateLimit } from './_rateLimit.js';
+
+const ADMIN_WRITE_LIMIT = 120;
+const ADMIN_WRITE_WINDOW_SECONDS = 60;
 
 export function bearerToken(req) {
   const header = req.headers?.authorization || req.headers?.Authorization || '';
@@ -139,6 +143,31 @@ export async function requireAdmin(req, res, { allowMfaPending = false } = {}) {
         reason: 'strict_mode',
         status: 403,
         throttleSeconds: 120,
+      });
+      return null;
+    }
+  }
+
+  // Defense in depth: cap admin mutations per authenticated admin so a stolen
+  // token cannot spam emails, deliveries or uploads.
+  const method = String(req.method || 'GET').toUpperCase();
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
+    const allowedByLimit = await enforceRateLimit(req, res, {
+      namespace: 'admin:write',
+      key: data.user.id || data.user.email || 'admin',
+      limit: ADMIN_WRITE_LIMIT,
+      windowSeconds: ADMIN_WRITE_WINDOW_SECONDS,
+    });
+    if (!allowedByLimit) {
+      await logSecurityEvent({
+        type: 'admin_rate_limited',
+        outcome: 'blocked',
+        req,
+        email: data.user.email || '',
+        userId: data.user.id,
+        reason: 'admin_write_limit',
+        status: 429,
+        throttleSeconds: 60,
       });
       return null;
     }

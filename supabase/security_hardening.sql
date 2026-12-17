@@ -28,16 +28,38 @@ alter table public.analytics enable row level security;
 alter table public.admin_users enable row level security;
 
 -- Sensitive shop, security and admin rows must never be readable with the
--- anon/publishable key. This now also hides:
---   security_events / security_blocks / security_challenge_* (admin monitor)
---   admin_security_2fa / admin_audit_log
+-- anon/publishable key. This policy mirrors the explicit allowlist used by
+-- /api/settings (api/_publicSettings.js): any new public setting must be
+-- added to both lists on purpose.
 drop policy if exists settings_public_read on public.settings;
 create policy settings_public_read on public.settings
   for select to anon, authenticated
   using (
-    key not like 'shop\_%'
-    and key not like 'security\_%'
-    and key not like 'admin\_%'
+    key in (
+      'about_certificates',
+      'about_certifications',
+      'about_description',
+      'about_education',
+      'about_experience',
+      'about_page_bio',
+      'about_title',
+      'contact_email',
+      'contact_phone',
+      'contact_whatsapp',
+      'footer_copyright',
+      'hero_clients',
+      'hero_experience',
+      'hero_projects',
+      'hero_subtitle',
+      'seo_description',
+      'show_about',
+      'show_contact',
+      'show_hero',
+      'show_projects',
+      'show_skills',
+      'show_testimonials',
+      'site_title'
+    )
   );
 
 -- The anon role only ever needs read access; writes stay with the service role.

@@ -2,6 +2,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { runDeliveryMaintenance } from '../_deliveryMaintenance.js';
 import { logSecurityEvent, maybePurgeSecurityData } from '../_securityLog.js';
 import { purgeExpiredChallenges } from '../_adminTwoFactor.js';
+import { purgeOldAnalytics } from '../_analyticsRetention.js';
 
 function safeEqual(left, right) {
   const a = Buffer.from(String(left));
@@ -45,9 +46,13 @@ export default async function handler(req, res) {
   try {
     const result = await runDeliveryMaintenance();
 
-    // Retention: purge old security events / expired blocks / dead 2FA
-    // challenges. Throttled in memory so it does not run on every trigger.
-    await Promise.allSettled([maybePurgeSecurityData(), purgeExpiredChallenges()]);
+    // Retention: purge old security events / blocks / dead 2FA challenges
+    // and analytics visits older than the configured retention window.
+    await Promise.allSettled([
+      maybePurgeSecurityData(),
+      purgeExpiredChallenges(),
+      purgeOldAnalytics(),
+    ]);
 
     return res.status(200).json(result);
   } catch (error) {

@@ -7,6 +7,7 @@ import {
   fail,
 } from '../../../_supabase.js';
 import { requireAdmin } from '../../../_adminAuth.js';
+import { enforceRateLimit } from '../../../_rateLimit.js';
 import {
   IMAGE_UPLOAD_BUCKET,
   buildUploadPath,
@@ -24,6 +25,17 @@ export default async function handler(req, res) {
 
   const admin = await requireAdmin(req, res);
   if (!admin) return;
+
+  if (
+    !(await enforceRateLimit(req, res, {
+      namespace: 'admin:uploads:image',
+      key: admin.id || admin.email || 'admin',
+      limit: 20,
+      windowSeconds: 600,
+    }))
+  ) {
+    return;
+  }
 
   const parsed = parseImageDataUrl(req.body?.dataUrl ?? req.body?.image);
   if (parsed.error === 'image_too_large') {
