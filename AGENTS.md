@@ -41,8 +41,8 @@ Ce fichier sert de mémoire persistante entre les sessions. Le tenir à jour qua
 - [x] Connexions admin réussies depuis un nouveau pays/appareil : événement `admin_login_new_context` journalisé sans alerte Telegram/e-mail.
 - [x] Newsletter : tokens horodatés signés, confirmation valide 7 jours, désinscription 365 jours, rotation du token de désinscription à la confirmation ; anciens tokens refusés.
 - [x] Hygiène CI : `npm audit --omit=dev --audit-level=high` dans la CI, Dependabot (npm + GitHub Actions), workflow CodeQL ; dépendances mises à jour (`react-router-dom` v7, lockfile corrigé).
-- [ ] **Côté GitHub (utilisateur)** : activer secret scanning + push protection et la protection de branche sur `main` et `version-1.0.3`.
-- [ ] **Côté Vercel (utilisateur)** : vérifier que `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` sont bien définis en production, et ne pas définir `ADMIN_REQUIRE_2FA=false` (2FA déjà active).
+- [x] **Côté GitHub (fait le 2026-12-17)** : secret scanning + push protection actifs ; `dependabot_security_updates`, `secret_scanning_non_provider_patterns` et `secret_scanning_validity_checks` activés ; ruleset `Protect main and version-1.0.3` (suppression et force-push interdits, admins inclus) sur `main` et `version-1.0.3`.
+- [x] **Côté Vercel (fait le 2026-12-17)** : variables serveur du `.env` importées en Production (Supabase, SebPay, Maileroo, Telegram, WebAuthn, secrets, Upstash…), `ADMIN_REQUIRE_2FA=true`, connexion Upstash testée (`PING`/`SET` OK). Anciennes variables `VITE_TURSO_*` / `VITE_ADMIN_PASSWORD_HASH` laissées en place (probablement legacy) ; **redéploiement nécessaire** pour appliquer les nouvelles variables et le code des lots 6/7.
 
 ### À faire — sécurité (suite)
 
