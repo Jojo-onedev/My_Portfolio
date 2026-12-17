@@ -53,6 +53,16 @@ const EMPTY_BUNDLE = {
 const createProductId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 const createBundleId = () => `bundle-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
+const SHOP_TABS = ['products', 'bundles', 'waitlist', 'reviews', 'orders', 'coupons', 'audit'];
+const initialShopTab = () => {
+  try {
+    const tab = new URLSearchParams(window.location.search).get('tab');
+    return SHOP_TABS.includes(tab) ? tab : 'products';
+  } catch {
+    return 'products';
+  }
+};
+
 const formatFaqText = (faq) =>
   (Array.isArray(faq) ? faq : [])
     .map((item) => `${item.question || ''} | ${item.answer || ''}`.trim())
@@ -148,7 +158,7 @@ const ShopManager = () => {
   const [auditEntries, setAuditEntries] = useState([]);
   const [auditLoading, setAuditLoading] = useState(false);
   const [noteDrafts, setNoteDrafts] = useState({});
-  const [shopTab, setShopTab] = useState('products');
+  const [shopTab, setShopTab] = useState(initialShopTab);
   const [totalVisits, setTotalVisits] = useState(0);
 
   const minimumPrice = getMinimumCheckoutAmount(formData.currency);
@@ -505,8 +515,11 @@ const ShopManager = () => {
       try {
         const res = await adminFetch('/api/analytics/stats');
         const data = await res.json().catch(() => ({}));
-        const total = data?.stats?.[0]?.value;
-        if (active && total) setTotalVisits(parseInt(String(total).replace(/\s/g, ''), 10) || 0);
+        const total =
+          data?.snapshot?.totalVisits ??
+          parseInt(String(data?.stats?.[0]?.value || '').replace(/\s/g, ''), 10) ??
+          0;
+        if (active) setTotalVisits(Number(total) || 0);
       } catch {
         // ignore
       }

@@ -118,6 +118,8 @@ function App() {
 
   useEffect(() => {
     if (!isReady || analyticsConsent !== 'granted') return;
+    // L'administration ne fait pas partie de l'audience publique du site.
+    if (location.pathname === '/admin' || location.pathname.startsWith('/admin/')) return;
 
     logVisit(location.pathname);
 

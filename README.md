@@ -208,6 +208,12 @@ La clé publique (anon/publishable) est présente dans le bundle : tout ce que l
 
 > Exécutez `supabase/security_hardening.sql` dans le SQL Editor Supabase (idempotent). Les routes API utilisent `SUPABASE_SERVICE_ROLE_KEY`, jamais la clé publique, et cette clé de service n'est jamais exposée au navigateur.
 
+**Tableau de bord admin (`/admin/dashboard`)**
+
+Le tableau de bord affiche l'audience publique (visites, visiteurs uniques, pages vues, pays, villes, sources de trafic) sur 7, 30 ou 90 jours, avec comparaison à la période précédente, ainsi que l'activité boutique (chiffre d'affaires, commandes payées, panier moyen, conversion) et un centre d'actions (livraisons, avis, RGPD, sécurité). Les visites des routes `/admin/*` ne sont plus enregistrées et sont exclues des statistiques ; les chemins `/fr/...` et `/en/...` sont regroupés par page.
+
+> Optionnel mais recommandé : exécutez `supabase/dashboard_analytics.sql` dans le SQL Editor Supabase pour des agrégats illimités en une requête. Sans ce script, l'API bascule automatiquement sur une lecture paginée fiable jusqu'à 50 000 visites.
+
 **Journal de sécurité et double authentification (admin)**
 
 La connexion admin passe désormais par `POST /api/admin/login` (serveur), plus directement par le navigateur. Cela permet de journaliser les échecs, appliquer le rate limiting et déclencher un second facteur. L'onglet **Admin → Sécurité** (`/admin/security`) affiche :

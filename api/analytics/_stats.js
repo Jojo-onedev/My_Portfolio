@@ -1,24 +1,194 @@
 import { supabase, missingConfig, configError, hasServiceKey, fail } from '../_supabase.js';
 import { requireAdmin } from '../_adminAuth.js';
+import { SITE } from '../../src/seo/siteConfig.js';
+import { readOrders } from '../_shopOrders.js';
+import { readPrivacyRequests } from '../_privacyRequests.js';
+import { readReviews } from '../_reviews.js';
+import { readSecurityEvents } from '../_securityLog.js';
+import { readWaitlist } from '../_waitlist.js';
+import { readSubscribers } from '../_newsletter.js';
+import {
+  DEFAULT_PERIOD_DAYS,
+  aggregateAnalyticsRows,
+  buildBusinessSummary,
+  buildStatsCards,
+  normalizeAnalyticsSnapshot,
+  normalizePeriodDays,
+  periodBounds,
+} from '../_dashboardStats.js';
 
-const DAY_NAMES = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
-const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
+const PAGE_SIZE = 1000;
+const MAX_FALLBACK_ROWS = 50000;
+const FALLBACK_CONCURRENCY = 4;
 
-function countBy(rows, selector) {
-  const counts = new Map();
-  for (const row of rows) {
-    const key = selector(row);
-    if (key === undefined || key === null || key === '') continue;
-    counts.set(key, (counts.get(key) || 0) + 1);
+const hostnameOf = (value) => {
+  const raw = String(value || '').trim();
+  if (!raw) return '';
+  try {
+    return new URL(raw).hostname.toLowerCase().replace(/^www\./, '');
+  } catch {
+    return raw
+      .replace(/^https?:\/\//i, '')
+      .split('/')[0]
+      .toLowerCase()
+      .replace(/^www\./, '');
   }
-  return counts;
+};
+
+function isMissingRpcError(error) {
+  const code = String(error?.code || '');
+  const message = String(error?.message || '');
+  return (
+    code === 'PGRST202' ||
+    code === '42883' ||
+    /could not find the function|function .* does not exist/i.test(message)
+  );
 }
 
-function toTopList(counts, limit) {
-  return [...counts.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, limit)
-    .map(([name, value]) => ({ name, value }));
+function parseRpcResult(data) {
+  if (!data) return null;
+  if (typeof data === 'string') {
+    try {
+      return JSON.parse(data);
+    } catch {
+      return null;
+    }
+  }
+  if (Array.isArray(data)) return data[0] && typeof data[0] === 'object' ? data[0] : null;
+  return typeof data === 'object' ? data : null;
+}
+
+/**
+ * Preferred path: one aggregate query in PostgreSQL (supabase/dashboard_analytics.sql).
+ * Returns null when the optional SQL function has not been installed yet.
+ */
+async function readAnalyticsFromRpc({ start, previousStart, end, days, siteHost }) {
+  try {
+    const { data, error } = await supabase.rpc('dashboard_analytics_summary', {
+      p_start: start.toISOString(),
+      p_end: end.toISOString(),
+      p_previous_start: previousStart.toISOString(),
+      p_site_host: siteHost,
+    });
+
+    if (error) {
+      if (!isMissingRpcError(error)) {
+        console.warn('Dashboard analytics RPC error, using fallback:', error.message || error);
+      }
+      return null;
+    }
+
+    const parsed = parseRpcResult(data);
+    if (!parsed) return null;
+    return normalizeAnalyticsSnapshot(parsed, { start, days, siteHost });
+  } catch (error) {
+    console.warn('Dashboard analytics RPC unavailable, using fallback:', error?.message || error);
+    return null;
+  }
+}
+
+/** Paginated fallback used until the optional SQL aggregation function is installed. */
+async function readAnalyticsFromRows({ start, previousStart, end, days, siteHost }) {
+  const { count, error: countError } = await supabase
+    .from('analytics')
+    .select('id', { count: 'exact', head: true })
+    .lte('timestamp', end.toISOString())
+    .not('page_path', 'like', '/admin%');
+
+  if (countError) throw countError;
+
+  const totalRows = Number(count) || 0;
+  const rowsToFetch = Math.min(totalRows, MAX_FALLBACK_ROWS);
+  const ranges = [];
+  for (let from = 0; from < rowsToFetch; from += PAGE_SIZE) {
+    ranges.push([from, Math.min(from + PAGE_SIZE - 1, rowsToFetch - 1)]);
+  }
+
+  const rows = [];
+  for (let index = 0; index < ranges.length; index += FALLBACK_CONCURRENCY) {
+    const wave = ranges.slice(index, index + FALLBACK_CONCURRENCY);
+    const results = await Promise.all(
+      wave.map(([from, to]) =>
+        supabase
+          .from('analytics')
+          .select('visitor_id, page_path, country, city, referrer, timestamp')
+          .lte('timestamp', end.toISOString())
+          .not('page_path', 'like', '/admin%')
+          .order('timestamp', { ascending: true })
+          .order('id', { ascending: true })
+          .range(from, to)
+      )
+    );
+
+    for (const result of results) {
+      if (result.error) throw result.error;
+      rows.push(...(result.data || []));
+    }
+  }
+
+  const snapshot = aggregateAnalyticsRows(rows, {
+    start,
+    previousStart,
+    end,
+    days,
+    siteHost,
+  });
+
+  if (totalRows > rows.length) {
+    snapshot.totalVisits = totalRows;
+    snapshot.truncated = true;
+  }
+
+  return snapshot;
+}
+
+async function readAnalyticsSnapshot({ start, previousStart, end, days, siteHost }) {
+  const rpcSnapshot = await readAnalyticsFromRpc({ start, previousStart, end, days, siteHost });
+  if (rpcSnapshot) return rpcSnapshot;
+  return readAnalyticsFromRows({ start, previousStart, end, days, siteHost });
+}
+
+const safeArray = async (label, promise) => {
+  try {
+    const value = await promise;
+    return Array.isArray(value) ? value : [];
+  } catch (error) {
+    console.error(`Dashboard ${label} read error:`, error?.message || error);
+    return [];
+  }
+};
+
+async function loadBusinessSources(end) {
+  const since24h = new Date(end.getTime() - 24 * 60 * 60 * 1000).toISOString();
+  const [
+    projectsResult,
+    orders,
+    privacyRequests,
+    reviews,
+    waitlist,
+    subscribers,
+    securityEvents,
+  ] = await Promise.all([
+    supabase.from('projects').select('id', { count: 'exact', head: true }),
+    safeArray('orders', readOrders()),
+    safeArray('privacy requests', readPrivacyRequests()),
+    safeArray('reviews', readReviews()),
+    safeArray('waitlist', readWaitlist()),
+    safeArray('newsletter', readSubscribers()),
+    safeArray('security events', readSecurityEvents({ since: since24h, limit: 1000 })),
+  ]);
+
+  const projectsCount = projectsResult?.error ? 0 : Number(projectsResult?.count) || 0;
+
+  return {
+    projectsCount,
+    orders,
+    privacyRequests,
+    reviews,
+    waitlist,
+    subscribers,
+    securityEvents,
+  };
 }
 
 export default async function handler(req, res) {
@@ -38,85 +208,76 @@ export default async function handler(req, res) {
   if (!admin) return;
 
   try {
-    const since = new Date();
-    since.setDate(since.getDate() - 7);
-    since.setHours(0, 0, 0, 0);
+    const now = new Date();
+    const badgesOnly = String(req.query?.badges || '') === '1';
+    const days = normalizePeriodDays(req.query?.days || DEFAULT_PERIOD_DAYS);
+    const { start, previousStart, end } = periodBounds(days, now);
+    const siteHost = hostnameOf(process.env.SITE_URL || SITE.url) || hostnameOf(req.headers?.host);
 
-    const [visitsCount, visitorsRes, recentRes, pagesRes, geoRes, refRes, projectsCount] =
-      await Promise.all([
-        supabase.from('analytics').select('*', { count: 'exact', head: true }),
-        supabase.from('analytics').select('visitor_id').limit(10000),
-        supabase.from('analytics').select('timestamp').gte('timestamp', since.toISOString()),
-        supabase.from('analytics').select('page_path').limit(10000),
-        supabase
-          .from('analytics')
-          .select('country')
-          .neq('country', 'Local')
-          .limit(10000),
-        supabase.from('analytics').select('referrer').neq('referrer', '').limit(10000),
-        supabase.from('projects').select('*', { count: 'exact', head: true }),
-      ]);
+    const sources = await loadBusinessSources(end);
 
-    const firstError =
-      visitsCount.error ||
-      visitorsRes.error ||
-      recentRes.error ||
-      pagesRes.error ||
-      geoRes.error ||
-      refRes.error ||
-      projectsCount.error;
+    if (badgesOnly) {
+      const summary = buildBusinessSummary({
+        ...sources,
+        start,
+        end,
+        periodVisits: 0,
+      });
 
-    if (firstError) return fail(res, firstError, 'Stats error');
-
-    const totalVisits = visitsCount.count || 0;
-    const uniqueVisitors = new Set(
-      (visitorsRes.data || []).map((row) => row.visitor_id).filter(Boolean)
-    ).size;
-
-    const weekdayCounts = new Map();
-    for (const row of recentRes.data || []) {
-      const day = new Date(row.timestamp).getDay();
-      weekdayCounts.set(day, (weekdayCounts.get(day) || 0) + 1);
+      return res.status(200).json({
+        generatedAt: end.toISOString(),
+        badges: summary.badges,
+      });
     }
 
-    const visitData = WEEK_ORDER.map((dayIndex) => ({
-      name: DAY_NAMES[dayIndex],
-      visits: weekdayCounts.get(dayIndex) || 0,
-    }));
+    const snapshot = await readAnalyticsSnapshot({
+      start,
+      previousStart,
+      end,
+      days,
+      siteHost,
+    });
 
-    const pageViews = toTopList(
-      countBy(pagesRes.data || [], (row) => row.page_path),
-      4
-    ).map((item) => ({
-      name: item.name === '/' ? 'Accueil' : String(item.name).replace(/^\//, ''),
-      value: item.value,
-    }));
+    const summary = buildBusinessSummary({
+      ...sources,
+      start,
+      end,
+      periodVisits: snapshot.periodVisits,
+    });
 
-    const topCountries = toTopList(
-      countBy(geoRes.data || [], (row) => row.country),
-      5
-    );
+    const stats = buildStatsCards(snapshot, {
+      periodDays: days,
+      projectsCount: sources.projectsCount,
+    });
 
-    const referrers = toTopList(
-      countBy(refRes.data || [], (row) => {
-        try {
-          return new URL(row.referrer).hostname.replace('www.', '');
-        } catch {
-          return row.referrer || null;
-        }
-      }),
-      5
-    );
-
-    const stats = [
-      { label: 'Visites Totales', value: totalVisits.toLocaleString(), change: 'Live', color: 'text-blue-500' },
-      { label: 'Visiteurs Uniques', value: uniqueVisitors.toLocaleString(), change: 'Live', color: 'text-green-500' },
-      { label: 'Projets Actifs', value: String(projectsCount.count || 0), change: 'Live', color: 'text-primary' },
-      { label: 'Rétention 7j', value: `${visitData.reduce((sum, d) => sum + d.visits, 0)}`, change: '7 jours', color: 'text-purple-500' },
-    ];
-
-    res.status(200).json({ stats, visitData, pageViews, topCountries, referrers });
+    return res.status(200).json({
+      generatedAt: end.toISOString(),
+      periodDays: days,
+      period: {
+        days,
+        start: start.toISOString(),
+        end: end.toISOString(),
+        previousStart: previousStart.toISOString(),
+      },
+      snapshot,
+      stats,
+      business: summary.business,
+      actions: summary.actions,
+      badges: summary.badges,
+      projectsCount: sources.projectsCount,
+      analyticsTruncated: Boolean(snapshot.truncated),
+      // Legacy fields kept for older admin views (e.g. ShopManager).
+      visitData: snapshot.daily.map((day) => ({
+        name: day.name,
+        visits: day.visits,
+        uniqueVisitors: day.uniqueVisitors,
+      })),
+      pageViews: snapshot.pageViews,
+      topCountries: snapshot.topCountries,
+      topCities: snapshot.topCities,
+      referrers: snapshot.referrers,
+    });
   } catch (error) {
-    fail(res, error, 'Stats error');
+    return fail(res, error, 'Stats error');
   }
 }
