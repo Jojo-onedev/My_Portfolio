@@ -5,6 +5,7 @@ import {
   buildStatsCards,
   normalizeAnalyticsSnapshot,
   normalizePeriodDays,
+  parseUserAgent,
   percentChange,
   periodBounds,
 } from './_dashboardStats.js';
@@ -148,6 +149,12 @@ describe('analytics aggregation fallback', () => {
           { name: 'localhost', value: 4 },
           { name: 'google.com', value: 1 },
         ],
+        devices: [{ name: 'Mobile', value: 4 }],
+        browsers: [
+          { name: 'Chrome', value: 3 },
+          { name: 'Chrome', value: 2 },
+        ],
+        operatingSystems: [{ name: 'iOS', value: 4 }],
         truncated: true,
       },
       { start: new Date('2026-12-15T00:00:00.000Z'), days: 3, siteHost: 'bationojonathan.me' }
@@ -163,7 +170,75 @@ describe('analytics aggregation fallback', () => {
     expect(snapshot.topCountries).toEqual([{ name: 'France', value: 2 }]);
     expect(snapshot.topCities).toEqual([{ name: 'Paris (France)', value: 2 }]);
     expect(snapshot.referrers).toEqual([{ name: 'google.com', value: 1 }]);
+    expect(snapshot.devices).toEqual([{ name: 'Mobile', value: 4 }]);
+    expect(snapshot.browsers).toEqual([{ name: 'Chrome', value: 5 }]);
+    expect(snapshot.operatingSystems).toEqual([{ name: 'iOS', value: 4 }]);
     expect(snapshot.truncated).toBe(true);
+  });
+
+  it('classifies devices, browsers and operating systems from the stored user agent', () => {
+    expect(
+      parseUserAgent(
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36'
+      )
+    ).toEqual({ device: 'Ordinateur', browser: 'Chrome', os: 'Windows' });
+
+    expect(
+      parseUserAgent(
+        'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1'
+      )
+    ).toEqual({ device: 'Mobile', browser: 'Safari', os: 'iOS' });
+
+    expect(
+      parseUserAgent(
+        'Mozilla/5.0 (iPad; CPU OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1'
+      )
+    ).toEqual({ device: 'Tablette', browser: 'Safari', os: 'iOS' });
+
+    expect(
+      parseUserAgent('Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)')
+    ).toEqual({ device: 'Robot', browser: 'Inconnu', os: 'Inconnu' });
+
+    expect(parseUserAgent('')).toEqual({
+      device: 'Inconnu',
+      browser: 'Inconnu',
+      os: 'Inconnu',
+    });
+
+    const snapshot = aggregateAnalyticsRows(
+      [
+        {
+          page_path: '/fr',
+          visitor_id: 'ua-1',
+          user_agent:
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36',
+          timestamp: '2026-12-12T10:00:00.000Z',
+        },
+        {
+          page_path: '/fr/boutique',
+          visitor_id: 'ua-2',
+          user_agent:
+            'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1',
+          timestamp: '2026-12-13T10:00:00.000Z',
+        },
+        {
+          page_path: '/en',
+          visitor_id: 'ua-3',
+          user_agent: 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+          timestamp: '2026-12-14T10:00:00.000Z',
+        },
+      ],
+      { ...bounds, days: 7, siteHost: 'bationojonathan.me' }
+    );
+
+    expect(snapshot.devices).toHaveLength(3);
+    expect(snapshot.devices).toContainEqual({ name: 'Ordinateur', value: 1 });
+    expect(snapshot.devices).toContainEqual({ name: 'Mobile', value: 1 });
+    expect(snapshot.devices).toContainEqual({ name: 'Robot', value: 1 });
+    expect(snapshot.browsers).toContainEqual({ name: 'Chrome', value: 1 });
+    expect(snapshot.browsers).toContainEqual({ name: 'Safari', value: 1 });
+    expect(snapshot.operatingSystems).toContainEqual({ name: 'Windows', value: 1 });
+    expect(snapshot.operatingSystems).toContainEqual({ name: 'iOS', value: 1 });
   });
 
   it('builds readable KPI cards with neutral or coloured tones', () => {

@@ -24,6 +24,7 @@ as $$
       country,
       city,
       referrer,
+      user_agent,
       timestamp
     from public.analytics
     where timestamp <= p_end
@@ -108,6 +109,50 @@ as $$
       and name not in ('localhost', '127.0.0.1', '0.0.0.0', '::1')
       and name <> lower(regexp_replace(btrim(coalesce(p_site_host, '')), '^www\.', '', 'i'))
     group by 1
+  ),
+  ua_classified as (
+    select
+      case
+        when coalesce(btrim(user_agent), '') = '' then 'Inconnu'
+        when user_agent ~* '(bot|crawler|spider|slurp|bingpreview|facebookexternalhit|headlesschrome|lighthouse|pagespeed|pingdom|uptime|monitoring|curl/|wget/|python-requests|node-fetch|axios/)' then 'Robot'
+        when user_agent ~* '(ipad|tablet|playbook|silk|kindle)' then 'Tablette'
+        when user_agent ~* 'android' and user_agent !~* 'mobile' then 'Tablette'
+        when user_agent ~* '(mobi|iphone|ipod|windows phone|blackberry|opera mini|iemobile)' then 'Mobile'
+        when user_agent ~* '(windows nt|macintosh|linux|x11|cros)' then 'Ordinateur'
+        else 'Inconnu'
+      end as device,
+      case
+        when coalesce(btrim(user_agent), '') = '' then 'Inconnu'
+        when user_agent ~* 'edg(e|a|ios)?/' then 'Edge'
+        when user_agent ~* '(opr/|opera/)' then 'Opera'
+        when user_agent ~* 'samsungbrowser/' then 'Samsung Internet'
+        when user_agent ~* 'electron/' then 'Electron'
+        when user_agent ~* '(firefox/|fxios/)' then 'Firefox'
+        when user_agent ~* '(chrome/|crios/|chromium/)' then 'Chrome'
+        when user_agent ~* '(msie |trident/)' then 'Internet Explorer'
+        when user_agent ~* 'safari/' then 'Safari'
+        else 'Inconnu'
+      end as browser,
+      case
+        when coalesce(btrim(user_agent), '') = '' then 'Inconnu'
+        when user_agent ~* '(iphone|ipad|ipod)' then 'iOS'
+        when user_agent ~* 'windows' then 'Windows'
+        when user_agent ~* 'android' then 'Android'
+        when user_agent ~* 'cros' then 'ChromeOS'
+        when user_agent ~* '(macintosh|mac os x)' then 'macOS'
+        when user_agent ~* '(linux|x11)' then 'Linux'
+        else 'Inconnu'
+      end as os
+    from current_period
+  ),
+  device_rows as (
+    select device as name, count(*)::bigint as value from ua_classified group by 1
+  ),
+  browser_rows as (
+    select browser as name, count(*)::bigint as value from ua_classified group by 1
+  ),
+  os_rows as (
+    select os as name, count(*)::bigint as value from ua_classified group by 1
   )
   select jsonb_build_object(
     'totalVisits', (select count(*)::bigint from base),
@@ -148,6 +193,18 @@ as $$
     'referrers', coalesce((
       select jsonb_agg(jsonb_build_object('name', name, 'value', value) order by value desc, name)
       from (select * from referrer_rows order by value desc, name limit 8) top_referrers
+    ), '[]'::jsonb),
+    'devices', coalesce((
+      select jsonb_agg(jsonb_build_object('name', name, 'value', value) order by value desc, name)
+      from (select * from device_rows order by value desc, name limit 8) top_devices
+    ), '[]'::jsonb),
+    'browsers', coalesce((
+      select jsonb_agg(jsonb_build_object('name', name, 'value', value) order by value desc, name)
+      from (select * from browser_rows order by value desc, name limit 8) top_browsers
+    ), '[]'::jsonb),
+    'operatingSystems', coalesce((
+      select jsonb_agg(jsonb_build_object('name', name, 'value', value) order by value desc, name)
+      from (select * from os_rows order by value desc, name limit 8) top_os
     ), '[]'::jsonb)
   );
 $$;

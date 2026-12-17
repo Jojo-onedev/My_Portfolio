@@ -210,7 +210,7 @@ La clé publique (anon/publishable) est présente dans le bundle : tout ce que l
 
 **Tableau de bord admin (`/admin/dashboard`)**
 
-Le tableau de bord affiche l'audience publique (visites, visiteurs uniques, pages vues, pays, villes, sources de trafic) sur 7, 30 ou 90 jours, avec comparaison à la période précédente, ainsi que l'activité boutique (chiffre d'affaires, commandes payées, panier moyen, conversion) et un centre d'actions (livraisons, avis, RGPD, sécurité). Les visites des routes `/admin/*` ne sont plus enregistrées et sont exclues des statistiques ; les chemins `/fr/...` et `/en/...` sont regroupés par page.
+Le tableau de bord affiche l'audience publique (visites, visiteurs uniques, pages vues, pays, villes, sources de trafic, appareils, navigateurs et systèmes d'exploitation) sur 7, 30 ou 90 jours, avec comparaison à la période précédente, ainsi que l'activité boutique (chiffre d'affaires, commandes payées, panier moyen, conversion) et un centre d'actions (livraisons, avis, RGPD, sécurité). Les visites des routes `/admin/*` ne sont plus enregistrées et sont exclues des statistiques ; les chemins `/fr/...` et `/en/...` sont regroupés par page.
 
 > Optionnel mais recommandé : exécutez `supabase/dashboard_analytics.sql` dans le SQL Editor Supabase pour des agrégats illimités en une requête. Sans ce script, l'API bascule automatiquement sur une lecture paginée fiable jusqu'à 50 000 visites.
 

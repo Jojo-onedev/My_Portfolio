@@ -111,7 +111,7 @@ async function readAnalyticsFromRows({ start, previousStart, end, days, siteHost
       wave.map(([from, to]) =>
         supabase
           .from('analytics')
-          .select('visitor_id, page_path, country, city, referrer, timestamp')
+          .select('visitor_id, page_path, country, city, referrer, user_agent, timestamp')
           .lte('timestamp', end.toISOString())
           .not('page_path', 'like', '/admin%')
           .order('timestamp', { ascending: true })
@@ -276,6 +276,9 @@ export default async function handler(req, res) {
       topCountries: snapshot.topCountries,
       topCities: snapshot.topCities,
       referrers: snapshot.referrers,
+      devices: snapshot.devices,
+      browsers: snapshot.browsers,
+      operatingSystems: snapshot.operatingSystems,
     });
   } catch (error) {
     return fail(res, error, 'Stats error');

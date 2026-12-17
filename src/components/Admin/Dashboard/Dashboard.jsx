@@ -352,6 +352,11 @@ const Dashboard = () => {
   const topCountries = Array.isArray(snapshot.topCountries) ? snapshot.topCountries : [];
   const topCities = Array.isArray(snapshot.topCities) ? snapshot.topCities : [];
   const referrers = Array.isArray(snapshot.referrers) ? snapshot.referrers : [];
+  const devices = Array.isArray(snapshot.devices) ? snapshot.devices : [];
+  const browsers = Array.isArray(snapshot.browsers) ? snapshot.browsers : [];
+  const operatingSystems = Array.isArray(snapshot.operatingSystems)
+    ? snapshot.operatingSystems
+    : [];
   const periodVisits = toNumber(snapshot.periodVisits);
   const periodUniqueVisitors = toNumber(snapshot.periodUniqueVisitors);
   const viewsPerVisitor =
@@ -844,6 +849,42 @@ const Dashboard = () => {
               emptyText="Trafic direct ou non référencé."
             />
           </div>
+
+          {/* Devices & browsers */}
+          <section className="space-y-4">
+            <div>
+              <h2 className="text-lg font-black uppercase tracking-tighter text-[var(--pf-text)] [font-family:var(--pf-font-display)]">
+                Appareils & navigateurs
+              </h2>
+              <p className="mt-1 text-xs text-[var(--pf-text-soft)] [font-family:var(--pf-font-body)]">
+                Répartition déduite de l&apos;agent utilisateur, sans collecte supplémentaire
+              </p>
+            </div>
+
+            <div className="grid gap-5 lg:grid-cols-3">
+              <ListCard
+                title="Appareils"
+                subtitle="Type d'appareil utilisé"
+                items={devices}
+                unit="visites"
+                emptyText="Aucun appareil identifié sur cette période."
+              />
+              <ListCard
+                title="Navigateurs"
+                subtitle="Navigateurs les plus utilisés"
+                items={browsers}
+                unit="visites"
+                emptyText="Aucun navigateur identifié sur cette période."
+              />
+              <ListCard
+                title="Systèmes d'exploitation"
+                subtitle="Systèmes les plus représentés"
+                items={operatingSystems}
+                unit="visites"
+                emptyText="Aucun système identifié sur cette période."
+              />
+            </div>
+          </section>
         </>
       )}
     </div>

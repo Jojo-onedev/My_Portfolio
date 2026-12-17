@@ -55,6 +55,54 @@ export function normalizePageLabel(value) {
   return withoutLang.replace(/^\/+/, '');
 }
 
+const BOT_RE =
+  /bot|crawler|spider|slurp|bingpreview|facebookexternalhit|headlesschrome|lighthouse|pagespeed|pingdom|uptime|monitoring|curl\/|wget\/|python-requests|node-fetch|axios\//i;
+const TABLET_RE = /ipad|tablet|playbook|silk|kindle|android(?!.*mobile)/i;
+const MOBILE_RE =
+  /mobi|iphone|ipod|android.*mobile|windows phone|blackberry|opera mini|iemobile/i;
+const DESKTOP_RE = /windows nt|macintosh|linux|x11|cros/i;
+
+function detectDevice(userAgent) {
+  if (BOT_RE.test(userAgent)) return 'Robot';
+  if (TABLET_RE.test(userAgent)) return 'Tablette';
+  if (MOBILE_RE.test(userAgent)) return 'Mobile';
+  if (DESKTOP_RE.test(userAgent)) return 'Ordinateur';
+  return 'Inconnu';
+}
+
+function detectBrowser(userAgent) {
+  if (/Edg(?:e|A|iOS)?\//i.test(userAgent)) return 'Edge';
+  if (/OPR\/|Opera\//i.test(userAgent)) return 'Opera';
+  if (/SamsungBrowser\//i.test(userAgent)) return 'Samsung Internet';
+  if (/Electron\//i.test(userAgent)) return 'Electron';
+  if (/Firefox\/|FxiOS\//i.test(userAgent)) return 'Firefox';
+  if (/Chrome\/|CriOS\/|Chromium\//i.test(userAgent)) return 'Chrome';
+  if (/MSIE |Trident\//i.test(userAgent)) return 'Internet Explorer';
+  if (/Safari\//i.test(userAgent)) return 'Safari';
+  return 'Inconnu';
+}
+
+function detectOs(userAgent) {
+  if (/iPhone|iPad|iPod/i.test(userAgent)) return 'iOS';
+  if (/Windows/i.test(userAgent)) return 'Windows';
+  if (/Android/i.test(userAgent)) return 'Android';
+  if (/CrOS/i.test(userAgent)) return 'ChromeOS';
+  if (/Macintosh|Mac OS X/i.test(userAgent)) return 'macOS';
+  if (/Linux|X11/i.test(userAgent)) return 'Linux';
+  return 'Inconnu';
+}
+
+/** Aggregate-only device/browser/OS classification from the stored user agent. */
+export function parseUserAgent(value) {
+  const userAgent = toText(value);
+  if (!userAgent) return { device: 'Inconnu', browser: 'Inconnu', os: 'Inconnu' };
+  return {
+    device: detectDevice(userAgent),
+    browser: detectBrowser(userAgent),
+    os: detectOs(userAgent),
+  };
+}
+
 export function normalizePeriodDays(value) {
   const days = Number(value);
   return PERIOD_OPTIONS.includes(days) ? days : DEFAULT_PERIOD_DAYS;
@@ -173,6 +221,9 @@ export function normalizeAnalyticsSnapshot(
       filterHost: siteHost,
       cleanName: cleanReferrerHost,
     }),
+    devices: normalizeList(raw.devices, 8),
+    browsers: normalizeList(raw.browsers, 8),
+    operatingSystems: normalizeList(raw.operatingSystems, 8),
     truncated: Boolean(raw.truncated),
   };
 }
@@ -223,6 +274,9 @@ export function aggregateAnalyticsRows(
   const countryMap = new Map();
   const cityMap = new Map();
   const referrerMap = new Map();
+  const deviceMap = new Map();
+  const browserMap = new Map();
+  const osMap = new Map();
 
   for (const row of currentRows) {
     const dateKey = new Date(Date.parse(row.timestamp)).toISOString().slice(0, 10);
@@ -254,6 +308,11 @@ export function aggregateAnalyticsRows(
     if (host && host !== excludedHost) {
       referrerMap.set(host, (referrerMap.get(host) || 0) + 1);
     }
+
+    const client = parseUserAgent(row.user_agent);
+    deviceMap.set(client.device, (deviceMap.get(client.device) || 0) + 1);
+    browserMap.set(client.browser, (browserMap.get(client.browser) || 0) + 1);
+    osMap.set(client.os, (osMap.get(client.os) || 0) + 1);
   }
 
   const daily = [];
@@ -282,6 +341,9 @@ export function aggregateAnalyticsRows(
     topCountries: topEntries(countryMap, 8),
     topCities: topEntries(cityMap, 8),
     referrers: topEntries(referrerMap, 8),
+    devices: topEntries(deviceMap, 8),
+    browsers: topEntries(browserMap, 8),
+    operatingSystems: topEntries(osMap, 8),
   };
 }
 
