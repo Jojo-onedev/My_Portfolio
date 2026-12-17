@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { supabase } from './_supabase.js';
-import { clientIp } from './_rateLimit.js';
+import { clientIp, incrementCounter, throttleOnce } from './_rateLimit.js';
 import { sendMail, buildSecurityAlertEmail } from './_email.js';
 import { purgeExpiredAdmissions } from './_adminSessions.js';
 import { purgeExpiredWebAuthnChallenges } from './_adminPasskeys.js';
@@ -22,8 +22,15 @@ import { purgeExpiredWebAuthnChallenges } from './_adminPasskeys.js';
 
 const EVENT_PREFIX = 'security_evt_';
 const BLOCK_PREFIX = 'security_block_';
+const DIGEST_PREFIX = 'security_digest_';
 const DEFAULT_RETENTION_DAYS = 90;
 const MAX_READ = 2000;
+const SPIKE_WINDOW_SECONDS = 600;
+const SPIKE_THRESHOLD = 20;
+const SPIKE_ALERT_THROTTLE_SECONDS = 3600;
+const SPIKE_STATUSES = new Set([401, 403, 429]);
+const ALERT_THROTTLE_SECONDS = 15 * 60;
+const LOGIN_SUCCESS_TYPES = new Set(['admin_login_success', 'admin_2fa_success']);
 
 const toText = (value) => (value == null ? '' : String(value).trim());
 
@@ -81,27 +88,74 @@ export function maskEmail(email) {
   return `${visible}***@${domain}`;
 }
 
-/* In-memory throttle so a bot hammering the API does not write one row per
- * request. Serverless instances are isolated, but this already removes most
- * duplicate noise per instance. */
-const throttleState = new Map();
-
-function throttled(namespace, seconds) {
+/* Distributed throttle (Upstash when configured, memory fallback) so a bot
+ * hammering the API does not write one row per request and alerts are not
+ * duplicated across serverless instances. */
+async function throttled(namespace, seconds) {
   if (!seconds || seconds <= 0) return false;
+  return throttleOnce({ namespace: 'security:log', key: namespace, seconds });
+}
 
-  const now = Date.now();
-  const last = throttleState.get(namespace) || 0;
-  if (now - last < seconds * 1000) return true;
+/** Category used to detect bursts of rejected requests. */
+export function spikeCategory(entry = {}) {
+  if (toText(entry.type) === 'sebpay_webhook_rejected') return 'webhook_rejected';
+  const status = Number(entry.status) || 0;
+  if (SPIKE_STATUSES.has(status)) return `http_${status}`;
+  return '';
+}
 
-  throttleState.set(namespace, now);
+async function trackSecuritySpike(entry) {
+  const category = spikeCategory(entry);
+  if (!category) return;
 
-  if (throttleState.size > 2000) {
-    for (const [key, timestamp] of throttleState) {
-      if (now - timestamp > 300000) throttleState.delete(key);
-    }
+  try {
+    const count = await incrementCounter({
+      namespace: 'security:spike',
+      key: category,
+      windowSeconds: SPIKE_WINDOW_SECONDS,
+    });
+    if (count < SPIKE_THRESHOLD) return;
+
+    const alreadyAlerted = await throttleOnce({
+      namespace: 'security:spike:alert',
+      key: category,
+      seconds: SPIKE_ALERT_THROTTLE_SECONDS,
+    });
+    if (alreadyAlerted) return;
+
+    const spikeEntry = {
+      at: new Date().toISOString(),
+      type: 'security_spike_detected',
+      outcome: 'blocked',
+      ip: '',
+      ipHash: 'aggregate',
+      country: '',
+      region: '',
+      city: '',
+      timezone: '',
+      userAgent: '',
+      referer: '',
+      path: entry.path || '',
+      method: entry.method || '',
+      email: '',
+      userId: '',
+      reason: `${category} x${count}`,
+      status: Number(entry.status) || 0,
+      details: `${count} événements en ${Math.round(SPIKE_WINDOW_SECONDS / 60)} min`,
+    };
+
+    const key = `${EVENT_PREFIX}${String(Date.now()).padStart(13, '0')}_${randomBytes(
+      4
+    ).toString('hex')}`;
+    const { error } = await supabase
+      .from('settings')
+      .upsert({ key, value: JSON.stringify(spikeEntry) }, { onConflict: 'key' });
+    if (error) console.error('Security spike write error:', error.message);
+
+    await sendSecurityAlert(spikeEntry);
+  } catch (error) {
+    console.error('Security spike tracking error:', error?.message || error);
   }
-
-  return false;
 }
 
 /**
@@ -125,7 +179,7 @@ export async function logSecurityEvent({
 
     if (
       throttleSeconds > 0 &&
-      throttled(`${context.ipHash}:${toText(type)}:${toText(reason)}`, throttleSeconds)
+      (await throttled(`${context.ipHash}:${toText(type)}:${toText(reason)}`, throttleSeconds))
     ) {
       return null;
     }
@@ -166,6 +220,7 @@ export async function logSecurityEvent({
     }
 
     if (alert) await sendSecurityAlert(entry);
+    await trackSecuritySpike(entry);
 
     return entry;
   } catch (error) {
@@ -174,8 +229,104 @@ export async function logSecurityEvent({
   }
 }
 
-const alertState = new Map();
-const ALERT_THROTTLE_MS = 15 * 60 * 1000;
+/** Compare the current request with previous successful admin logins. */
+async function detectNewLoginContext({ req, userId }) {
+  const context = requestContext(req);
+  const country = context.country || '';
+  const userAgent = context.userAgent || '';
+  if (!country && !userAgent) return null;
+
+  try {
+    const { data, error } = await supabase
+      .from('settings')
+      .select('value')
+      .like('key', `${EVENT_PREFIX}%`)
+      .order('key', { ascending: false })
+      .limit(1000);
+    if (error) return null;
+
+    const previousCountries = new Set();
+    const previousDevices = new Set();
+    let previousCount = 0;
+
+    for (const row of data || []) {
+      let parsed;
+      try {
+        parsed = JSON.parse(row.value);
+      } catch {
+        continue;
+      }
+      if (!parsed || !LOGIN_SUCCESS_TYPES.has(parsed.type)) continue;
+      if (parsed.outcome !== 'success') continue;
+      if (userId && parsed.userId && parsed.userId !== userId) continue;
+
+      previousCount += 1;
+      if (parsed.country) previousCountries.add(String(parsed.country).toUpperCase());
+      if (parsed.userAgent) previousDevices.add(String(parsed.userAgent).slice(0, 300));
+    }
+
+    if (previousCount === 0) return null;
+
+    const newCountry = Boolean(
+      country && previousCountries.size > 0 && !previousCountries.has(country.toUpperCase())
+    );
+    const newDevice = Boolean(userAgent && previousDevices.size > 0 && !previousDevices.has(userAgent));
+    if (!newCountry && !newDevice) return null;
+
+    const reasons = [
+      newCountry ? 'new_country' : '',
+      newDevice ? 'new_device' : '',
+    ].filter(Boolean);
+
+    return {
+      reason: reasons.join(','),
+      details: `pays=${country || 'inconnu'}; nouvel_appareil=${newDevice ? 'oui' : 'non'}`,
+    };
+  } catch (error) {
+    console.error('Login context check error:', error?.message || error);
+    return null;
+  }
+}
+
+/**
+ * Log a successful admin login and flag it separately when the country or
+ * device was never seen before (journal only, never a Telegram/email alert).
+ */
+export async function logLoginSuccess({
+  req,
+  email = '',
+  userId = '',
+  type = 'admin_login_success',
+  reason = '',
+  details = '',
+}) {
+  const newContext = req ? await detectNewLoginContext({ req, userId }) : null;
+
+  await logSecurityEvent({
+    type,
+    outcome: 'success',
+    req,
+    email,
+    userId,
+    reason,
+    status: 200,
+    details,
+  });
+
+  if (newContext) {
+    await logSecurityEvent({
+      type: 'admin_login_new_context',
+      outcome: 'success',
+      req,
+      email,
+      userId,
+      reason: newContext.reason,
+      status: 200,
+      details: newContext.details,
+      alert: false,
+    });
+  }
+}
 
 export function getTelegramAlertConfig() {
   const token = toText(process.env.TELEGRAM_BOT_TOKEN);
@@ -211,15 +362,19 @@ export function buildTelegramSecurityAlert(entry = {}) {
   return lines.join('\n').slice(0, 3900);
 }
 
-function shouldThrottleAlert(channelKey) {
-  const now = Date.now();
-  const last = alertState.get(channelKey) || 0;
-  if (now - last < ALERT_THROTTLE_MS) return true;
-  alertState.set(channelKey, now);
-  return false;
+async function shouldThrottleAlert(channelKey) {
+  return throttleOnce({
+    namespace: 'security:alert',
+    key: channelKey,
+    seconds: ALERT_THROTTLE_SECONDS,
+  });
 }
 
 async function sendTelegramAlert(entry, config) {
+  return postTelegramMessage(buildTelegramSecurityAlert(entry), config);
+}
+
+async function postTelegramMessage(text, config) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 6000);
 
@@ -231,7 +386,7 @@ async function sendTelegramAlert(entry, config) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           chat_id: config.chatId,
-          text: buildTelegramSecurityAlert(entry),
+          text: String(text || '').slice(0, 3900),
           disable_web_page_preview: true,
         }),
         signal: controller.signal,
@@ -254,8 +409,12 @@ async function sendSecurityAlert(entry) {
 
   const baseKey = `${entry.type}:${entry.ipHash}`;
   const tasks = [];
+  const [emailThrottled, telegramThrottled] = await Promise.all([
+    recipient ? shouldThrottleAlert(`email:${baseKey}`) : Promise.resolve(true),
+    telegram.configured ? shouldThrottleAlert(`telegram:${baseKey}`) : Promise.resolve(true),
+  ]);
 
-  if (recipient && !shouldThrottleAlert(`email:${baseKey}`)) {
+  if (recipient && !emailThrottled) {
     try {
       const mail = buildSecurityAlertEmail(entry);
       tasks.push(
@@ -268,7 +427,7 @@ async function sendSecurityAlert(entry) {
     }
   }
 
-  if (telegram.configured && !shouldThrottleAlert(`telegram:${baseKey}`)) {
+  if (telegram.configured && !telegramThrottled) {
     tasks.push(
       sendTelegramAlert(entry, telegram).catch((error) => {
         console.error('Security alert Telegram error:', error?.message || error);
@@ -392,8 +551,166 @@ export async function purgeSecurityEvents(
       .lt('key', cutoffKey);
 
     if (error) console.error('Security purge error:', error.message);
+
+    const digestCutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000)
+      .toISOString()
+      .slice(0, 10);
+    const { error: digestError } = await supabase
+      .from('settings')
+      .delete()
+      .like('key', `${DIGEST_PREFIX}%`)
+      .lt('key', `${DIGEST_PREFIX}${digestCutoff}`);
+    if (digestError) console.error('Security digest purge error:', digestError.message);
   } catch (error) {
     console.error('Security purge error:', error?.message || error);
+  }
+}
+
+function escapeHtml(value) {
+  return String(value == null ? '' : value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+export function summarizeSecurityEvents(events = [], since = '') {
+  const summary = {
+    since,
+    total: 0,
+    success: 0,
+    fail: 0,
+    blocked: 0,
+    topTypes: [],
+    topCountries: [],
+    lastEvent: null,
+  };
+  if (!Array.isArray(events)) return summary;
+
+  const types = new Map();
+  const countries = new Map();
+
+  for (const event of events) {
+    if (!event || typeof event !== 'object') continue;
+    summary.total += 1;
+    if (summary[event.outcome] !== undefined) summary[event.outcome] += 1;
+    if (event.type) types.set(event.type, (types.get(event.type) || 0) + 1);
+    if (event.country) countries.set(event.country, (countries.get(event.country) || 0) + 1);
+  }
+
+  const top = (map, labelKey) =>
+    [...map.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([label, count]) => ({ [labelKey]: label, count }));
+
+  summary.topTypes = top(types, 'type');
+  summary.topCountries = top(countries, 'country');
+  summary.lastEvent = events.find((event) => event && typeof event === 'object') || null;
+  return summary;
+}
+
+export function buildDailyDigestText(summary = {}) {
+  const lines = [
+    '📊 Résumé sécurité — bationojonathan.me',
+    `Période : ${summary.since || 'dernières 24 h'}`,
+    `Événements : ${summary.total || 0}`,
+    `Succès : ${summary.success || 0} · Échecs : ${summary.fail || 0} · Blocages : ${summary.blocked || 0}`,
+  ];
+
+  if (summary.topTypes?.length) {
+    lines.push(
+      `Top événements : ${summary.topTypes.map((item) => `${item.type} x${item.count}`).join(', ')}`
+    );
+  }
+  if (summary.topCountries?.length) {
+    lines.push(
+      `Top pays : ${summary.topCountries.map((item) => `${item.country} x${item.count}`).join(', ')}`
+    );
+  }
+  if (summary.lastEvent?.type) {
+    lines.push(`Dernier événement : ${summary.lastEvent.type} (${summary.lastEvent.at || ''})`);
+  }
+
+  return lines.join('\n').slice(0, 3900);
+}
+
+export function buildDailyDigestEmail(summary = {}) {
+  const plain = buildDailyDigestText(summary);
+  const html = `<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.6;">${plain
+    .split('\n')
+    .map((line) => `<div>${escapeHtml(line)}</div>`)
+    .join('')}</div>`;
+  return {
+    subject: `Résumé sécurité — ${summary.total || 0} événement(s) sur 24 h`,
+    plain,
+    html,
+  };
+}
+
+/**
+ * Send one daily summary of the last 24h of security events. Uses a settings
+ * marker so the 15-minute cron only sends it once per UTC day.
+ */
+export async function sendDailySecurityDigest({ now = Date.now() } = {}) {
+  const recipient = toText(process.env.ADMIN_ALERT_EMAIL);
+  const telegram = getTelegramAlertConfig();
+  if (!recipient && !telegram.configured) return { skipped: 'no_channel' };
+
+  const day = new Date(now).toISOString().slice(0, 10);
+  const markerKey = `${DIGEST_PREFIX}${day}`;
+
+  try {
+    const { data: marker, error: markerError } = await supabase
+      .from('settings')
+      .select('key')
+      .eq('key', markerKey)
+      .maybeSingle();
+    if (markerError) return { error: markerError.message };
+    if (marker) return { skipped: 'already_sent' };
+
+    const sinceIso = new Date(now - 24 * 60 * 60 * 1000).toISOString();
+    const events = await readSecurityEvents({ limit: 1000, since: sinceIso });
+    const summary = summarizeSecurityEvents(events, sinceIso);
+
+    const tasks = [];
+    if (summary.total > 0) {
+      if (telegram.configured) {
+        tasks.push(
+          postTelegramMessage(buildDailyDigestText(summary), telegram).catch((error) => {
+            console.error('Security digest Telegram error:', error?.message || error);
+          })
+        );
+      }
+      if (recipient) {
+        const mail = buildDailyDigestEmail(summary);
+        tasks.push(
+          sendMail({ to: recipient, ...mail, tags: ['admin-security-digest'] }).catch((error) => {
+            console.error('Security digest email error:', error?.message || error);
+          })
+        );
+      }
+    }
+    await Promise.allSettled(tasks);
+
+    const { error: writeError } = await supabase
+      .from('settings')
+      .upsert(
+        {
+          key: markerKey,
+          value: JSON.stringify({
+            day,
+            sentAt: new Date(now).toISOString(),
+            total: summary.total,
+          }),
+        },
+        { onConflict: 'key' }
+      );
+    if (writeError) console.error('Security digest marker error:', writeError.message);
+
+    return { summary };
+  } catch (error) {
+    console.error('Security digest error:', error?.message || error);
+    return { error: error?.message || 'unknown' };
   }
 }
 

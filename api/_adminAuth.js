@@ -51,6 +51,18 @@ export async function isAdminUser(user) {
 }
 
 /**
+ * Strict 2FA mode: a password-only session may only reach the enrollment
+ * endpoints until a second factor (TOTP, e-mail or passkey) is active.
+ * Enabled by default in production unless ADMIN_REQUIRE_2FA=false.
+ */
+export function adminTwoFactorRequired() {
+  const explicit = String(process.env.ADMIN_REQUIRE_2FA || '').trim().toLowerCase();
+  if (explicit === 'true') return true;
+  if (explicit === 'false') return false;
+  return process.env.VERCEL_ENV === 'production' || process.env.NODE_ENV === 'production';
+}
+
+/**
  * Validates the Bearer token and admin membership.
  * Writes an error response and returns null when the caller is not allowed.
  */
@@ -121,8 +133,9 @@ export async function requireAdmin(req, res, { allowMfaPending = false } = {}) {
     return null;
   }
 
-  // Optional strict mode (ADMIN_REQUIRE_2FA): a password-only session may only
-  // reach the enrollment endpoints until a second factor is active.
+  // Strict mode (ADMIN_REQUIRE_2FA, enabled by default in production): a
+  // password-only session may only reach the enrollment endpoints until a
+  // second factor is active.
   if (admission.entry?.mfaPending && !allowMfaPending) {
     const twoFactor = await getTwoFactorForUser(data.user.id);
     const hasPasskey = twoFactor.enabled ? false : await hasPasskeys(data.user.id);

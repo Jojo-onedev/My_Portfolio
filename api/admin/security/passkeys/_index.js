@@ -3,7 +3,7 @@ import {
   generateRegistrationOptions,
   verifyRegistrationResponse,
 } from '@simplewebauthn/server';
-import { bearerToken, requireAdmin } from '../../../_adminAuth.js';
+import { adminTwoFactorRequired, bearerToken, requireAdmin } from '../../../_adminAuth.js';
 import { enforceRateLimit } from '../../../_rateLimit.js';
 import { confirmSessionMfa } from '../../../_adminSessions.js';
 import { getTwoFactorForUser } from '../../../_adminTwoFactor.js';
@@ -22,8 +22,6 @@ import {
 } from '../../../_adminPasskeys.js';
 import { logSecurityEvent } from '../../../_securityLog.js';
 import { logAction } from '../../../_auditLog.js';
-
-const REQUIRE_MFA = String(process.env.ADMIN_REQUIRE_2FA || '').toLowerCase() === 'true';
 
 function readBody(body) {
   if (typeof body === 'string') {
@@ -84,7 +82,7 @@ export default async function handler(req, res) {
       serverConfigured: passkeysConfigured(),
       webauthnConfigured: config.configured,
       rpID: config.rpID,
-      required: REQUIRE_MFA,
+      required: adminTwoFactorRequired(),
     });
   }
 
@@ -284,7 +282,7 @@ export default async function handler(req, res) {
         return res.status(404).json({ error: 'passkey_not_found' });
       }
 
-      if (REQUIRE_MFA && existing.length <= 1) {
+      if (adminTwoFactorRequired() && existing.length <= 1) {
         const twoFactor = await getTwoFactorForUser(admin.id);
         if (!twoFactor.enabled) {
           return res.status(403).json({

@@ -33,18 +33,26 @@ Ce fichier sert de mémoire persistante entre les sessions. Le tenir à jour qua
 - [x] Politique de confidentialité mise à jour (rétention 24 mois, géoloc via en-têtes de l'hébergeur).
 - [ ] **Côté utilisateur** : réexécuter `supabase/security_hardening.sql` dans Supabase (nouvelle policy allowlist) et redéployer pour appliquer `vercel.json`.
 
+### Lot 7 — Monitoring, 2FA & hygiène (fait le 2026-12-17)
+
+- [x] Throttles distribués Upstash : `throttleOnce` et `incrementCounter` dans `api/_rateLimit.js` (fallback mémoire) utilisés par `_securityLog.js` pour le journal, les alertes, les pics et le résumé quotidien.
+- [x] Monitoring : détection de pics 401/403/429 et de rejets de signature/webhook (`sebpay_webhook_rejected`) avec alerte throttlée 1 h et événement `security_spike_detected` ; résumé quotidien du journal de sécurité envoyé par le cron (marqueur `security_digest_YYYY-MM-DD`, purge avec la rétention).
+- [x] `ADMIN_REQUIRE_2FA` : mode strict activé par défaut en production (surchargeable avec `ADMIN_REQUIRE_2FA=false`) ; désactivation 2FA/passkey unique bloquée.
+- [x] Connexions admin réussies depuis un nouveau pays/appareil : événement `admin_login_new_context` journalisé sans alerte Telegram/e-mail.
+- [x] Newsletter : tokens horodatés signés, confirmation valide 7 jours, désinscription 365 jours, rotation du token de désinscription à la confirmation ; anciens tokens refusés.
+- [x] Hygiène CI : `npm audit --omit=dev --audit-level=high` dans la CI, Dependabot (npm + GitHub Actions), workflow CodeQL ; dépendances mises à jour (`react-router-dom` v7, lockfile corrigé).
+- [ ] **Côté GitHub (utilisateur)** : activer secret scanning + push protection et la protection de branche sur `main` et `version-1.0.3`.
+- [ ] **Côté Vercel (utilisateur)** : vérifier que `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` sont bien définis en production, et ne pas définir `ADMIN_REQUIRE_2FA=false` (2FA déjà active).
+
 ### À faire — sécurité (suite)
 
 - [ ] Vérifier en production que la CSP sans `'unsafe-eval'` ne casse rien (Lottie `404.json` analysé : aucune expression).
 - [ ] Réduire `'unsafe-inline'` dans `script-src` (hash/nonce ou déplacement du JSON-LD) — attention au JSON-LD injecté par le middleware SEO.
-- [ ] En production, faire passer par Upstash les throttles en mémoire : alertes Telegram (`_securityLog.js`), journal de sécurité, fallback du rate limiter.
-- [ ] Activer `ADMIN_REQUIRE_2FA=true` en production ; ré-authentification/confirmation pour actions sensibles ; journaliser les connexions réussies depuis un nouveau pays/appareil (sans alerte Telegram).
-- [ ] Ajouter une expiration aux tokens newsletter (confirmation/désinscription).
-- [ ] Hygiène GitHub/CI : Dependabot, CodeQL, secret scanning + push protection, protection de branche, `npm audit --omit=dev --audit-level=high`.
+- [ ] Ré-authentification/confirmation pour actions sensibles.
 - [ ] Vercel : protection des déploiements preview, séparation des variables dev/preview/prod.
 - [ ] Sauvegardes Supabase documentées + test de restauration ; procédure de rotation des secrets.
-- [ ] Monitoring : alertes sur pics `401/403/429` et rejets de signature webhook ; résumé quotidien du journal de sécurité dans le cron.
 - [ ] (Option) `Cross-Origin-Resource-Policy`, resserrer `img-src` si des domaines externes ne servent plus.
+- [ ] Surveiller les 7 vulnérabilités modérées restantes (`i18next`, `@tailwindcss/typography`/`postcss-selector-parser`, etc.) ; leurs corrections actuelles demandent des mises à jour majeures (`npm audit fix --force`), à planifier avec tests.
 
 ## Backlog fonctionnalités
 
@@ -65,4 +73,8 @@ Ce fichier sert de mémoire persistante entre les sessions. Le tenir à jour qua
 - Allowlist settings : tenir synchronisés `api/_publicSettings.js` et la policy `settings_public_read` dans `supabase/security_hardening.sql`.
 - Blocage IP : `isIpBlocked` dans `api/admin/_login.js` + contrôle routeur `api/index.js` pour la surface admin.
 - Rate limits admin : `api/_adminAuth.js` (écritures), `api/admin/emails/_index.js` (tests), `api/admin/uploads/image/_index.js`.
+- Throttles distribués : `throttleOnce` / `incrementCounter` (`api/_rateLimit.js`) via Upstash REST ; utilisés par `api/_securityLog.js` (journal, alertes, pics, digest).
+- 2FA : `adminTwoFactorRequired()` (`api/_adminAuth.js`) active le mode strict par défaut en production ; surcharge `ADMIN_REQUIRE_2FA=false`.
+- Newsletter : tokens `<ms>.<nonce>.<sig>`, confirmation 7 j, désinscription 365 j (`api/_newsletter.js`).
+- CI : `.github/workflows/ci.yml` (lint/test/build + `npm audit --omit=dev --audit-level=high`), `.github/workflows/codeql.yml`, `.github/dependabot.yml`.
 - Variables d'environnement attendues en production : Supabase, SebPay + webhook secret, Maileroo, Telegram, WebAuthn, `PRIVACY_HASH_SECRET`, `ACCESS_LINK_SECRET`, `CRON_SECRET`, `ADMIN_REQUIRE_2FA`, Upstash (rate limiting distribué), `SITE_URL`.

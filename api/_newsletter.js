@@ -8,6 +8,8 @@ import { getSiteOrigin } from './_accessLinks.js';
 import { SITE } from '../src/seo/siteConfig.js';
 
 export const NEWSLETTER_KEY = 'newsletter_subscribers';
+export const CONFIRM_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+export const UNSUBSCRIBE_TOKEN_TTL_MS = 365 * 24 * 60 * 60 * 1000;
 const MAX_SUBSCRIBERS = 5000;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -52,12 +54,13 @@ export function normalizeSubscriber(raw = {}) {
 
 function makeToken(prefix, email) {
   const secret = getSecret() || 'dev-newsletter-secret';
+  const issuedAt = Date.now();
   const nonce = randomBytes(16).toString('hex');
   const sig = createHmac('sha256', secret)
-    .update(`${prefix}:${toText(email).toLowerCase()}:${nonce}`)
+    .update(`${prefix}:${toText(email).toLowerCase()}:${issuedAt}:${nonce}`)
     .digest('hex')
     .slice(0, 32);
-  return `${nonce}${sig}`;
+  return `${issuedAt}.${nonce}.${sig}`;
 }
 
 export function issueTokens(email) {
@@ -65,6 +68,22 @@ export function issueTokens(email) {
     confirmToken: makeToken('confirm', email),
     unsubscribeToken: makeToken('unsubscribe', email),
   };
+}
+
+/**
+ * Tokens embed their issue timestamp (`<ms>.<nonce>.<sig>`). Legacy tokens
+ * without a timestamp cannot be expired safely and are rejected.
+ */
+export function isTokenExpired(token, action = 'confirm', now = Date.now()) {
+  const parts = toText(token).split('.');
+  if (parts.length !== 3) return true;
+
+  const issuedAt = Number(parts[0]);
+  if (!Number.isInteger(issuedAt) || issuedAt <= 0) return true;
+
+  const ttl = action === 'unsubscribe' ? UNSUBSCRIBE_TOKEN_TTL_MS : CONFIRM_TOKEN_TTL_MS;
+  if (issuedAt > now + 5 * 60 * 1000) return true;
+  return now - issuedAt > ttl;
 }
 
 function safeEqual(a, b) {
@@ -148,12 +167,16 @@ export async function confirmSubscriber(token) {
   if (current.status === 'active') {
     return { ok: true, subscriber: current, alreadyActive: true };
   }
+  if (isTokenExpired(t, 'confirm')) {
+    return { ok: false, reason: 'expired_token' };
+  }
   const updated = normalizeSubscriber({
     ...current,
     status: 'active',
     confirmedAt: nowIso(),
     updatedAt: nowIso(),
     confirmToken: '', // one-time
+    unsubscribeToken: makeToken('unsubscribe', current.email),
   });
   const next = subscribers.slice();
   next[idx] = updated;
@@ -167,6 +190,7 @@ export async function unsubscribeSubscriber(token) {
   const subscribers = await readSubscribers();
   const idx = subscribers.findIndex((s) => safeEqual(s.unsubscribeToken, t));
   if (idx < 0) return { ok: false, reason: 'not_found' };
+  if (isTokenExpired(t, 'unsubscribe')) return { ok: false, reason: 'expired_token' };
   const current = subscribers[idx];
   if (current.status === 'unsubscribed') {
     return { ok: true, subscriber: current, alreadyUnsubscribed: true };

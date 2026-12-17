@@ -1,10 +1,14 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import {
+  buildDailyDigestEmail,
+  buildDailyDigestText,
   buildTelegramSecurityAlert,
   hashIp,
   maskEmail,
   requestContext,
   securityAlertChannels,
+  spikeCategory,
+  summarizeSecurityEvents,
 } from './_securityLog.js';
 import { decodeJwtPayload, sessionIdFromToken } from './_adminSessions.js';
 import {
@@ -23,6 +27,58 @@ function fakeJwt(payload) {
 
 beforeAll(() => {
   process.env.ADMIN_SECURITY_SECRET = 'unit-test-security-secret';
+});
+
+describe('security spike categories', () => {
+  it('classifies rejected auth/admin requests and webhook rejections', () => {
+    expect(spikeCategory({ status: 401 })).toBe('http_401');
+    expect(spikeCategory({ status: 403 })).toBe('http_403');
+    expect(spikeCategory({ status: 429 })).toBe('http_429');
+    expect(spikeCategory({ status: 500 })).toBe('');
+    expect(spikeCategory({ type: 'sebpay_webhook_rejected', status: 400 })).toBe(
+      'webhook_rejected'
+    );
+    expect(spikeCategory({ type: 'admin_login_success', status: 200 })).toBe('');
+  });
+});
+
+describe('daily security digest', () => {
+  it('summarizes events by outcome, type and country', () => {
+    const summary = summarizeSecurityEvents(
+      [
+        { type: 'admin_login_failed', outcome: 'fail', country: 'BF', at: '2026-12-17T10:00:00.000Z' },
+        { type: 'admin_login_failed', outcome: 'fail', country: 'BF' },
+        { type: 'admin_login_success', outcome: 'success', country: 'FR' },
+        { type: 'admin_login_rate_limited', outcome: 'blocked', country: 'US' },
+      ],
+      '2026-12-16T10:00:00.000Z'
+    );
+
+    expect(summary.total).toBe(4);
+    expect(summary.success).toBe(1);
+    expect(summary.fail).toBe(2);
+    expect(summary.blocked).toBe(1);
+    expect(summary.topTypes[0]).toEqual({ type: 'admin_login_failed', count: 2 });
+    expect(summary.topCountries[0]).toEqual({ country: 'BF', count: 2 });
+    expect(summary.lastEvent.type).toBe('admin_login_failed');
+  });
+
+  it('builds a readable Telegram and email digest', () => {
+    const summary = summarizeSecurityEvents(
+      [
+        { type: 'admin_login_failed', outcome: 'fail', country: 'BF', at: '2026-12-17T10:00:00.000Z' },
+      ],
+      '2026-12-16T10:00:00.000Z'
+    );
+    const text = buildDailyDigestText(summary);
+    expect(text).toContain('Événements : 1');
+    expect(text).toContain('admin_login_failed x1');
+    expect(text).toContain('BF x1');
+
+    const mail = buildDailyDigestEmail(summary);
+    expect(mail.subject).toContain('1 événement(s)');
+    expect(mail.html).toContain('Résumé sécurité');
+  });
 });
 
 describe('security logging helpers', () => {

@@ -1,6 +1,6 @@
 import { supabase, missingConfig, configError } from '../../_supabase.js';
 import { clientIp, rateLimit } from '../../_rateLimit.js';
-import { logSecurityEvent } from '../../_securityLog.js';
+import { logSecurityEvent, logLoginSuccess } from '../../_securityLog.js';
 import {
   consumeBackupCode,
   deleteChallenge,
@@ -206,14 +206,12 @@ export default async function handler(req, res) {
     });
   }
 
-  await logSecurityEvent({
-    type: 'admin_2fa_success',
-    outcome: 'success',
+  await logLoginSuccess({
     req,
     email: record.email,
     userId: record.userId,
+    type: 'admin_2fa_success',
     reason: `method:${record.method}`,
-    status: 200,
   });
 
   return res.status(200).json({

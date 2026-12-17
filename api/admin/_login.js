@@ -1,8 +1,9 @@
 import { supabase, supabaseAuth, missingConfig, configError } from '../_supabase.js';
-import { isAdminUser } from '../_adminAuth.js';
+import { isAdminUser, adminTwoFactorRequired } from '../_adminAuth.js';
 import { clientIp, rateLimit } from '../_rateLimit.js';
 import {
   logSecurityEvent,
+  logLoginSuccess,
   isIpBlocked,
   setIpBlock,
   maskEmail,
@@ -21,9 +22,6 @@ import { sendMail, buildAdminOtpEmail, getMailerooConfig } from '../_email.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const OTP_MINUTES = 10;
-// Strict mode: until a second factor is enabled, a password-only session can
-// only reach /api/admin/security/two-factor.
-const REQUIRE_MFA = String(process.env.ADMIN_REQUIRE_2FA || '').toLowerCase() === 'true';
 
 function readBody(body) {
   if (typeof body === 'string') {
@@ -73,6 +71,7 @@ export default async function handler(req, res) {
   const email = String(body.email || '').trim().toLowerCase();
   const password = String(body.password || '');
   const ip = clientIp(req);
+  const requireMfa = adminTwoFactorRequired();
 
   if (!EMAIL_RE.test(email) || !password) {
     return res.status(400).json({
@@ -441,7 +440,7 @@ export default async function handler(req, res) {
     userId: user.id,
     email: user.email || email,
     method: 'password',
-    mfaPending: REQUIRE_MFA,
+    mfaPending: requireMfa,
     ip,
     userAgent: req.headers?.['user-agent'] || '',
   });
@@ -463,14 +462,12 @@ export default async function handler(req, res) {
     });
   }
 
-  await logSecurityEvent({
-    type: 'admin_login_success',
-    outcome: 'success',
+  await logLoginSuccess({
     req,
     email: user.email || email,
     userId: user.id,
+    type: 'admin_login_success',
     reason: 'password',
-    status: 200,
   });
 
   return res.status(200).json({
@@ -478,6 +475,6 @@ export default async function handler(req, res) {
     session,
     user: { id: user.id, email: user.email || '' },
     mfaEnabled: false,
-    mfaSetupRequired: REQUIRE_MFA,
+    mfaSetupRequired: requireMfa,
   });
 }

@@ -9,11 +9,23 @@
 
 const memoryBuckets = new Map();
 const MEMORY_MAX_BUCKETS = 5000;
+const throttleMemory = new Map();
+const THROTTLE_MAX_BUCKETS = 5000;
 
 function upstashConfig() {
   const url = String(process.env.UPSTASH_REDIS_REST_URL || '').trim().replace(/\/+$/, '');
   const token = String(process.env.UPSTASH_REDIS_REST_TOKEN || '').trim();
   return url && token ? { url, token } : null;
+}
+
+/** True when the distributed Upstash backend is configured. */
+export function upstashConfigured() {
+  return Boolean(upstashConfig());
+}
+
+export function resetMemoryRateLimitState() {
+  memoryBuckets.clear();
+  throttleMemory.clear();
 }
 
 export function clientIp(req) {
@@ -27,7 +39,7 @@ export function clientIp(req) {
   return vercelForwarded || realIp || forwarded || req.socket?.remoteAddress || 'unknown';
 }
 
-function memoryLimit(namespace, key, limit, windowMs) {
+function memoryCounter(namespace, key, windowMs) {
   const now = Date.now();
   const composite = `${namespace}:${key}`;
   let bucket = memoryBuckets.get(composite);
@@ -45,6 +57,11 @@ function memoryLimit(namespace, key, limit, windowMs) {
     }
   }
 
+  return bucket;
+}
+
+function memoryLimit(namespace, key, limit, windowMs) {
+  const bucket = memoryCounter(namespace, key, windowMs);
   return {
     allowed: bucket.count <= limit,
     remaining: Math.max(0, limit - bucket.count),
@@ -52,7 +69,7 @@ function memoryLimit(namespace, key, limit, windowMs) {
   };
 }
 
-async function upstashLimit(cfg, namespace, key, limit, windowSeconds) {
+async function upstashIncrement(cfg, namespace, key, windowSeconds) {
   const redisKey = `ratelimit:${namespace}:${key}`;
   const headers = { Authorization: `Bearer ${cfg.token}` };
 
@@ -73,11 +90,90 @@ async function upstashLimit(cfg, namespace, key, limit, windowSeconds) {
     headers,
   }).catch(() => {});
 
+  return count;
+}
+
+async function upstashLimit(cfg, namespace, key, limit, windowSeconds) {
+  const count = await upstashIncrement(cfg, namespace, key, windowSeconds);
   return {
     allowed: count <= limit,
     remaining: Math.max(0, limit - count),
     resetAt: Date.now() + windowSeconds * 1000,
   };
+}
+
+async function upstashSetNx(cfg, redisKey, seconds) {
+  const response = await fetch(cfg.url, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${cfg.token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(['SET', redisKey, '1', 'NX', 'EX', String(seconds)]),
+  });
+  if (!response.ok) throw new Error(`upstash_set_${response.status}`);
+  const payload = await response.json();
+  return payload?.result === 'OK';
+}
+
+function memoryThrottle(namespace, key, seconds) {
+  const now = Date.now();
+  const composite = `${namespace}:${key}`;
+  const expiresAt = throttleMemory.get(composite) || 0;
+  if (expiresAt > now) return true;
+
+  throttleMemory.set(composite, now + seconds * 1000);
+
+  if (throttleMemory.size > THROTTLE_MAX_BUCKETS) {
+    for (const [entryKey, entryExpiresAt] of throttleMemory) {
+      if (entryExpiresAt <= now) throttleMemory.delete(entryKey);
+    }
+  }
+
+  return false;
+}
+
+/**
+ * Distributed "one action per window" guard. Returns true when the key was
+ * already seen during the window (the action must be skipped/throttled).
+ */
+export async function throttleOnce({ namespace, key, seconds }) {
+  const safeSeconds = Math.floor(Number(seconds) || 0);
+  if (safeSeconds <= 0) return false;
+
+  const id = String(key || 'unknown');
+  const cfg = upstashConfig();
+
+  if (cfg) {
+    try {
+      const created = await upstashSetNx(cfg, `throttle:${namespace}:${id}`, safeSeconds);
+      return !created;
+    } catch (error) {
+      console.error('Upstash throttle error:', error?.message || error);
+    }
+  }
+
+  return memoryThrottle(namespace, id, safeSeconds);
+}
+
+/**
+ * Increment a distributed counter with a TTL and return the new value.
+ * Falls back to an in-memory window when Upstash is not configured.
+ */
+export async function incrementCounter({ namespace, key, windowSeconds }) {
+  const windowMs = Math.max(1, Number(windowSeconds) || 60) * 1000;
+  const id = String(key || 'unknown');
+  const cfg = upstashConfig();
+
+  if (cfg) {
+    try {
+      return await upstashIncrement(cfg, namespace, id, Math.max(1, Math.round(windowMs / 1000)));
+    } catch (error) {
+      console.error('Upstash counter error:', error?.message || error);
+    }
+  }
+
+  return memoryCounter(namespace, id, windowMs).count;
 }
 
 /**

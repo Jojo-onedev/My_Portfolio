@@ -1,6 +1,10 @@
 import { timingSafeEqual } from 'node:crypto';
 import { runDeliveryMaintenance } from '../_deliveryMaintenance.js';
-import { logSecurityEvent, maybePurgeSecurityData } from '../_securityLog.js';
+import {
+  logSecurityEvent,
+  maybePurgeSecurityData,
+  sendDailySecurityDigest,
+} from '../_securityLog.js';
 import { purgeExpiredChallenges } from '../_adminTwoFactor.js';
 import { purgeOldAnalytics } from '../_analyticsRetention.js';
 
@@ -52,6 +56,7 @@ export default async function handler(req, res) {
       maybePurgeSecurityData(),
       purgeExpiredChallenges(),
       purgeOldAnalytics(),
+      sendDailySecurityDigest(),
     ]);
 
     return res.status(200).json(result);

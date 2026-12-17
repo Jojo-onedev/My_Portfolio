@@ -1,4 +1,4 @@
-import { requireAdmin } from '../../../_adminAuth.js';
+import { adminTwoFactorRequired, requireAdmin } from '../../../_adminAuth.js';
 import { enforceRateLimit } from '../../../_rateLimit.js';
 import {
   disableTwoFactorForUser,
@@ -16,7 +16,6 @@ import { bearerToken } from '../../../_adminAuth.js';
 import { confirmSessionMfa } from '../../../_adminSessions.js';
 
 const ISSUER = process.env.ADMIN_2FA_ISSUER || 'J.ADMIN';
-const REQUIRE_MFA = String(process.env.ADMIN_REQUIRE_2FA || '').toLowerCase() === 'true';
 
 function readBody(body) {
   if (typeof body === 'string') {
@@ -37,7 +36,7 @@ function publicStatus(twoFactor) {
     updatedAt: twoFactor.updatedAt || '',
     serverConfigured: twoFactorConfigured(),
     emailConfigured: getMailerooConfig().configured,
-    required: REQUIRE_MFA,
+    required: adminTwoFactorRequired(),
   };
 }
 
@@ -208,7 +207,7 @@ export default async function handler(req, res) {
     }
 
     if (action === 'disable') {
-      if (REQUIRE_MFA) {
+      if (adminTwoFactorRequired()) {
         return res.status(403).json({
           error: 'mfa_required',
           message:

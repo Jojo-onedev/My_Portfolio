@@ -41,7 +41,22 @@ export default async function handler(req, res) {
   const result = await unsubscribeSubscriber(token);
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   if (!result.ok) {
-    return res.status(404).send(htmlPage({ lang, title: lang === 'en' ? 'Link not found' : 'Lien introuvable', message: lang === 'en' ? 'This unsubscribe link is invalid or has already been used.' : "Ce lien est invalide ou a déjà été utilisé.", ctaHref: home, ctaLabel: lang === 'en' ? 'Back to website' : 'Retour au site' }));
+    const expired = result.reason === 'expired_token';
+    return res.status(404).send(htmlPage({
+      lang,
+      title: expired
+        ? lang === 'en' ? 'Link expired' : 'Lien expiré'
+        : lang === 'en' ? 'Link not found' : 'Lien introuvable',
+      message: expired
+        ? lang === 'en'
+          ? 'This unsubscribe link has expired. Contact us through the website to unsubscribe.'
+          : 'Ce lien de désinscription a expiré. Contactez-moi depuis le site pour être désinscrit.'
+        : lang === 'en'
+          ? 'This unsubscribe link is invalid or has already been used.'
+          : "Ce lien est invalide ou a déjà été utilisé.",
+      ctaHref: home,
+      ctaLabel: lang === 'en' ? 'Back to website' : 'Retour au site',
+    }));
   }
 
   const finalLang = result.subscriber?.lang === 'en' ? 'en' : lang;

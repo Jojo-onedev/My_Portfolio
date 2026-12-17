@@ -4,7 +4,7 @@ import {
 } from '@simplewebauthn/server';
 import { supabase, missingConfig, configError } from '../../_supabase.js';
 import { clientIp, rateLimit } from '../../_rateLimit.js';
-import { logSecurityEvent } from '../../_securityLog.js';
+import { logSecurityEvent, logLoginSuccess } from '../../_securityLog.js';
 import {
   deleteChallenge,
   readChallenge,
@@ -281,14 +281,12 @@ export default async function handler(req, res) {
         });
       }
 
-      await logSecurityEvent({
-        type: 'admin_2fa_success',
-        outcome: 'success',
+      await logLoginSuccess({
         req,
         email: record.email,
         userId: record.userId,
+        type: 'admin_2fa_success',
         reason: 'method:passkey',
-        status: 200,
         details: `passkey=${saved.name}`,
       });
 
