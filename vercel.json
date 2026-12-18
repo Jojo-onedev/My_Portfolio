@@ -1,7 +1,8 @@
 {
   "functions": {
     "api/index.js": {
-      "maxDuration": 60
+      "maxDuration": 60,
+      "includeFiles": "api/_ogAssets/**"
     }
   },
   "crons": [
@@ -17,6 +18,7 @@
     { "source": "/services/:slug", "destination": "/fr/services/:slug", "permanent": true },
     { "source": "/tarifs", "destination": "/fr/tarifs", "permanent": true },
     { "source": "/news", "destination": "/fr/news", "permanent": true },
+    { "source": "/recherche", "destination": "/fr/recherche", "permanent": true },
     { "source": "/boutique", "destination": "/fr/boutique", "permanent": true },
     { "source": "/boutique/:slug", "destination": "/fr/boutique/:slug", "permanent": true },
     { "source": "/cgv", "destination": "/fr/cgv", "permanent": true },
@@ -27,6 +29,10 @@
     {
       "source": "/sitemap.xml",
       "destination": "/api/index?__path=/api/sitemap"
+    },
+    {
+      "source": "/rss.xml",
+      "destination": "/api/index?__path=/api/rss"
     },
     {
       "source": "/api/:path*",
@@ -48,7 +54,7 @@
         { "key": "Cross-Origin-Embedder-Policy", "value": "credentialless" },
         { "key": "Cross-Origin-Opener-Policy", "value": "same-origin" },
         { "key": "Strict-Transport-Security", "value": "max-age=31536000; includeSubDomains; preload" },
-        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://*.vercel-analytics.com https://*.vercel-scripts.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https: http:; connect-src 'self' https://*.turso.io https://*.google-analytics.com https://analytics.google.com https://www.google.com https://*.vercel-analytics.com https://*.vercel-scripts.com; font-src 'self' data: https://fonts.gstatic.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self';" }
+        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://*.vercel-analytics.com https://*.vercel-scripts.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https: http:; connect-src 'self' https://*.turso.io https://*.google-analytics.com https://analytics.google.com https://www.google.com https://*.vercel-analytics.com https://*.vercel-scripts.com https://challenges.cloudflare.com; font-src 'self' data: https://fonts.gstatic.com; frame-src https://challenges.cloudflare.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self';" }
       ]
     },
     {
@@ -72,6 +78,13 @@
       "headers": [
         { "key": "Content-Type", "value": "application/xml; charset=utf-8" },
         { "key": "Cache-Control", "value": "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400" }
+      ]
+    },
+    {
+      "source": "/rss.xml",
+      "headers": [
+        { "key": "Content-Type", "value": "application/rss+xml; charset=utf-8" },
+        { "key": "Cache-Control", "value": "public, max-age=0, s-maxage=1800, stale-while-revalidate=86400" }
       ]
     },
     {

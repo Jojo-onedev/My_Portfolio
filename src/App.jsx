@@ -33,7 +33,9 @@ const SettingsManager = React.lazy(() => import('./components/Admin/CRUD/Setting
 const SkillManager = React.lazy(() => import('./components/Admin/CRUD/SkillManager'));
 const AboutManager = React.lazy(() => import('./components/Admin/CRUD/AboutManager'));
 const ShopManager = React.lazy(() => import('./components/Admin/CRUD/ShopManager'));
+const NewsletterManager = React.lazy(() => import('./components/Admin/CRUD/NewsletterManager'));
 const SecurityManager = React.lazy(() => import('./components/Admin/Security/SecurityManager'));
+const SearchPage = React.lazy(() => import('./components/Search/SearchPage'));
 const ShopPage = React.lazy(() => import('./components/Shop/ShopPage'));
 const ProductPage = React.lazy(() => import('./components/Shop/ProductPage'));
 const CheckoutSuccess = React.lazy(() => import('./components/Shop/CheckoutSuccess'));
@@ -148,6 +150,8 @@ function App() {
           <Route path="/about" element={<Navigate to={localizePath('/about', getPreferredLang())} replace />} />
           <Route path="/projects" element={<Navigate to={localizePath('/projects', getPreferredLang())} replace />} />
           <Route path="/news" element={<Navigate to={localizePath('/news', getPreferredLang())} replace />} />
+          <Route path="/recherche" element={<Navigate to={localizePath('/recherche', getPreferredLang())} replace />} />
+          <Route path="/search" element={<Navigate to={localizePath('/recherche', getPreferredLang())} replace />} />
           <Route path="/boutique" element={<Navigate to={localizePath('/boutique', getPreferredLang())} replace />} />
           <Route path="/services" element={<LegacyPathRedirect base="/services" />} />
           <Route path="/services/:slug" element={<LegacyPathRedirect base="/services" />} />
@@ -171,6 +175,7 @@ function App() {
               </>
             } />
             <Route path="news" element={<><Header /><News /><Footer /></>} />
+            <Route path="recherche" element={<><Header /><SearchPage /><Footer /></>} />
             <Route path="projects" element={<><Header /><Projects archive /><Footer /></>} />
             <Route path="about" element={<><Header /><AboutPage /><Footer /></>} />
             <Route path="services" element={<><Header /><ServicesPage /><Footer /></>} />
@@ -195,6 +200,7 @@ function App() {
               <Route path="settings" element={<SettingsManager />} />
               <Route path="about" element={<AboutManager />} />
               <Route path="shop" element={<ShopManager />} />
+              <Route path="newsletter" element={<NewsletterManager />} />
               <Route path="security" element={<SecurityManager />} />
               <Route index element={<Navigate to="dashboard" replace />} />
             </Route>

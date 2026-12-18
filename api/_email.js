@@ -409,9 +409,104 @@ export function buildSecurityAlertEmail(entry = {}) {
   return { subject, html, plain };
 }
 
+export function buildContactNotificationEmail({
+  name,
+  email,
+  projectType = '',
+  budget = '',
+  message,
+  lang = 'fr',
+  at = new Date().toISOString(),
+  country = '',
+}) {
+  const isEnglish = lang === 'en';
+  const safeName = escapeHtml(name);
+  const safeEmail = escapeHtml(email);
+  const safeType = escapeHtml(projectType || (isEnglish ? 'Not specified' : 'Non précisé'));
+  const safeBudget = escapeHtml(budget || (isEnglish ? 'Not specified' : 'Non précisé'));
+  const safeMessage = escapeHtml(message).replace(/\n/g, '<br />');
+  const safeAt = escapeHtml(at);
+  const safeCountry = escapeHtml(country || '');
+
+  const subject = isEnglish
+    ? `New project inquiry — ${name}`
+    : `Nouvelle demande de projet — ${name}`;
+  const plain = [
+    isEnglish ? 'New contact form submission' : 'Nouvelle demande via le formulaire de contact',
+    '',
+    `${isEnglish ? 'Name' : 'Nom'} : ${name}`,
+    `${isEnglish ? 'Email' : 'E-mail'} : ${email}`,
+    `${isEnglish ? 'Project type' : 'Type de projet'} : ${projectType || (isEnglish ? 'Not specified' : 'Non précisé')}`,
+    `${isEnglish ? 'Budget' : 'Budget'} : ${budget || (isEnglish ? 'Not specified' : 'Non précisé')}`,
+    country ? `${isEnglish ? 'Country' : 'Pays'} : ${country}` : '',
+    `${isEnglish ? 'Received at' : 'Reçu le'} : ${at}`,
+    '',
+    `${isEnglish ? 'Message' : 'Message'} :`,
+    message,
+  ]
+    .filter((line) => line !== '')
+    .join('\n');
+
+  const row = (label, value) => `
+                <tr>
+                  <td style="padding:6px 0;font-size:12px;color:#8b7a7f;white-space:nowrap;vertical-align:top;">${escapeHtml(label)}</td>
+                  <td style="padding:6px 0 6px 16px;font-size:13px;color:#19050a;">${value}</td>
+                </tr>`;
+
+  const html = `<!doctype html>
+<html lang="${isEnglish ? 'en' : 'fr'}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>${escapeHtml(subject)}</title>
+  </head>
+  <body style="margin:0;padding:0;background:#f6f3f1;font-family:Arial,Helvetica,sans-serif;color:#19050a;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6f3f1;padding:32px 16px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid #e8e1dd;border-radius:20px;overflow:hidden;">
+            <tr>
+              <td style="padding:28px 32px 0;">
+                <p style="margin:0;font-size:11px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;color:#871a1a;">${isEnglish ? 'Contact form' : 'Formulaire de contact'}</p>
+                <h1 style="margin:10px 0 0;font-size:22px;line-height:1.3;color:#19050a;">${isEnglish ? 'New project inquiry' : 'Nouvelle demande de projet'}</h1>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:20px 32px 0;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                  ${row(isEnglish ? 'Name' : 'Nom', `<strong>${safeName}</strong>`)}
+                  ${row(isEnglish ? 'Email' : 'E-mail', `<a href="mailto:${safeEmail}" style="color:#871a1a;">${safeEmail}</a>`)}
+                  ${row(isEnglish ? 'Project type' : 'Type de projet', safeType)}
+                  ${row(isEnglish ? 'Budget' : 'Budget', safeBudget)}
+                  ${country ? row(isEnglish ? 'Country' : 'Pays', safeCountry) : ''}
+                  ${row(isEnglish ? 'Received at' : 'Reçu le', safeAt)}
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:20px 32px 32px;">
+                <p style="margin:0 0 8px;font-size:11px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;color:#8b7a7f;">${isEnglish ? 'Message' : 'Message'}</p>
+                <div style="margin:0;padding:16px 18px;background:#f6f3f1;border-radius:14px;font-size:14px;line-height:1.6;color:#19050a;">${safeMessage}</div>
+                <p style="margin:18px 0 0;font-size:12px;line-height:1.6;color:#8b7a7f;">${isEnglish ? 'Reply directly to this email to answer the visitor.' : 'Répondez directement à cet e-mail pour répondre au visiteur.'}</p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>`;
+
+  return { subject, html, plain };
+}
+
 /** Send a transactional email through the Maileroo API. */
-export async function sendMail({ to, toName, subject, html, plain, tags }) {
+export async function sendMail({ to, toName, subject, html, plain, tags, replyTo: replyToOverride }) {
   const { apiKey, fromEmail, fromName, replyTo, configured } = getMailerooConfig();
+  const overrideReplyTo = EMAIL_RE.test(String(replyToOverride || '').trim())
+    ? String(replyToOverride).trim()
+    : '';
+  const effectiveReplyTo = overrideReplyTo || replyTo;
 
   if (!configured) {
     const reason = !apiKey
@@ -433,7 +528,7 @@ export async function sendMail({ to, toName, subject, html, plain, tags }) {
     body: JSON.stringify({
       from: { address: fromEmail, display_name: fromName },
       to: [{ address: to, ...(toName ? { display_name: toName } : {}) }],
-      ...(replyTo ? { reply_to: { address: replyTo } } : {}),
+      ...(effectiveReplyTo ? { reply_to: { address: effectiveReplyTo } } : {}),
       subject,
       html,
       plain,

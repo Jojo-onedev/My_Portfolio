@@ -36,6 +36,26 @@ describe('resolvePage', () => {
   });
 
   it('defaults to French for unprefixed paths', () => {
+    expect(resolvePage('/recherche')).toMatchObject({ lang: 'fr', kind: 'search' });
+    expect(resolvePage('/en/recherche')).toMatchObject({ lang: 'en', kind: 'search' });
+  });
+
+  it('noindexes the search page and exposes a dynamic Open Graph image', () => {
+    const meta = buildMeta('/fr/recherche');
+    expect(meta.kind).toBe('search');
+    expect(meta.noindex).toBe(true);
+    expect(meta.image).toContain('/api/og?');
+    expect(meta.imageWidth).toBe(1200);
+    expect(meta.imageHeight).toBe(630);
+  });
+
+  it('adds the RSS alternate link to injected metadata', () => {
+    const html = injectMeta('<head><!--seo:start--><!--seo:end--></head>', buildMeta('/fr/news'));
+    expect(html).toContain('type="application/rss+xml"');
+    expect(html).toContain(`${SITE.url}/rss.xml`);
+  });
+
+  it('defaults to French for unprefixed paths', () => {
     expect(resolvePage('/about')).toMatchObject({ lang: 'fr', kind: 'about' });
   });
 

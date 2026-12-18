@@ -41,7 +41,7 @@ const SEO = ({
   const fullDescription = truncate(description || meta.description, 160);
   const canonical = url ? absoluteUrl(url) : meta.canonical;
   const ogImage = image ? absoluteUrl(image) : meta.image;
-  const isDefaultImage = ogImage === absoluteUrl(SITE.logo);
+  const showOgDimensions = !image && meta.imageWidth && meta.imageHeight;
   const indexable = !noindex && !meta.noindex;
 
   const graph = {
@@ -81,8 +81,8 @@ const SEO = ({
       <meta property="og:description" content={fullDescription} />
       <meta property="og:image" content={ogImage} />
       <meta property="og:image:alt" content={product?.title || meta.imageAlt} />
-      {isDefaultImage && <meta property="og:image:width" content={String(SITE.logoWidth)} />}
-      {isDefaultImage && <meta property="og:image:height" content={String(SITE.logoHeight)} />}
+      {showOgDimensions && <meta property="og:image:width" content={String(meta.imageWidth)} />}
+      {showOgDimensions && <meta property="og:image:height" content={String(meta.imageHeight)} />}
 
       {/* Twitter */}
       <meta name="twitter:card" content="summary_large_image" />

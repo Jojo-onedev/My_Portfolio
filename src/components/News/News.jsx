@@ -137,14 +137,26 @@ const News = () => {
               ))}
             </div>
 
-            <button
-              onClick={handleRefresh}
-              disabled={loading}
-              className="px-8 py-3 glass border-[var(--pf-line)] text-[var(--pf-text)] rounded-2xl hover:bg-[var(--pf-accent-soft)] transition-all flex items-center space-x-3 disabled:opacity-50 shadow-lg"
-            >
-              <RefreshIcon className={`h-5 w-5 ${loading ? 'animate-spin' : ''}`} />
-              <span className="font-bold uppercase tracking-widest text-xs">{loading ? t('loading') : t('news_refresh')}</span>
-            </button>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <a
+                href="/rss.xml"
+                className="px-6 py-3 glass border-[var(--pf-line)] text-[var(--pf-text)] rounded-2xl hover:bg-[var(--pf-accent-soft)] transition-all flex items-center space-x-2 shadow-lg"
+                aria-label="Flux RSS"
+              >
+                <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M6.18 15.64a2.18 2.18 0 1 1 0 4.36 2.18 2.18 0 0 1 0-4.36zm0-5.45a7.64 7.64 0 0 1 7.63 7.63h-2.91a4.73 4.73 0 0 0-4.72-4.72v-2.91zm0-5.46C12.06 4.73 16.8 9.47 16.8 15.36h2.91C19.71 8.2 14.25 2.73 6.18 2.73v2z" />
+                </svg>
+                <span className="font-bold uppercase tracking-widest text-xs">RSS</span>
+              </a>
+              <button
+                onClick={handleRefresh}
+                disabled={loading}
+                className="px-8 py-3 glass border-[var(--pf-line)] text-[var(--pf-text)] rounded-2xl hover:bg-[var(--pf-accent-soft)] transition-all flex items-center space-x-3 disabled:opacity-50 shadow-lg"
+              >
+                <RefreshIcon className={`h-5 w-5 ${loading ? 'animate-spin' : ''}`} />
+                <span className="font-bold uppercase tracking-widest text-xs">{loading ? t('loading') : t('news_refresh')}</span>
+              </button>
+            </div>
           </div>
 
           {/* Error State with Retry */}

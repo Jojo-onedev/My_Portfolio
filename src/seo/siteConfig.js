@@ -295,6 +295,20 @@ export const PAGE_COPY = {
         'Personal data collected, purposes, retention period, security and individual rights.',
     },
   },
+  search: {
+    fr: {
+      title: 'Recherche',
+      description:
+        'Recherchez un service, une formation, un projet ou une page du site bationojonathan.me.',
+      noindex: true,
+    },
+    en: {
+      title: 'Search',
+      description:
+        'Search for a service, a course, a project or a page on bationojonathan.me.',
+      noindex: true,
+    },
+  },
   notfound: {
     fr: {
       title: 'Page introuvable',

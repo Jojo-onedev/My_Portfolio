@@ -72,6 +72,7 @@ export function resolvePage(pathname = '/') {
     about: 'about',
     projects: 'projects',
     news: 'news',
+    recherche: 'search',
     tarifs: 'pricing',
     cgv: 'cgv',
     'mentions-legales': 'mentions',
@@ -151,7 +152,24 @@ export function buildMeta(
   }
 
   const canonical = canonicalFor(page, product);
-  const image = product?.image ? absoluteUrl(product.image) : absoluteUrl(SITE.logo);
+  const pageTitle =
+    kind === 'home'
+      ? SITE.title[lang]
+      : product?.title || (kind === 'service' ? service?.[lang]?.title || service?.fr?.title : null) || copy.title;
+  const ogCardSubtitle =
+    kind === 'product'
+      ? product?.subtitle || product?.description || copy.description || SITE.description[lang]
+      : kind === 'service'
+        ? service?.[lang]?.tagline || service?.[lang]?.description || copy.description || SITE.description[lang]
+        : copy.description || SITE.description[lang];
+  const dynamicImageParams = new URLSearchParams({
+    title: String(pageTitle || SITE.name),
+    subtitle: String(ogCardSubtitle || SITE.description[lang]),
+    lang,
+    kind,
+  });
+  const dynamicImage = absoluteUrl(`/api/og?${dynamicImageParams.toString()}`);
+  const image = product?.image ? absoluteUrl(product.image) : dynamicImage;
   const noindex = Boolean(
     copy.noindex ||
       kind === 'notfound' ||
@@ -168,8 +186,8 @@ export function buildMeta(
     description,
     canonical,
     image,
-    imageWidth: product?.image ? null : SITE.logoWidth,
-    imageHeight: product?.image ? null : SITE.logoHeight,
+    imageWidth: product?.image ? null : 1200,
+    imageHeight: product?.image ? null : 630,
     imageAlt: product?.title || `${SITE.name} — ${SITE.jobTitle[lang]}`,
     ogType: kind === 'product' ? 'product' : kind === 'news' ? 'article' : 'website',
     robots: noindex ? NOINDEX_ROBOTS : INDEXABLE_ROBOTS,
@@ -521,6 +539,7 @@ function renderMetaTags(meta) {
     `<link rel="alternate" hrefLang="fr" href="${escapeAttr(meta.alternateFr)}" />`,
     `<link rel="alternate" hrefLang="en" href="${escapeAttr(meta.alternateEn)}" />`,
     `<link rel="alternate" hrefLang="x-default" href="${escapeAttr(meta.alternateDefault)}" />`,
+    `<link rel="alternate" type="application/rss+xml" title="${escapeAttr(`${SITE.name} — Actualités`)}" href="${escapeAttr(absoluteUrl('/rss.xml'))}" />`,
     `<meta property="og:type" content="${escapeAttr(meta.ogType)}" />`,
     `<meta property="og:site_name" content="${escapeAttr(SITE.name)}" />`,
     `<meta property="og:locale" content="${meta.lang === 'en' ? 'en_US' : 'fr_FR'}" />`,

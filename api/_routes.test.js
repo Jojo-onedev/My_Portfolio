@@ -38,6 +38,13 @@ describe('api router routes', () => {
     expect(resolveRoute('/api/admin/uploads/image').key).toBe('/admin/uploads/image');
   });
 
+  it('registers the contact, search, RSS and OG routes', () => {
+    for (const route of ['/contact', '/search', '/rss', '/og']) {
+      expect(ROUTES[route], route).toBeTypeOf('function');
+      expect(resolveRoute(`/api${route}`).key).toBe(route);
+    }
+  });
+
   it('returns null for unknown routes', () => {
     expect(resolveRoute('/api/does-not-exist').loader).toBeNull();
   });

@@ -12,6 +12,7 @@ import {
   BeakerIcon,
   UserIcon,
   AcademicCapIcon,
+  MailIcon,
   ShieldCheckIcon,
   MenuIcon,
   XIcon,
@@ -75,6 +76,7 @@ const AdminLayout = () => {
     { icon: <CogIcon className="w-5 h-5 flex-shrink-0" />, text: 'Paramètres', path: '/admin/settings' },
     { icon: <UserIcon className="w-5 h-5 flex-shrink-0" />, text: 'À Propos', path: '/admin/about' },
     { icon: <AcademicCapIcon className="w-5 h-5 flex-shrink-0" />, text: 'Boutique', path: '/admin/shop' },
+    { icon: <MailIcon className="w-5 h-5 flex-shrink-0" />, text: 'Newsletter', path: '/admin/newsletter' },
     { icon: <ShieldCheckIcon className="w-5 h-5 flex-shrink-0" />, text: 'Sécurité', path: '/admin/security' },
   ];
 

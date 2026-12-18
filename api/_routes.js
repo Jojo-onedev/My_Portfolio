@@ -53,10 +53,12 @@ export const ROUTES = {
   '/checkout/sebpay': () => import('./checkout/_sebpay.js'),
   '/checkout/verify': () => import('./checkout/_verify.js'),
   '/checkout/webhook': () => import('./checkout/_webhook.js'),
+  '/contact': () => import('./contact/_index.js'),
   '/cron/retry-deliveries': () => import('./cron/_retry-deliveries.js'),
   '/hero': () => import('./hero/_index.js'),
   '/privacy/request': () => import('./privacy/request/_index.js'),
   '/projects': () => import('./projects/_index.js'),
+  '/search': () => import('./search/_index.js'),
   '/settings': () => import('./settings/_index.js'),
   '/shop/products': () => import('./shop/products/_index.js'),
   '/shop/reviews': () => import('./shop/reviews/_index.js'),
@@ -64,9 +66,11 @@ export const ROUTES = {
   '/newsletter': () => import('./newsletter/_index.js'),
   '/newsletter/confirm': () => import('./newsletter/confirm/_index.js'),
   '/newsletter/unsubscribe': () => import('./newsletter/unsubscribe/_index.js'),
+  '/rss': () => import('./_rss.js'),
   '/sitemap': () => import('./_sitemap.js'),
   '/skills': () => import('./skills/_index.js'),
   '/testimonials': () => import('./testimonials/_index.js'),
+  '/og': () => import('./og/_index.js'),
 };
 
 export function normalizeApiPath(input = '/') {

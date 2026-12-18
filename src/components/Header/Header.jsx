@@ -5,6 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import LanguageSwitcher from '../LanguageSwitcher/LanguageSwitcher';
 import { isSupportedLang, localizePath } from '../../utils/i18nRouting';
+import { SearchIcon } from '@heroicons/react/outline';
 
 const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -39,6 +40,15 @@ const Header = () => {
         </div>
 
         <div className="portfolio-nav-actions">
+          <Link
+            to={localizePath('/recherche', lang)}
+            className="portfolio-nav-search"
+            aria-label={t('header.search')}
+            title={t('header.search')}
+            onClick={closeMenu}
+          >
+            <SearchIcon aria-hidden="true" />
+          </Link>
           <LanguageSwitcher />
           <Link className="portfolio-nav-cta" to={localizePath('/#contact', lang)}>{t('header.cta')}</Link>
           <button
@@ -68,6 +78,7 @@ const Header = () => {
             {menuItems.map((item) => (
               <Link key={item.to} to={item.to} onClick={closeMenu}>{item.text}</Link>
             ))}
+            <Link to={localizePath('/recherche', lang)} onClick={closeMenu}>{t('header.search')}</Link>
             <Link to={localizePath('/news', lang)} onClick={closeMenu}>{t('header.news')}</Link>
             <div className="portfolio-mobile-actions">
               <LanguageSwitcher />

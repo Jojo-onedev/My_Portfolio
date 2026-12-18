@@ -54,17 +54,22 @@ Ce fichier sert de mémoire persistante entre les sessions. Le tenir à jour qua
 - [ ] (Option) `Cross-Origin-Resource-Policy`, resserrer `img-src` si des domaines externes ne servent plus.
 - [ ] Surveiller les 7 vulnérabilités modérées restantes (`i18next`, `@tailwindcss/typography`/`postcss-selector-parser`, etc.) ; leurs corrections actuelles demandent des mises à jour majeures (`npm audit fix --force`), à planifier avec tests.
 
+### Lot 8 — Fonctionnalités publiques & admin (fait le 2026-12-18)
+
+- [x] Formulaire de contact serveur : `POST /api/contact` (rate limit 5/10 min/IP, validation, honeypot, Turnstile optionnel via `TURNSTILE_SITE_KEY`/`TURNSTILE_SECRET_KEY`, notification e-mail Maileroo avec `replyTo` visiteur + Telegram, journalisation sans alerte) ; `Contact.jsx` envoie vers l'API et garde WhatsApp en secours ; CSP mise à jour pour `challenges.cloudflare.com`.
+- [x] Admin Newsletter : page `/admin/newsletter` (liste, recherche, filtres statut/langue, export CSV, suppression) branchée sur `api/admin/newsletter/_index.js`.
+- [x] Recherche globale : `GET /api/search` (services, pages, boutique, projets ; rate limit 60/min/IP) + page `/:lang/recherche` (noindex) + icône dans le header ; route `/search` redirigée.
+- [x] Flux RSS : `/rss.xml` (rewrite Vercel vers `/api/rss`) agrégeant les articles dev.to (tags `javascript`, `react`, `webdev`), lien alternate dans le head et bouton RSS sur la page Actualités.
+- [x] Images Open Graph dynamiques : `GET /api/og` (PNG 1200×630, `satori` + `@resvg/resvg-js`, polices Inter embarquées dans `api/_ogAssets/` via `includeFiles`) utilisée par `buildMeta`/`SEO.jsx`/middleware ; `index.html` régénéré par `npm run seo`.
+
 ## Backlog fonctionnalités
 
-- [ ] Export CSV/JSON des commandes, abonnés, avis et statistiques analytics (sert aussi de sauvegarde).
-- [ ] Journal d'audit filtrable avec détail avant/après des modifications sensibles.
+- [ ] Export CSV/JSON étendu (commandes, avis, statistiques analytics) — l'export CSV des abonnés newsletter est disponible.
 - [ ] Centre d'actions enrichi : relances panier abandonné, avis en attente, demandes RGPD avec délais.
 - [ ] Cache court des statistiques (ex. 60 s) pour alléger Supabase.
-- [ ] Formulaire de contact avec anti-spam (Cloudflare Turnstile).
 - [ ] Analytics avancés : pages d'entrée/sortie, entonnoir boutique (produit → checkout → paiement), objectifs de conversion, comparaison superposée.
-- [ ] Newsletter : planification d'envois, segmentation par langue, statistiques d'ouverture si le fournisseur le permet.
-- [ ] Boutique : codes promo avec limites d'utilisation/expiration, packs, relances automatiques.
-- [ ] Images Open Graph dynamiques par projet/article.
+- [ ] Newsletter : planification d'envois, statistiques d'ouverture si le fournisseur le permet.
+- [ ] Boutique : relances automatiques et limites d'utilisation des codes promo.
 - [ ] Tests E2E Playwright (login admin, achat test) et audit accessibilité automatisé.
 
 ## Repères techniques
@@ -75,6 +80,8 @@ Ce fichier sert de mémoire persistante entre les sessions. Le tenir à jour qua
 - Rate limits admin : `api/_adminAuth.js` (écritures), `api/admin/emails/_index.js` (tests), `api/admin/uploads/image/_index.js`.
 - Throttles distribués : `throttleOnce` / `incrementCounter` (`api/_rateLimit.js`) via Upstash REST ; utilisés par `api/_securityLog.js` (journal, alertes, pics, digest).
 - 2FA : `adminTwoFactorRequired()` (`api/_adminAuth.js`) active le mode strict par défaut en production ; surcharge `ADMIN_REQUIRE_2FA=false`.
-- Newsletter : tokens `<ms>.<nonce>.<sig>`, confirmation 7 j, désinscription 365 j (`api/_newsletter.js`).
+- Newsletter : tokens `<ms>.<nonce>.<sig>`, confirmation 7 j, désinscription 365 j (`api/_newsletter.js`) ; UI admin `/admin/newsletter`.
+- Contact : `api/contact/_index.js` + `api/_contact.js` ; notification e-mail (`buildContactNotificationEmail`) + Telegram (`sendTelegramMessage`) ; variables optionnelles `TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY`.
+- Recherche / RSS / OG : `api/_search.js`, `api/_rss.js`, `api/og/_index.js` ; assets OG dans `api/_ogAssets/` inclus via `vercel.json` (`includeFiles`) ; `/rss.xml` réécrit vers `/api/rss`.
 - CI : `.github/workflows/ci.yml` (lint/test/build + `npm audit --omit=dev --audit-level=high`), `.github/workflows/codeql.yml`, `.github/dependabot.yml`.
-- Variables d'environnement attendues en production : Supabase, SebPay + webhook secret, Maileroo, Telegram, WebAuthn, `PRIVACY_HASH_SECRET`, `ACCESS_LINK_SECRET`, `CRON_SECRET`, `ADMIN_REQUIRE_2FA`, Upstash (rate limiting distribué), `SITE_URL`.
+- Variables d'environnement attendues en production : Supabase, SebPay + webhook secret, Maileroo, Telegram, WebAuthn, `PRIVACY_HASH_SECRET`, `ACCESS_LINK_SECRET`, `CRON_SECRET`, `ADMIN_REQUIRE_2FA`, Upstash (rate limiting distribué), `SITE_URL` ; optionnelles `TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY`.

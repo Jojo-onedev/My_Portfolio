@@ -19,6 +19,7 @@
     "@fortawesome/react-fontawesome": "^0.2.2",
     "@heroicons/react": "^1.0.6",
     "@lottiefiles/react-lottie-player": "^3.6.0",
+    "@resvg/resvg-js": "^2.6.2",
     "@sentry/react": "^11.24.0",
     "@simplewebauthn/browser": "^13.3.0",
     "@simplewebauthn/server": "^13.2.2",
@@ -40,7 +41,8 @@
     "react-i18next": "^15.6.1",
     "react-query": "^3.39.3",
     "react-router-dom": "^7.18.8",
-    "recharts": "^3.8.0"
+    "recharts": "^3.8.0",
+    "satori": "^0.67.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

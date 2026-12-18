@@ -396,9 +396,26 @@ async function postTelegramMessage(text, config) {
     if (!response.ok) {
       const detail = await response.text().catch(() => '');
       console.error('Security alert Telegram error:', response.status, detail.slice(0, 200));
+      return false;
     }
+    return true;
   } finally {
     clearTimeout(timeout);
+  }
+}
+
+/**
+ * Send a plain-text Telegram notification when the bot is configured.
+ * Used for non-security admin notifications (e.g. contact form inquiries).
+ */
+export async function sendTelegramMessage(text) {
+  const config = getTelegramAlertConfig();
+  if (!config.configured) return false;
+  try {
+    return await postTelegramMessage(text, config);
+  } catch (error) {
+    console.error('Telegram notification failed:', error?.message || error);
+    return false;
   }
 }
 
