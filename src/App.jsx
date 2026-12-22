@@ -43,6 +43,9 @@ const LegalPage = React.lazy(() => import('./components/Legal/LegalPage'));
 const ServicesPage = React.lazy(() => import('./components/Services/ServicesPage'));
 const ServicePage = React.lazy(() => import('./components/Services/ServicePage'));
 const PricingPage = React.lazy(() => import('./components/Pricing/PricingPage'));
+const ProjectCaseStudy = React.lazy(() => import('./components/Projects/ProjectCaseStudy'));
+const EstimatorPage = React.lazy(() => import('./components/Estimator/EstimatorPage'));
+const CartPage = React.lazy(() => import('./components/Shop/CartPage'));
 
 const LegacyPathRedirect = ({ base }) => {
   const { slug } = useParams();
@@ -149,6 +152,7 @@ function App() {
           <Route path="/" element={<Navigate to={`/${getPreferredLang()}`} replace />} />
           <Route path="/about" element={<Navigate to={localizePath('/about', getPreferredLang())} replace />} />
           <Route path="/projects" element={<Navigate to={localizePath('/projects', getPreferredLang())} replace />} />
+          <Route path="/projects/:slug" element={<LegacyPathRedirect base="/projects" />} />
           <Route path="/news" element={<Navigate to={localizePath('/news', getPreferredLang())} replace />} />
           <Route path="/recherche" element={<Navigate to={localizePath('/recherche', getPreferredLang())} replace />} />
           <Route path="/search" element={<Navigate to={localizePath('/recherche', getPreferredLang())} replace />} />
@@ -156,6 +160,8 @@ function App() {
           <Route path="/services" element={<LegacyPathRedirect base="/services" />} />
           <Route path="/services/:slug" element={<LegacyPathRedirect base="/services" />} />
           <Route path="/tarifs" element={<Navigate to={localizePath('/tarifs', getPreferredLang())} replace />} />
+          <Route path="/estimation" element={<Navigate to={localizePath('/estimation', getPreferredLang())} replace />} />
+          <Route path="/panier" element={<Navigate to={localizePath('/panier', getPreferredLang())} replace />} />
           <Route path="/cgv" element={<Navigate to={localizePath('/cgv', getPreferredLang())} replace />} />
           <Route path="/mentions-legales" element={<Navigate to={localizePath('/mentions-legales', getPreferredLang())} replace />} />
           <Route path="/confidentialite" element={<Navigate to={localizePath('/confidentialite', getPreferredLang())} replace />} />
@@ -177,6 +183,9 @@ function App() {
             <Route path="news" element={<><Header /><News /><Footer /></>} />
             <Route path="recherche" element={<><Header /><SearchPage /><Footer /></>} />
             <Route path="projects" element={<><Header /><Projects archive /><Footer /></>} />
+            <Route path="projects/:slug" element={<><Header /><ProjectCaseStudy /><Footer /></>} />
+            <Route path="estimation" element={<><Header /><EstimatorPage /><Footer /></>} />
+            <Route path="panier" element={<><Header /><CartPage /><Footer /></>} />
             <Route path="about" element={<><Header /><AboutPage /><Footer /></>} />
             <Route path="services" element={<><Header /><ServicesPage /><Footer /></>} />
             <Route path="services/:slug" element={<><Header /><ServicePage /><Footer /></>} />

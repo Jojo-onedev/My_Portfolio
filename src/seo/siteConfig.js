@@ -225,6 +225,30 @@ export const PAGE_COPY = {
         'A selection of websites, applications and digital experiences designed for SMEs, businesses and individuals.',
     },
   },
+  estimation: {
+    fr: {
+      title: 'Estimateur de projet',
+      description:
+        'Estimez le budget et le délai de votre site web, application ou boutique en ligne en quelques clics, puis envoyez votre demande.',
+    },
+    en: {
+      title: 'Project estimator',
+      description:
+        'Estimate the budget and timeline of your website, app or online store in a few clicks, then send your request.',
+    },
+  },
+  cart: {
+    fr: {
+      title: 'Mon panier',
+      description: 'Votre panier de formations et ressources numériques.',
+      noindex: true,
+    },
+    en: {
+      title: 'My cart',
+      description: 'Your cart of online courses and digital resources.',
+      noindex: true,
+    },
+  },
   news: {
     fr: {
       title: 'Actualités & veille tech',

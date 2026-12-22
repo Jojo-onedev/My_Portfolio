@@ -8,6 +8,22 @@
     <meta name="theme-color" content="#f4f4f6" />
     <meta name="msapplication-navbutton-color" content="#f4f4f6" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem('pf-theme');
+          var theme = stored === 'dark' || stored === 'light'
+            ? stored
+            : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+          document.documentElement.setAttribute('data-theme', theme);
+          document.documentElement.style.colorScheme = theme;
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', theme === 'dark' ? '#0f0b0c' : '#f4f4f6');
+        } catch (error) {
+          /* keep the default light theme */
+        }
+      })();
+    </script>
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Jonathan Bationo" />
     <meta name="geo.region" content="BF" />

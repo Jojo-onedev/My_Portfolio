@@ -43,6 +43,29 @@ function normalizeDeliveryLog(value) {
     .slice(-MAX_LOG_ENTRIES);
 }
 
+const PRODUCT_TYPES = ['product', 'bundle', 'cart'];
+const MAX_CART_ITEMS = 50;
+
+function normalizeCartItems(value) {
+  if (!Array.isArray(value)) return [];
+  return value
+    .map((entry) => {
+      if (!entry || typeof entry !== 'object') return null;
+      const id = toText(entry.id);
+      const title = toText(entry.title);
+      const price = Number(entry.price);
+      if (!id && !title) return null;
+      return {
+        id,
+        title,
+        price: Number.isFinite(price) ? price : 0,
+        type: entry.type === 'bundle' ? 'bundle' : 'product',
+      };
+    })
+    .filter(Boolean)
+    .slice(0, MAX_CART_ITEMS);
+}
+
 export function normalizeOrder(raw = {}) {
   const sessionId = toText(raw.sessionId);
   const deliveryStatus = DELIVERY_STATUSES.includes(raw.deliveryStatus)
@@ -60,10 +83,11 @@ export function normalizeOrder(raw = {}) {
     productId: toText(raw.productId),
     productTitle: toText(raw.productTitle),
     productSlug: toText(raw.productSlug),
-    productType: raw.productType === 'bundle' ? 'bundle' : 'product',
+    productType: PRODUCT_TYPES.includes(raw.productType) ? raw.productType : 'product',
     bundleId: toText(raw.bundleId),
     bundleTitle: toText(raw.bundleTitle),
     productIds: toTextArray(raw.productIds),
+    cartItems: normalizeCartItems(raw.cartItems),
     amount: Number.isFinite(Number(raw.amount)) ? Number(raw.amount) : null,
     subtotalAmount: Number.isFinite(Number(raw.subtotalAmount)) ? Number(raw.subtotalAmount) : null,
     discountAmount: Number.isFinite(Number(raw.discountAmount)) ? Number(raw.discountAmount) : 0,

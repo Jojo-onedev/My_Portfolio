@@ -5,6 +5,7 @@ import ParticleWord from '../ParticleWord/ParticleWord';
 import DepthCarousel from '../DepthCarousel/DepthCarousel';
 import SEO from '../SEO/SEO';
 import { isSupportedLang, localizePath } from '../../utils/i18nRouting';
+import { getProjectSlug } from '../../data/caseStudies';
 
 const getSafeProjectUrl = (value) => {
   if (typeof value !== 'string' || !value.trim()) return null;
@@ -275,16 +276,25 @@ const Projects = ({ archive = false }) => {
             <p id="portfolio-project-dialog-description" className="portfolio-project-dialog-description">
               {selectedProject.description || t('home.projects.noDescription')}
             </p>
-            {selectedProjectUrl && (
-              <a
+            <div className="portfolio-project-dialog-actions">
+              <Link
                 className="portfolio-button portfolio-button--solid"
-                href={selectedProjectUrl}
-                target="_blank"
-                rel="noopener noreferrer"
+                to={localizePath(`/projects/${getProjectSlug(selectedProject)}`, lang)}
+                onClick={() => setSelectedProject(null)}
               >
-                {t('home.projects.visit')} <span aria-hidden="true">↗</span>
-              </a>
-            )}
+                {t('home.projects.caseStudy')} <span aria-hidden="true">→</span>
+              </Link>
+              {selectedProjectUrl && (
+                <a
+                  className="portfolio-button portfolio-button--outline"
+                  href={selectedProjectUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {t('home.projects.visit')} <span aria-hidden="true">↗</span>
+                </a>
+              )}
+            </div>
           </section>
         </div>
       )}

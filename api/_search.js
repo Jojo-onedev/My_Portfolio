@@ -1,6 +1,7 @@
 import { PAGE_COPY, SITE } from '../src/seo/siteConfig.js';
 import { SERVICES } from '../src/data/services.js';
 import { localizePath, truncate } from '../src/seo/meta.js';
+import { slugify } from '../src/utils/slug.js';
 
 export const SEARCH_LIMITS = {
   query: 80,
@@ -215,7 +216,7 @@ export function searchProjectItems(projects = [], query, lang = 'fr') {
         type: 'project',
         title: project.title,
         description: truncate(project.description || '', SEARCH_LIMITS.description),
-        url: localizePath('/projects', lang),
+        url: localizePath(`/projects/${slugify(project.slug || project.title || '')}`, lang),
         category: project.category || '',
       },
     });

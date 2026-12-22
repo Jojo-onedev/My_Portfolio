@@ -14,9 +14,12 @@
   "redirects": [
     { "source": "/about", "destination": "/fr/about", "permanent": true },
     { "source": "/projects", "destination": "/fr/projects", "permanent": true },
+    { "source": "/projects/:slug", "destination": "/fr/projects/:slug", "permanent": true },
     { "source": "/services", "destination": "/fr/services", "permanent": true },
     { "source": "/services/:slug", "destination": "/fr/services/:slug", "permanent": true },
     { "source": "/tarifs", "destination": "/fr/tarifs", "permanent": true },
+    { "source": "/estimation", "destination": "/fr/estimation", "permanent": true },
+    { "source": "/panier", "destination": "/fr/panier", "permanent": true },
     { "source": "/news", "destination": "/fr/news", "permanent": true },
     { "source": "/recherche", "destination": "/fr/recherche", "permanent": true },
     { "source": "/boutique", "destination": "/fr/boutique", "permanent": true },
@@ -71,6 +74,14 @@
     },
     {
       "source": "/en/boutique/succes",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    },
+    {
+      "source": "/fr/panier",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    },
+    {
+      "source": "/en/panier",
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
     },
     {

@@ -10,6 +10,7 @@ import { fail } from './_supabase.js';
 
 const PUBLIC_PRODUCT_STATUSES = ['published', 'coming_soon'];
 const SEO_REVIEWS_PER_PRODUCT = 5;
+export const MAX_CART_ITEMS = 20;
 
 function withReviewSummary(product, reviews) {
   const rating = summarizeReviews(reviews, product.id);
@@ -54,16 +55,7 @@ export async function readCatalog() {
   return { products, bundles, publicProducts, publicBundles };
 }
 
-/**
- * Resolve a checkout/access target by id or slug.
- * Returns `{ type, item, price, currency, title, includedProducts, pricing }`.
- */
-export async function findCatalogItem(idOrSlug, { sellableOnly = true } = {}) {
-  const target = String(idOrSlug || '').trim();
-  if (!target) return null;
-
-  const [products, bundles] = await Promise.all([readProducts(), readBundles()]);
-
+function resolveCatalogItemFromData(target, products, bundles, { sellableOnly = true } = {}) {
   const product = products.find(
     (item) => String(item.id) === target || item.slug === target
   );
@@ -100,6 +92,105 @@ export async function findCatalogItem(idOrSlug, { sellableOnly = true } = {}) {
     includedProducts: pricing.included,
     pricing,
   };
+}
+
+/**
+ * Resolve a checkout/access target by id or slug.
+ * Returns `{ type, item, price, currency, title, includedProducts, pricing }`.
+ */
+export async function findCatalogItem(idOrSlug, { sellableOnly = true } = {}) {
+  const target = String(idOrSlug || '').trim();
+  if (!target) return null;
+
+  const [products, bundles] = await Promise.all([readProducts(), readBundles()]);
+  return resolveCatalogItemFromData(target, products, bundles, { sellableOnly });
+}
+
+/**
+ * Resolve a multi-item cart server-side. Every line is re-priced from the
+ * catalogue, duplicates are removed (digital goods, one access per product)
+ * and the whole cart must share a single currency.
+ *
+ * Returns `{ type: 'cart', item, price, currency, title, itemIds, cartItems,
+ * includedProducts }` or null when one of the items is missing or not sellable.
+ */
+export async function resolveCartItems(productIds = [], { sellableOnly = true, lang = 'fr' } = {}) {
+  const ids = Array.from(
+    new Set(
+      (Array.isArray(productIds) ? productIds : [])
+        .map((value) => String(value || '').trim())
+        .filter(Boolean)
+    )
+  ).slice(0, MAX_CART_ITEMS);
+
+  if (ids.length === 0) return null;
+
+  const [products, bundles] = await Promise.all([readProducts(), readBundles()]);
+  const resolved = [];
+  for (const id of ids) {
+    const entry = resolveCatalogItemFromData(id, products, bundles, { sellableOnly });
+    if (!entry) return null;
+    resolved.push(entry);
+  }
+
+  const currency = resolved[0].currency || 'XOF';
+  if (resolved.some((entry) => (entry.currency || 'XOF') !== currency)) return null;
+  if (resolved.some((entry) => !Number.isFinite(entry.price) || entry.price <= 0)) return null;
+
+  const seenIncluded = new Set();
+  const includedProducts = [];
+  resolved.forEach((entry) => {
+    (entry.includedProducts || []).forEach((product) => {
+      const key = String(product.id);
+      if (seenIncluded.has(key)) return;
+      seenIncluded.add(key);
+      includedProducts.push(product);
+    });
+  });
+
+  const cartItems = resolved.map((entry) => ({
+    id: String(entry.item.id),
+    title: entry.title,
+    price: Math.round(entry.price),
+    type: entry.type,
+  }));
+  const total = cartItems.reduce((sum, item) => sum + item.price, 0);
+  const count = cartItems.length;
+  const english = lang === 'en';
+
+  return {
+    type: 'cart',
+    item: { id: 'cart', slug: '' },
+    price: total,
+    currency,
+    title: english
+      ? `Order (${count} ${count === 1 ? 'item' : 'items'})`
+      : `Commande (${count} ${count === 1 ? 'article' : 'articles'})`,
+    itemIds: cartItems.map((item) => item.id),
+    cartItems,
+    includedProducts,
+    pricing: null,
+  };
+}
+
+/**
+ * Resolve the catalogue target attached to a SebPay session's metadata.
+ * Supports single products, bundles and multi-item carts.
+ */
+export async function resolveSessionCatalogItem(metadata = {}, { sellableOnly = false } = {}) {
+  const type = String(metadata?.product_type || '');
+  if (type === 'cart') {
+    const ids = String(metadata?.product_ids || '')
+      .split(',')
+      .map((value) => value.trim())
+      .filter(Boolean);
+    const lang = metadata?.lang === 'en' ? 'en' : 'fr';
+    return resolveCartItems(ids, { sellableOnly, lang });
+  }
+
+  const productId = String(metadata?.product_id || '').trim();
+  if (!productId) return null;
+  return findCatalogItem(productId, { sellableOnly });
 }
 
 /** GET /api/shop/products: published products, pre-sales and bundles. */

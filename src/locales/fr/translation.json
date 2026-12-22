@@ -14,7 +14,12 @@
     "navigation": "Navigation principale",
     "openMenu": "Ouvrir le menu",
     "closeMenu": "Fermer le menu",
-    "language": "Changer de langue"
+    "language": "Changer de langue",
+    "themeToDark": "Activer le thème sombre",
+    "themeToLight": "Activer le thème clair",
+    "estimation": "Estimation",
+    "cart": "Panier",
+    "openCart": "Ouvrir le panier"
   },
   "hero": {
     "role": "Developpeur web & Designer",
@@ -201,6 +206,7 @@
       "filterLabel": "Filtrer les projets",
       "carouselLabel": "Carrousel des projets",
       "details": "Découvrir le projet",
+      "caseStudy": "Lire l’étude de cas",
       "openProject": "Ouvrir le projet",
       "category": "Projet",
       "previous": "Projet précédent",
@@ -263,6 +269,41 @@
         { "question": "Comment est défini le budget ?", "answer": "Le tarif dépend de la nature de la solution (site, application, outil métier) et de ses fonctionnalités. Vous pouvez indiquer votre enveloppe ou en discuter ensemble." }
       ]
     }
+  },
+  "caseStudy": {
+    "kicker": "Étude de cas",
+    "notFound": "Cette étude de cas n’existe pas ou n’est plus disponible.",
+    "back": "Tous les projets",
+    "similarCta": "Un projet similaire ?",
+    "ctaKicker": "Votre projet",
+    "ctaTitle": "Besoin d’une solution comparable ?",
+    "ctaButton": "Estimer mon projet",
+    "navigation": "Navigation entre les projets"
+  },
+  "estimator": {
+    "seoTitle": "Estimateur de projet — budget et délai indicatifs",
+    "seoDescription": "Configurez votre site web, application ou boutique en ligne et obtenez une estimation gratuite du budget et du délai avant de demander votre devis.",
+    "kicker": "Estimateur",
+    "title": "Estimez votre projet en 1 minute",
+    "description": "Sélectionnez ce dont vous avez besoin : la fourchette de budget et le délai se mettent à jour instantanément. Vous pourrez envoyer ce récapitulatif avec votre demande de devis.",
+    "typeTitle": "Type de projet",
+    "pagesTitle": "Nombre de pages ou d’écrans",
+    "optionsTitle": "Options",
+    "optionsHint": "Plusieurs choix possibles",
+    "urgencyTitle": "Délai",
+    "summaryKicker": "Estimation indicative",
+    "rangeLabel": "Budget indicatif",
+    "delayRange": "{{min}} à {{max}} jours",
+    "perMonth": "/ mois",
+    "recurringNote": "Dont {{amount}} / mois de maintenance (récurrent).",
+    "indicativeNote": "Fourchette indicative pour un projet au Burkina Faso ou à distance. Le devis final est fixe et détaillé, sans frais cachés.",
+    "submit": "Envoyer ma demande",
+    "whatsapp": "Discuter sur WhatsApp",
+    "whatsappGreeting": "Bonjour Jonathan, voici mon estimation de projet :",
+    "copy": "Copier le récapitulatif",
+    "copied": "Récapitulatif copié",
+    "copyError": "La copie a échoué. Sélectionnez le récapitulatif pour le copier manuellement.",
+    "privacyNote": "Aucune donnée n’est envoyée automatiquement : le récapitulatif reste dans votre navigateur jusqu’à votre envoi."
   },
   "notfound": {
     "title": "Page Non Trouvée",
@@ -346,6 +387,29 @@
       "invalid": "Ce code promo n’est pas valide.",
       "savings": "Économisez {{amount}}"
     },
+    "cart": {
+      "kicker": "Panier",
+      "title": "Mon panier",
+      "description": "Vos formations et ressources sélectionnées. Le paiement se fait en une seule fois, sécurisé par SebPay.",
+      "empty": "Votre panier est vide pour le moment.",
+      "continue": "Continuer mes achats",
+      "item": "Article",
+      "bundle": "Pack",
+      "remove": "Retirer",
+      "removeLabel": "Retirer {{title}} du panier",
+      "clear": "Vider le panier",
+      "summary": "Récapitulatif",
+      "itemsCount": "{{count}} article(s)",
+      "subtotal": "Sous-total",
+      "discount": "Remise",
+      "total": "Total",
+      "add": "Ajouter au panier",
+      "inCart": "Dans le panier",
+      "viewCart": "Voir le panier",
+      "checkoutTitle": "Finaliser la commande",
+      "checkoutSubtitle": "Vos informations servent uniquement à vous envoyer les accès après paiement.",
+      "serverNote": "Le montant final est recalculé côté serveur avant paiement."
+    },
     "waitlist": {
       "title": "Rejoindre la liste d’attente",
       "description": "Laissez votre e-mail : vous serez prévenu(e) dès l’ouverture des inscriptions.",
@@ -380,6 +444,7 @@
       "message": "Merci ! Votre paiement a bien été reçu.",
       "access": "Accéder à la formation",
       "accessBundle": "Accéder aux formations",
+      "accessCart": "Accéder à mes formations",
       "accessList": "Vos accès",
       "accessHint": "Conservez cette page : le lien reste accessible dans l’historique de votre navigateur.",
       "invoice": "Télécharger la facture",

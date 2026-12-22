@@ -78,7 +78,9 @@ describe('search helpers', () => {
       { title: 'Portfolio React', description: 'Site vitrine', category: 'web' },
       { title: 'Application livraison', description: 'Suivi des colis', category: 'mobile' },
     ];
-    expect(searchProjectItems(projects, 'colis', 'en')[0].url).toBe('/en/projects');
+    expect(searchProjectItems(projects, 'colis', 'en')[0].url).toBe(
+      '/en/projects/application-livraison'
+    );
     expect(searchProjectItems(projects, 'web', 'fr')[0].title).toBe('Portfolio React');
   });
 

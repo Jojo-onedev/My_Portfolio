@@ -1,4 +1,5 @@
 import { readCatalog } from './_catalog.js';
+import { supabase, missingConfig, mapProject } from './_supabase.js';
 import { buildSitemapXml } from '../src/seo/meta.js';
 
 /**
@@ -26,7 +27,21 @@ export default async function handler(req, res) {
     console.error('Sitemap: unable to load shop catalogue:', error?.message || error);
   }
 
-  const xml = buildSitemapXml(items);
+  let projects = [];
+  if (!missingConfig) {
+    try {
+      const { data, error } = await supabase
+        .from('projects')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(200);
+      if (!error) projects = (data || []).map(mapProject);
+    } catch (error) {
+      console.error('Sitemap: unable to load projects:', error?.message || error);
+    }
+  }
+
+  const xml = buildSitemapXml(items, { projects });
 
   res.setHeader('Content-Type', 'application/xml; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400');

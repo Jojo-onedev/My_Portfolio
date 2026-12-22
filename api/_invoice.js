@@ -104,9 +104,9 @@ export function buildInvoiceData({ session, order = null, now = new Date() }) {
   );
   const productTitle =
     order?.productTitle || metadata.product_title || session?.description || 'Formation';
-  const isBundle =
-    (order?.productType || metadata.product_type) === 'bundle' ||
-    Boolean(metadata.bundle_id);
+  const productType = order?.productType || metadata.product_type || 'product';
+  const isBundle = productType === 'bundle' || Boolean(metadata.bundle_id);
+  const isCart = productType === 'cart';
   const bundleTitle = order?.bundleTitle || metadata.bundle_title || productTitle;
   const includedCount = Array.isArray(order?.productIds) && order.productIds.length
     ? order.productIds.length
@@ -114,6 +114,50 @@ export function buildInvoiceData({ session, order = null, now = new Date() }) {
         .split(',')
         .map((value) => value.trim())
         .filter(Boolean).length;
+
+  let lines;
+  if (isCart) {
+    const cartItems = Array.isArray(order?.cartItems) ? order.cartItems : [];
+    lines = cartItems.length
+      ? cartItems.map((item) => ({
+          label: item.title || (lang === 'en' ? 'Item' : 'Article'),
+          detail: '',
+          quantity: 1,
+          unitPrice: Number(item.price) || 0,
+          total: Number(item.price) || 0,
+        }))
+      : [
+          {
+            label:
+              productTitle ||
+              (lang === 'en' ? 'Order' : 'Commande'),
+            detail: includedCount
+              ? lang === 'en'
+                ? `${includedCount} ${includedCount === 1 ? 'item' : 'items'}`
+                : `${includedCount} ${includedCount === 1 ? 'article' : 'articles'}`
+              : '',
+            quantity: 1,
+            unitPrice: subtotal,
+            total: subtotal,
+          },
+        ];
+  } else {
+    lines = [
+      {
+        label: isBundle
+          ? `${lang === 'en' ? 'Bundle' : 'Pack'} - ${bundleTitle}`
+          : productTitle,
+        detail: isBundle
+          ? lang === 'en'
+            ? `${includedCount} courses included`
+            : `${includedCount} formations incluses`
+          : '',
+        quantity: 1,
+        unitPrice: subtotal,
+        total: subtotal,
+      },
+    ];
+  }
 
   const number =
     order?.invoiceNumber || formatInvoiceNumber(session?.id || order?.sessionId, issuedAt);
@@ -140,19 +184,8 @@ export function buildInvoiceData({ session, order = null, now = new Date() }) {
       email: LEGAL_ENTITY.email,
       phone: LEGAL_ENTITY.phone,
     },
-    line: {
-      label: isBundle
-        ? `${lang === 'en' ? 'Bundle' : 'Pack'} - ${bundleTitle}`
-        : productTitle,
-      detail: isBundle
-        ? lang === 'en'
-          ? `${includedCount} courses included`
-          : `${includedCount} formations incluses`
-        : '',
-      quantity: 1,
-      unitPrice: subtotal,
-      total: subtotal,
-    },
+    lines,
+    line: lines[0],
     labels: {
       invoice: lang === 'en' ? 'INVOICE' : 'FACTURE',
       receipt: lang === 'en' ? 'Payment receipt' : 'Reçu de paiement',
@@ -268,27 +301,31 @@ function buildContent(data) {
   right(tableTop, labels.amount, { size: 9, font: 'F2' });
 
   let rowY = tableTop - 30;
-  const itemText = wrapText(data.line.label, 44);
-  itemText.forEach((part, index) => {
-    text(MARGIN + 10, rowY - index * 13, part, { size: 10, font: index === 0 ? 'F2' : 'F1' });
-  });
-  if (data.line.detail) {
-    text(MARGIN + 10, rowY - itemText.length * 13, data.line.detail, {
-      size: 8,
-      hex: '0.45 0.38 0.40',
+  const lines = Array.isArray(data.lines) && data.lines.length ? data.lines : [data.line];
+  lines.forEach((line) => {
+    const itemText = wrapText(line.label, 44);
+    itemText.forEach((part, index) => {
+      text(MARGIN + 10, rowY - index * 13, part, { size: 10, font: index === 0 ? 'F2' : 'F1' });
     });
-  }
-  text(PAGE_WIDTH - MARGIN - 170, rowY, String(data.line.quantity), { size: 10 });
-  text(
-    PAGE_WIDTH - MARGIN - 120,
-    rowY,
-    formatAmount(data.line.unitPrice, data.currency, data.lang),
-    { size: 9 }
-  );
-  right(rowY, formatAmount(data.line.total, data.currency, data.lang), { size: 9 });
+    if (line.detail) {
+      text(MARGIN + 10, rowY - itemText.length * 13, line.detail, {
+        size: 8,
+        hex: '0.45 0.38 0.40',
+      });
+    }
+    text(PAGE_WIDTH - MARGIN - 170, rowY, String(line.quantity), { size: 10 });
+    text(
+      PAGE_WIDTH - MARGIN - 120,
+      rowY,
+      formatAmount(line.unitPrice, data.currency, data.lang),
+      { size: 9 }
+    );
+    right(rowY, formatAmount(line.total, data.currency, data.lang), { size: 9 });
 
-  const rowHeight = 26 + itemText.length * 13 + (data.line.detail ? 10 : 0);
-  const itemsBottom = rowY - rowHeight;
+    const rowHeight = 26 + itemText.length * 13 + (line.detail ? 10 : 0);
+    rowY -= rowHeight;
+  });
+  const itemsBottom = rowY;
   line(MARGIN, itemsBottom, PAGE_WIDTH - MARGIN, itemsBottom);
 
   // Totals

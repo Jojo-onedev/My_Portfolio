@@ -47,6 +47,7 @@ export const ROUTES = {
   '/admin/uploads/image': () => import('./admin/uploads/image/_index.js'),
   '/analytics/stats': () => import('./analytics/_stats.js'),
   '/analytics/visit': () => import('./analytics/_visit.js'),
+  '/checkout/cart': () => import('./checkout/_cart.js'),
   '/checkout/coupon': () => import('./checkout/_coupon.js'),
   '/checkout/deliver': () => import('./checkout/_deliver.js'),
   '/checkout/invoice': () => import('./checkout/_invoice.js'),

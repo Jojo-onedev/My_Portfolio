@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
   faArrowLeft,
+  faBagShopping,
   faCheck,
   faClock,
   faEnvelope,
@@ -19,6 +20,7 @@ import SEO from '../SEO/SEO';
 import RatingStars from './RatingStars';
 import { formatPrice } from '../../utils/currency';
 import { isSupportedLang } from '../../utils/i18nRouting';
+import { useCart } from '../../context/CartContext';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -38,6 +40,7 @@ const ProductPage = () => {
   const [searchParams] = useSearchParams();
   const isPreview = searchParams.get('preview') === '1';
   const lang = isSupportedLang(routeLang) ? routeLang : (i18n.language?.startsWith('en') ? 'en' : 'fr');
+  const { addItem, hasItem } = useCart();
 
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -131,6 +134,7 @@ const ProductPage = () => {
   const price = discountedPrice || basePrice;
   const oldPrice = product?.oldPrice ? formatPrice(product.oldPrice, product.currency, lang) : '';
   const buyable = Boolean(product) && Number(product.price) > 0 && !isComingSoon;
+  const inCart = product ? hasItem(product.id) : false;
 
   const applyCoupon = async (event) => {
     event?.preventDefault?.();
@@ -703,6 +707,30 @@ const ProductPage = () => {
                     {buying ? t('shop.buying') : t('shop.buy')}
                   </button>
 
+                  <button
+                    type="button"
+                    onClick={() => addItem(product)}
+                    disabled={!buyable}
+                    className="mt-3 flex w-full items-center justify-center gap-2 rounded-full border px-6 py-3.5 text-[10px] font-black uppercase tracking-widest transition-colors disabled:cursor-not-allowed disabled:opacity-50 [font-family:var(--pf-font-body)]"
+                    style={{
+                      borderColor: inCart ? 'var(--pf-red)' : 'var(--pf-line)',
+                      background: inCart ? 'var(--pf-accent-soft)' : 'transparent',
+                      color: inCart ? 'var(--pf-red)' : 'var(--pf-text)',
+                    }}
+                  >
+                    <FontAwesomeIcon icon={inCart ? faCheck : faBagShopping} aria-hidden="true" />
+                    {inCart ? t('shop.cart.inCart') : t('shop.cart.add')}
+                  </button>
+
+                  {inCart && (
+                    <Link
+                      to={`/${lang}/panier`}
+                      className="mt-3 block text-center text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)] underline decoration-[var(--pf-line)] underline-offset-4 transition-colors hover:text-[var(--pf-red)]"
+                    >
+                      {t('shop.cart.viewCart')}
+                    </Link>
+                  )}
+
                   {purchaseError && (
                     <p className="mt-4 text-center text-xs leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-red)]" role="alert">
                       {purchaseError}
@@ -731,6 +759,18 @@ const ProductPage = () => {
         <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-[var(--pf-panel)] p-3 md:hidden" style={{ borderColor: 'var(--pf-line)' }}>
           <div className="flex items-center justify-between gap-3">
             <span className="text-lg font-black [font-family:var(--pf-font-display)] text-[var(--pf-text)]">{price}</span>
+            <button
+              type="button"
+              onClick={() => addItem(product)}
+              aria-label={`${inCart ? t('shop.cart.inCart') : t('shop.cart.add')} — ${product.title}`}
+              className="flex h-11 w-11 flex-none items-center justify-center rounded-full border"
+              style={{
+                borderColor: inCart ? 'var(--pf-red)' : 'var(--pf-line)',
+                color: inCart ? 'var(--pf-red)' : 'var(--pf-text)',
+              }}
+            >
+              <FontAwesomeIcon icon={inCart ? faCheck : faBagShopping} aria-hidden="true" />
+            </button>
             <button
               type="button"
               onClick={() => { setPurchaseError(''); setCheckoutOpen(true); }}

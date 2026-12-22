@@ -18,6 +18,8 @@ import { I18nextProvider } from 'react-i18next';
 
 import { BrowserRouter as Router } from 'react-router-dom';
 import { AdminAuthProvider } from './context/AdminAuthContext';
+import { ThemeProvider } from './context/ThemeContext';
+import { CartProvider } from './context/CartContext';
 import { HelmetProvider } from 'react-helmet-async';
 import './i18n';
 
@@ -49,11 +51,15 @@ ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <HelmetProvider>
       <QueryClientProvider client={queryClient}>
-        <AdminAuthProvider>
-          <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-            <App />
-          </Router>
-        </AdminAuthProvider>
+        <ThemeProvider>
+          <CartProvider>
+            <AdminAuthProvider>
+              <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+                <App />
+              </Router>
+            </AdminAuthProvider>
+          </CartProvider>
+        </ThemeProvider>
       </QueryClientProvider>
     </HelmetProvider>
   </React.StrictMode>

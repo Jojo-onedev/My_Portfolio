@@ -6,6 +6,7 @@
 import { LAST_UPDATED, PAGE_COPY, SITE } from './siteConfig.js';
 import { SERVICES, getService } from '../data/services.js';
 import { PRICING_FAQ, PRICING_PLANS } from '../data/pricing.js';
+import { slugify } from '../utils/slug.js';
 
 const LANGS = ['fr', 'en'];
 const DEFAULT_LANG = 'fr';
@@ -17,6 +18,7 @@ const SITEMAP_PAGES = [
   { rest: '/about', changefreq: 'monthly', priority: '0.8' },
   { rest: '/services', changefreq: 'weekly', priority: '0.9' },
   { rest: '/tarifs', changefreq: 'monthly', priority: '0.8' },
+  { rest: '/estimation', changefreq: 'monthly', priority: '0.8' },
   { rest: '/projects', changefreq: 'weekly', priority: '0.8' },
   { rest: '/news', changefreq: 'weekly', priority: '0.7' },
   { rest: '/boutique', changefreq: 'weekly', priority: '0.9' },
@@ -68,12 +70,18 @@ export function resolvePage(pathname = '/') {
     return { lang, rest, kind: 'service', slug: segments[1] };
   }
 
+  if (segments[0] === 'projects') {
+    if (!segments[1]) return { lang, rest, kind: 'projects', slug: null };
+    return { lang, rest, kind: 'project', slug: segments[1] };
+  }
+
   const map = {
     about: 'about',
-    projects: 'projects',
     news: 'news',
     recherche: 'search',
     tarifs: 'pricing',
+    estimation: 'estimation',
+    panier: 'cart',
     cgv: 'cgv',
     'mentions-legales': 'mentions',
     confidentialite: 'privacy',
@@ -86,7 +94,8 @@ export function resolvePage(pathname = '/') {
 }
 
 function copyFor(kind, lang) {
-  const entry = PAGE_COPY[kind] || PAGE_COPY.notfound;
+  const resolvedKind = kind === 'project' ? 'projects' : kind;
+  const entry = PAGE_COPY[resolvedKind] || PAGE_COPY.notfound;
   return entry[lang] || entry.fr;
 }
 
@@ -174,6 +183,7 @@ export function buildMeta(
     copy.noindex ||
       kind === 'notfound' ||
       kind === 'success' ||
+      kind === 'cart' ||
       missingProduct ||
       missingService
   );
@@ -608,7 +618,10 @@ function sitemapEntries(rest, { changefreq, priority, lastmod }) {
 }
 
 /** Build a complete sitemap including published shop products and pre-sales. */
-export function buildSitemapXml(products = [], { lastmod = LAST_UPDATED } = {}) {
+export function buildSitemapXml(
+  products = [],
+  { lastmod = LAST_UPDATED, projects = [] } = {}
+) {
   const urls = SITEMAP_PAGES.flatMap((page) => sitemapEntries(page.rest, { ...page, lastmod }));
 
   SERVICES.forEach((service) => {
@@ -616,6 +629,21 @@ export function buildSitemapXml(products = [], { lastmod = LAST_UPDATED } = {}) 
       ...sitemapEntries(`/services/${service.slug}`, {
         changefreq: 'monthly',
         priority: '0.8',
+        lastmod,
+      })
+    );
+  });
+
+  const seenProjects = new Set();
+  (Array.isArray(projects) ? projects : []).forEach((project) => {
+    if (!project || !project.title) return;
+    const slug = slugify(project.slug || project.title || '');
+    if (!slug || seenProjects.has(slug)) return;
+    seenProjects.add(slug);
+    urls.push(
+      ...sitemapEntries(`/projects/${slug}`, {
+        changefreq: 'monthly',
+        priority: '0.7',
         lastmod,
       })
     );

@@ -4,6 +4,8 @@ import { MenuIcon, XIcon } from '@heroicons/react/solid';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import LanguageSwitcher from '../LanguageSwitcher/LanguageSwitcher';
+import ThemeToggle from '../ThemeToggle/ThemeToggle';
+import CartButton from '../Shop/CartButton';
 import { isSupportedLang, localizePath } from '../../utils/i18nRouting';
 import { SearchIcon } from '@heroicons/react/outline';
 
@@ -49,6 +51,8 @@ const Header = () => {
           >
             <SearchIcon aria-hidden="true" />
           </Link>
+          <CartButton />
+          <ThemeToggle />
           <LanguageSwitcher />
           <Link className="portfolio-nav-cta" to={localizePath('/#contact', lang)}>{t('header.cta')}</Link>
           <button
@@ -79,9 +83,12 @@ const Header = () => {
               <Link key={item.to} to={item.to} onClick={closeMenu}>{item.text}</Link>
             ))}
             <Link to={localizePath('/recherche', lang)} onClick={closeMenu}>{t('header.search')}</Link>
+            <Link to={localizePath('/estimation', lang)} onClick={closeMenu}>{t('header.estimation')}</Link>
+            <Link to={localizePath('/panier', lang)} onClick={closeMenu}>{t('header.cart')}</Link>
             <Link to={localizePath('/news', lang)} onClick={closeMenu}>{t('header.news')}</Link>
             <div className="portfolio-mobile-actions">
               <LanguageSwitcher />
+              <ThemeToggle />
             </div>
           </motion.div>
         )}

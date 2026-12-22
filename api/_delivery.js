@@ -1,4 +1,4 @@
-import { findCatalogItem } from './_catalog.js';
+import { resolveSessionCatalogItem } from './_catalog.js';
 import { retrieveCheckoutSession } from './_sebpay.js';
 import { buildAccessEmail, sendMail, getMailerooConfig, MailerooError, buildReceiptEmail } from './_email.js';
 import { recordOrder, findOrder, appendDeliveryLog, markCouponUsed } from './_shopOrders.js';
@@ -165,7 +165,8 @@ export async function deliverAccessEmail({ sessionId, overrideEmail = '', force 
 
   const session = await retrieveCheckoutSession(id);
   const productId = session.metadata?.product_id;
-  const productType = session.metadata?.product_type === 'bundle' ? 'bundle' : 'product';
+  const rawProductType = session.metadata?.product_type;
+  const productType = ['bundle', 'cart'].includes(rawProductType) ? rawProductType : 'product';
   const buyerEmail =
     String(overrideEmail || '').trim() || String(session.metadata?.buyer_email || '').trim();
   const buyerName = String(session.metadata?.buyer_name || '').trim();
@@ -174,7 +175,7 @@ export async function deliverAccessEmail({ sessionId, overrideEmail = '', force 
 
   let catalogItem = null;
   try {
-    catalogItem = await findCatalogItem(productId, { sellableOnly: false });
+    catalogItem = await resolveSessionCatalogItem(session.metadata || {}, { sellableOnly: false });
   } catch (error) {
     console.error('Access link lookup error:', error?.message || error);
   }
@@ -198,6 +199,10 @@ export async function deliverAccessEmail({ sessionId, overrideEmail = '', force 
     bundleId: productType === 'bundle' ? productId : '',
     bundleTitle: productType === 'bundle' ? catalogItem?.title || session.description || '' : '',
     productIds: includedIds,
+    cartItems:
+      productType === 'cart'
+        ? catalogItem?.cartItems || existingOrder?.cartItems || []
+        : [],
     amount: session.amount,
     subtotalAmount: session.metadata?.subtotal_amount,
     discountAmount: session.metadata?.discount_amount,

@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import ParticleWord from '../ParticleWord/ParticleWord';
+import { ESTIMATE_DRAFT_KEY } from '../../data/estimator';
 
 const WHATSAPP_NUMBER = '22664740266';
 const DEFAULT_EMAIL = 'bationojonathan5@gmail.com';
@@ -28,6 +29,26 @@ const Contact = () => {
   const turnstileWidgetId = useRef(null);
   const projectTypes = t('home.contact.projectTypes', { returnObjects: true });
   const faqs = t('home.contact.faqs', { returnObjects: true });
+
+  useEffect(() => {
+    // Prefill from the project estimator (session-scoped, cleared right after).
+    try {
+      const raw = sessionStorage.getItem(ESTIMATE_DRAFT_KEY);
+      if (!raw) return;
+      const draft = JSON.parse(raw);
+      if (draft && typeof draft === 'object') {
+        setFormData((current) => ({
+          ...current,
+          projectType: typeof draft.projectType === 'string' ? draft.projectType : current.projectType,
+          budget: typeof draft.budget === 'string' ? draft.budget : current.budget,
+          message: typeof draft.message === 'string' ? draft.message : current.message,
+        }));
+      }
+      sessionStorage.removeItem(ESTIMATE_DRAFT_KEY);
+    } catch {
+      // Draft illisible ou stockage indisponible : formulaire vide par défaut.
+    }
+  }, []);
 
   useEffect(() => {
     const loadSettings = async () => {

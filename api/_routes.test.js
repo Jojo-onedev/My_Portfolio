@@ -45,6 +45,11 @@ describe('api router routes', () => {
     }
   });
 
+  it('registers the cart checkout route', () => {
+    expect(ROUTES['/checkout/cart']).toBeTypeOf('function');
+    expect(resolveRoute('/api/checkout/cart').key).toBe('/checkout/cart');
+  });
+
   it('returns null for unknown routes', () => {
     expect(resolveRoute('/api/does-not-exist').loader).toBeNull();
   });

@@ -14,6 +14,7 @@ import {
 import SEO from '../SEO/SEO';
 import { formatPrice } from '../../utils/currency';
 import { isSupportedLang } from '../../utils/i18nRouting';
+import { useCart } from '../../context/CartContext';
 
 const STATE_VISUALS = {
   approved: {
@@ -197,9 +198,11 @@ const ReviewForm = ({ sessionId, product, lang, defaultName = '', initiallyRevie
   );
 };
 
-const CheckoutSuccess = () => {  const { t, i18n } = useTranslation();
+const CheckoutSuccess = () => {
+  const { t, i18n } = useTranslation();
   const { lang: routeLang } = useParams();
   const lang = isSupportedLang(routeLang) ? routeLang : (i18n.language?.startsWith('en') ? 'en' : 'fr');
+  const { clearCart } = useCart();
 
   const [state, setState] = useState('loading');
   const [session, setSession] = useState(null);
@@ -303,6 +306,7 @@ const CheckoutSuccess = () => {  const { t, i18n } = useTranslation();
 
   useEffect(() => {
     if (state !== 'approved' || !session) return undefined;
+    if (session.productType === 'cart') clearCart();
     if (emailAttempted.current) return undefined;
 
     const toEmail = String(session.buyerEmail || '').trim();
@@ -314,7 +318,7 @@ const CheckoutSuccess = () => {  const { t, i18n } = useTranslation();
     });
 
     return undefined;
-  }, [state, session]);
+  }, [state, session, clearCart]);
 
   const visual = STATE_VISUALS[state];
   const amount = session ? formatPrice(session.amount, session.currency, lang) : '';
@@ -324,7 +328,12 @@ const CheckoutSuccess = () => {  const { t, i18n } = useTranslation();
     ? session.reviewedProductIds.map(String)
     : [];
   const isBundle = session?.productType === 'bundle';
-  const accessLabel = isBundle ? t('shop.success.accessBundle') : t('shop.success.access');
+  const accessLabel =
+    session?.productType === 'cart'
+      ? t('shop.success.accessCart')
+      : isBundle
+        ? t('shop.success.accessBundle')
+        : t('shop.success.access');
   const hasDiscount = Boolean(session && Number(session.discountAmount) > 0);
 
   return (

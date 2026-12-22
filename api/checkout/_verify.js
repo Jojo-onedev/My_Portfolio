@@ -1,4 +1,4 @@
-import { findCatalogItem } from '../_catalog.js';
+import { resolveSessionCatalogItem } from '../_catalog.js';
 import { getSebpayConfig, retrieveCheckoutSession, SebpayError } from '../_sebpay.js';
 import { buildAccessUrl, isAccessRevoked } from '../_accessLinks.js';
 import { findOrder, markCouponUsed } from '../_shopOrders.js';
@@ -25,7 +25,9 @@ async function getApprovedAccess(session) {
   if (!productId) return empty;
 
   try {
-    const catalogItem = await findCatalogItem(productId, { sellableOnly: false });
+    const catalogItem = await resolveSessionCatalogItem(session.metadata || {}, {
+      sellableOnly: false,
+    });
     if (!catalogItem) return empty;
 
     if (String(session?.metadata?.product_id || '') !== String(catalogItem.item.id)) {

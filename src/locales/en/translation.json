@@ -14,7 +14,12 @@
     "navigation": "Main navigation",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
-    "language": "Change language"
+    "language": "Change language",
+    "themeToDark": "Switch to dark theme",
+    "themeToLight": "Switch to light theme",
+    "estimation": "Estimator",
+    "cart": "Cart",
+    "openCart": "Open cart"
   },
   "hero": {
     "role": "Full-Stack Web Developer & Designer",
@@ -201,6 +206,7 @@
       "filterLabel": "Filter projects",
       "carouselLabel": "Project carousel",
       "details": "Explore project",
+      "caseStudy": "Read the case study",
       "openProject": "Open project",
       "category": "Project",
       "previous": "Previous project",
@@ -263,6 +269,41 @@
         { "question": "How is the budget defined?", "answer": "Pricing depends on the type of solution (website, app, business tool) and its features. You can share your budget or discuss it together." }
       ]
     }
+  },
+  "caseStudy": {
+    "kicker": "Case study",
+    "notFound": "This case study does not exist or is no longer available.",
+    "back": "All projects",
+    "similarCta": "A similar project?",
+    "ctaKicker": "Your project",
+    "ctaTitle": "Need a similar solution?",
+    "ctaButton": "Estimate my project",
+    "navigation": "Project navigation"
+  },
+  "estimator": {
+    "seoTitle": "Project estimator — indicative budget and timeline",
+    "seoDescription": "Configure your website, app or online store and get a free budget and timeline estimate before requesting your quote.",
+    "kicker": "Estimator",
+    "title": "Estimate your project in 1 minute",
+    "description": "Pick what you need: the budget range and timeline update instantly. You can then send this summary with your quote request.",
+    "typeTitle": "Project type",
+    "pagesTitle": "Number of pages or screens",
+    "optionsTitle": "Options",
+    "optionsHint": "Select as many as needed",
+    "urgencyTitle": "Timeline",
+    "summaryKicker": "Indicative estimate",
+    "rangeLabel": "Indicative budget",
+    "delayRange": "{{min}} to {{max}} days",
+    "perMonth": "/ month",
+    "recurringNote": "Includes {{amount}} / month maintenance (recurring).",
+    "indicativeNote": "Indicative range for a project in Burkina Faso or remotely. The final quote is fixed and detailed, with no hidden fees.",
+    "submit": "Send my request",
+    "whatsapp": "Chat on WhatsApp",
+    "whatsappGreeting": "Hello Jonathan, here is my project estimate:",
+    "copy": "Copy summary",
+    "copied": "Summary copied",
+    "copyError": "Copy failed. Select the summary to copy it manually.",
+    "privacyNote": "Nothing is sent automatically: the summary stays in your browser until you send it."
   },
   "notfound": {
     "title": "Page Not Found",
@@ -346,6 +387,29 @@
       "invalid": "This promo code is not valid.",
       "savings": "You save {{amount}}"
     },
+    "cart": {
+      "kicker": "Cart",
+      "title": "My cart",
+      "description": "Your selected courses and resources. Payment is made in one step, secured by SebPay.",
+      "empty": "Your cart is currently empty.",
+      "continue": "Continue shopping",
+      "item": "Item",
+      "bundle": "Bundle",
+      "remove": "Remove",
+      "removeLabel": "Remove {{title}} from cart",
+      "clear": "Clear cart",
+      "summary": "Summary",
+      "itemsCount": "{{count}} item(s)",
+      "subtotal": "Subtotal",
+      "discount": "Discount",
+      "total": "Total",
+      "add": "Add to cart",
+      "inCart": "In cart",
+      "viewCart": "View cart",
+      "checkoutTitle": "Complete your order",
+      "checkoutSubtitle": "Your details are only used to send you access after payment.",
+      "serverNote": "The final amount is recalculated server-side before payment."
+    },
     "waitlist": {
       "title": "Join the waitlist",
       "description": "Leave your email and be the first to know when enrollment opens.",
@@ -380,6 +444,7 @@
       "message": "Thank you! Your payment has been received.",
       "access": "Access the course",
       "accessBundle": "Access the courses",
+      "accessCart": "Access my courses",
       "accessList": "Your access",
       "accessHint": "Keep this page: the link stays available in your browser history.",
       "invoice": "Download the invoice",

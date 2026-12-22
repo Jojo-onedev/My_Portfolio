@@ -95,6 +95,52 @@ describe('invoice view-model', () => {
     expect(data.line.detail).toContain('2 courses');
   });
 
+  it('builds a multi-line receipt for cart orders', () => {
+    const data = buildInvoiceData({
+      session: {
+        ...SESSION,
+        amount: 46500,
+        description: 'Commande (2 articles)',
+        metadata: {
+          ...SESSION.metadata,
+          product_id: 'cart',
+          product_type: 'cart',
+          product_title: 'Commande (2 articles)',
+          product_ids: 'p1,b1',
+          bundle_id: '',
+          bundle_title: '',
+          subtotal_amount: 50000,
+          discount_amount: 3500,
+        },
+      },
+      order: {
+        ...ORDER,
+        productId: 'cart',
+        productType: 'cart',
+        productTitle: 'Commande (2 articles)',
+        bundleTitle: '',
+        productIds: ['p1', 'b1'],
+        cartItems: [
+          { id: 'p1', title: 'React de zéro', price: 15000, type: 'product' },
+          { id: 'b1', title: 'Pack Web', price: 35000, type: 'bundle' },
+        ],
+        amount: 46500,
+        subtotalAmount: 50000,
+        discountAmount: 3500,
+      },
+    });
+
+    expect(data.lines).toHaveLength(2);
+    expect(data.lines[0]).toMatchObject({ label: 'React de zéro', unitPrice: 15000, total: 15000 });
+    expect(data.lines[1]).toMatchObject({ label: 'Pack Web', unitPrice: 35000, total: 35000 });
+    expect(data.line).toEqual(data.lines[0]);
+    expect(data.total).toBe(46500);
+
+    const pdf = buildInvoicePdf(data).toString('latin1');
+    expect(pdf).toContain('React de z');
+    expect(pdf).toContain('Pack Web');
+  });
+
   it('builds a stable invoice number from the session id and date', () => {
     const date = new Date('2026-12-11T09:30:00.000Z');
     const number = formatInvoiceNumber(SESSION.id, date);

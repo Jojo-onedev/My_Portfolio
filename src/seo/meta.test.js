@@ -33,6 +33,26 @@ describe('resolvePage', () => {
     });
     expect(resolvePage('/en/boutique/succes')).toMatchObject({ kind: 'success' });
     expect(resolvePage('/fr/mentions-legales')).toMatchObject({ kind: 'mentions' });
+    expect(resolvePage('/fr/estimation')).toMatchObject({ lang: 'fr', kind: 'estimation' });
+    expect(resolvePage('/en/panier')).toMatchObject({ lang: 'en', kind: 'cart' });
+    expect(resolvePage('/fr/projects/shoes-landing-page')).toMatchObject({
+      lang: 'fr',
+      kind: 'project',
+      slug: 'shoes-landing-page',
+    });
+  });
+
+  it('noindexes the cart page and exposes estimator copy', () => {
+    expect(buildMeta('/fr/panier').noindex).toBe(true);
+    expect(buildMeta('/en/panier').noindex).toBe(true);
+
+    const estimation = buildMeta('/fr/estimation');
+    expect(estimation.noindex).toBe(false);
+    expect(estimation.title).toContain('Estimateur');
+    expect(estimation.canonical).toBe(`${SITE.url}/fr/estimation`);
+
+    const project = buildMeta('/fr/projects/shoes-landing-page');
+    expect(project.title).toContain('Projets');
   });
 
   it('defaults to French for unprefixed paths', () => {
@@ -115,6 +135,25 @@ describe('sitemap', () => {
     expect(xml).toContain(`hreflang="x-default"`);
     expect(xml).toContain(`${SITE.url}/fr/boutique/react-de-zero`);
     expect(xml).not.toContain('/boutique/draft');
+  });
+
+  it('includes project case study pages in the sitemap', () => {
+    const xml = buildSitemapXml([], {
+      projects: [
+        { id: 'p1', title: 'Shoes Landing Page' },
+        { id: 'p2', slug: 'custom-slug', title: 'Autre' },
+        { id: 'p3', title: '' },
+        { id: 'p4', title: 'Shoes Landing Page' },
+      ],
+    });
+
+    expect(xml).toContain(`${SITE.url}/fr/projects/shoes-landing-page`);
+    expect(xml).toContain(`${SITE.url}/en/projects/shoes-landing-page`);
+    expect(xml).toContain(`${SITE.url}/fr/projects/custom-slug`);
+    expect(xml).not.toContain('/projects/p3');
+    expect(
+      xml.split(`<loc>${SITE.url}/fr/projects/shoes-landing-page</loc>`).length - 1
+    ).toBe(1);
   });
 });
 

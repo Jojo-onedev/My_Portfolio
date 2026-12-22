@@ -32,6 +32,7 @@ const PricingPage = () => {
       ? 'Every project is different, but you should not need a call to know whether the budget is realistic. These ranges cover the most common requests. The final quote is free and based on the exact scope.'
       : "Chaque projet est différent, mais vous ne devriez pas avoir besoin d'un appel pour savoir si le budget est réaliste. Ces fourchettes couvrent les demandes les plus courantes. Le devis final est gratuit et basé sur le périmètre exact.",
     quote: isEnglish ? 'Request a free quote' : 'Demander un devis gratuit',
+    estimator: isEnglish ? 'Estimate my project' : 'Estimer mon projet',
     services: isEnglish ? 'Explore services' : 'Explorer les services',
     includes: isEnglish ? 'Included' : 'Inclus',
     options: isEnglish ? 'Useful options' : 'Options utiles',
@@ -73,6 +74,13 @@ const PricingPage = () => {
                 style={{ background: 'var(--pf-red)', color: 'var(--pf-on-red)' }}
               >
                 {labels.quote}
+              </Link>
+              <Link
+                to={localizePath('/estimation', lang)}
+                className="rounded-full border px-6 py-3 text-[11px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)]"
+                style={{ borderColor: 'var(--pf-red)', color: 'var(--pf-red)' }}
+              >
+                {labels.estimator}
               </Link>
               <Link
                 to={localizePath('/services', lang)}
@@ -258,13 +266,22 @@ const PricingPage = () => {
             <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)]">
               {labels.ctaText}
             </p>
-            <Link
-              to={localizePath('/#contact', lang)}
-              className="mt-6 inline-block rounded-full px-7 py-3 text-[11px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)]"
-              style={{ background: 'var(--pf-red)', color: 'var(--pf-on-red)' }}
-            >
-              {labels.quote}
-            </Link>
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              <Link
+                to={localizePath('/estimation', lang)}
+                className="inline-block rounded-full px-7 py-3 text-[11px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)]"
+                style={{ background: 'var(--pf-red)', color: 'var(--pf-on-red)' }}
+              >
+                {labels.estimator}
+              </Link>
+              <Link
+                to={localizePath('/#contact', lang)}
+                className="inline-block rounded-full border px-7 py-3 text-[11px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)]"
+                style={{ borderColor: 'var(--pf-line)', color: 'var(--pf-text)' }}
+              >
+                {labels.quote}
+              </Link>
+            </div>
           </div>
         </div>
       </section>
