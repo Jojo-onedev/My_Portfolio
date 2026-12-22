@@ -62,6 +62,15 @@ Ce fichier sert de mémoire persistante entre les sessions. Le tenir à jour qua
 - [x] Flux RSS : `/rss.xml` (rewrite Vercel vers `/api/rss`) agrégeant les articles dev.to (tags `javascript`, `react`, `webdev`), lien alternate dans le head et bouton RSS sur la page Actualités.
 - [x] Images Open Graph dynamiques : `GET /api/og` (PNG 1200×630, `satori` + `@resvg/resvg-js`, polices Inter embarquées dans `api/_ogAssets/` via `includeFiles`) utilisée par `buildMeta`/`SEO.jsx`/middleware ; `index.html` régénéré par `npm run seo`.
 
+### Lot 9 — Fonctionnalités publiques (fait le 2026-12-22)
+
+- [x] Estimateur de projet : page `/:lang/estimation` (`src/data/estimator.js`, `src/components/Estimator/EstimatorPage.jsx`), préremplissage du formulaire de contact via `sessionStorage` (`pf-estimate-draft`), bouton WhatsApp et copie du récapitulatif, liens depuis Tarifs et le menu mobile.
+- [x] Études de cas : route `/:lang/projects/:slug` (`src/data/caseStudies.js`, `src/components/Projects/ProjectCaseStudy.jsx`), fallback générique pour les projets sans contenu curaté, liens depuis Projets et la recherche, sitemap dynamique.
+- [x] Panier multi-produits : `CartContext` + `localStorage` (`pf-cart`), page `/:lang/panier`, boutons « Ajouter au panier » sur les cartes et fiches produit, `POST /api/checkout/cart` (re-tarification serveur, coupon, consentement), livraison multi-produits (`resolveSessionCatalogItem`), facture multi-lignes, `productType: 'cart'` dans `shop_orders`, vidage du panier après paiement confirmé.
+- [x] Thème clair/sombre : `data-theme` sur `<html>`, `ThemeContext` + persistance `pf-theme`, script anti-flash dans `index.html`, toggle header desktop/mobile, overrides CSS sombres en fin de `src/portfolio.css`.
+- [x] Tests : thème, panier (utils), estimateur, études de cas, catalogue panier, checkout panier, commandes, facture panier, routes, SEO/sitemap. Validation : `npm test` (37 fichiers / 227 tests), `npm run lint`, `npm run build`.
+- [ ] **En attente** : push, merge `version-1.0.3` → `main` et redéploiement Vercel sur demande explicite de l'utilisateur.
+
 ## Backlog fonctionnalités
 
 - [ ] Export CSV/JSON étendu (commandes, avis, statistiques analytics) — l'export CSV des abonnés newsletter est disponible.
