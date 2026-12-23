@@ -10,7 +10,7 @@ export const PRICING_PLANS = [
     group: 'sites',
     fr: {
       name: 'Site vitrine essentiel',
-      price: '250 000 – 450 000 FCFA',
+      price: '150 000 – 250 000 FCFA',
       delay: '1 à 3 semaines',
       forWho: 'Indépendant, artisan ou petite structure qui a besoin d’un site clair et crédible.',
       includes: [
