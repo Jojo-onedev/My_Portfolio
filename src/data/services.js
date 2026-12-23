@@ -111,7 +111,7 @@ export const SERVICES = [
         {
           question: 'How much does a business website cost?',
           answer:
-            'An essential website starts around XOF 250,000. A redesign or a richer website usually ranges from XOF 350,000 to 900,000 depending on pages, content and features. Every quote is free and detailed.',
+            'An essential website starts around XOF 150,000. A redesign or a richer website usually ranges from XOF 350,000 to 900,000 depending on pages, content and features. Every quote is free and detailed.',
         },
         {
           question: 'How long does it take?',

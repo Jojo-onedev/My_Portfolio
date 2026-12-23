@@ -25,7 +25,7 @@ export const PRICING_PLANS = [
     },
     en: {
       name: 'Essential business site',
-      price: 'XOF 250,000 – 450,000',
+      price: 'XOF 150,000 – 250,000',
       delay: '1 to 3 weeks',
       forWho: 'Freelancer, craftsperson or small organisation that needs a clear, credible website.',
       includes: [

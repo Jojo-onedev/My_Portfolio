@@ -26,9 +26,9 @@ describe('project estimator model', () => {
   it('computes a rounded range and timeline for defaults', () => {
     const estimate = computeEstimate();
     expect(estimate.currency).toBe('XOF');
-    expect(estimate.total).toBe(250000);
-    expect(estimate.rangeMin).toBe(250000);
-    expect(estimate.rangeMax).toBe(290000);
+    expect(estimate.total).toBe(150000);
+    expect(estimate.rangeMin).toBe(150000);
+    expect(estimate.rangeMax).toBe(175000);
     expect(estimate.daysMin).toBe(10);
     expect(estimate.daysMax).toBe(20);
     expect(estimate.recurringMonthly).toBe(0);
@@ -60,8 +60,8 @@ describe('project estimator model', () => {
       urgencyId: 'express',
     });
 
-    expect(estimate.subtotal).toBe(470000);
-    expect(estimate.total).toBe(590000);
+    expect(estimate.subtotal).toBe(370000);
+    expect(estimate.total).toBe(465000);
     expect(estimate.daysMin).toBe(Math.max(3, Math.round((10 + 5) * 0.7)));
     expect(estimate.daysMax).toBe(Math.round((20 + 5) * 0.7));
   });

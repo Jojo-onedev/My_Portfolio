@@ -12,7 +12,7 @@ export const ESTIMATOR_TYPES = [
   {
     id: 'site-vitrine',
     contactType: 'site-vitrine',
-    base: 250000,
+    base: 150000,
     days: [10, 20],
     fr: {
       label: 'Site vitrine / Portfolio',
