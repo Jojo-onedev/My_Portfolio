@@ -2878,3 +2878,406 @@ body {
     font-size: 24px;
   }
 }
+
+/* Tiroir panier latéral animé */
+.portfolio-cart-drawer-root {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+}
+
+.portfolio-cart-drawer-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 6, 7, 0.56);
+  -webkit-backdrop-filter: blur(9px);
+  backdrop-filter: blur(9px);
+}
+
+.portfolio-cart-drawer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  width: min(440px, 94vw);
+  flex-direction: column;
+  overflow: hidden;
+  border-left: 1px solid var(--pf-accent-line);
+  background: var(--pf-panel);
+  box-shadow: -32px 0 90px rgba(12, 6, 8, 0.36);
+}
+
+.portfolio-cart-drawer::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 2;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, var(--pf-red) 30%, var(--pf-coral) 65%, transparent);
+}
+
+.portfolio-cart-drawer::after {
+  content: '';
+  position: absolute;
+  top: -160px;
+  right: -120px;
+  width: 320px;
+  height: 320px;
+  border-radius: 999px;
+  background: radial-gradient(circle, var(--pf-accent-soft) 0%, transparent 70%);
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.portfolio-cart-drawer-head {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 26px 24px 20px;
+  border-bottom: 1px solid var(--pf-line);
+}
+
+.portfolio-cart-drawer-kicker {
+  margin: 0;
+  color: var(--pf-red);
+  font: 700 10px/1.2 var(--pf-font-body);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+
+.portfolio-cart-drawer-title {
+  margin: 8px 0 0;
+  color: var(--pf-text);
+  font: 900 28px/1.05 var(--pf-font-display);
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+
+.portfolio-cart-drawer-count {
+  margin: 6px 0 0;
+  color: var(--pf-text-soft);
+  font: 400 12px/1.3 var(--pf-font-body);
+}
+
+.portfolio-cart-drawer-close {
+  display: inline-flex;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--pf-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--pf-text-soft);
+  cursor: pointer;
+  transition: color 180ms ease, border-color 180ms ease, background 180ms ease, transform 180ms ease;
+}
+
+.portfolio-cart-drawer-close:hover {
+  border-color: var(--pf-red);
+  background: var(--pf-accent-soft);
+  color: var(--pf-red);
+  transform: rotate(90deg);
+}
+
+.portfolio-cart-drawer-close:focus-visible,
+.portfolio-cart-drawer-cta:focus-visible,
+.portfolio-cart-drawer-remove:focus-visible {
+  outline: 2px solid var(--pf-red);
+  outline-offset: 2px;
+}
+
+.portfolio-cart-drawer-items {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  margin: 0;
+  padding: 18px 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  scrollbar-color: var(--pf-line) transparent;
+  scrollbar-width: thin;
+}
+
+.portfolio-cart-drawer-items::-webkit-scrollbar {
+  width: 6px;
+}
+
+.portfolio-cart-drawer-items::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: var(--pf-line);
+}
+
+.portfolio-cart-drawer-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  border: 1px solid var(--pf-line);
+  border-radius: 20px;
+  background: var(--pf-ink);
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+
+.portfolio-cart-drawer-item + .portfolio-cart-drawer-item {
+  margin-top: 12px;
+}
+
+.portfolio-cart-drawer-item:hover {
+  border-color: var(--pf-accent-line);
+  box-shadow: 0 12px 30px var(--pf-card-shadow);
+}
+
+.portfolio-cart-drawer-thumb {
+  display: flex;
+  width: 68px;
+  height: 68px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--pf-accent-soft);
+  color: var(--pf-red);
+}
+
+.portfolio-cart-drawer-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.portfolio-cart-drawer-item-body {
+  min-width: 0;
+  flex: 1;
+}
+
+.portfolio-cart-drawer-item-kind {
+  margin: 0;
+  color: var(--pf-red);
+  font: 700 9px/1.2 var(--pf-font-body);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.portfolio-cart-drawer-item-title {
+  display: -webkit-box;
+  margin-top: 4px;
+  overflow: hidden;
+  color: var(--pf-text);
+  font: 800 15px/1.25 var(--pf-font-display);
+  text-decoration: none;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  transition: color 180ms ease;
+}
+
+.portfolio-cart-drawer-item-title:hover {
+  color: var(--pf-red);
+}
+
+.portfolio-cart-drawer-item-price {
+  margin: 6px 0 0;
+  color: var(--pf-text);
+  font: 800 14px/1.2 var(--pf-font-body);
+}
+
+.portfolio-cart-drawer-remove {
+  display: inline-flex;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--pf-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--pf-text-soft);
+  cursor: pointer;
+  transition: color 180ms ease, border-color 180ms ease, background 180ms ease;
+}
+
+.portfolio-cart-drawer-remove:hover {
+  border-color: var(--pf-red);
+  background: var(--pf-accent-soft);
+  color: var(--pf-red);
+}
+
+.portfolio-cart-drawer-foot {
+  position: relative;
+  z-index: 1;
+  padding: 18px 24px 22px;
+  border-top: 1px solid var(--pf-line);
+  background: var(--pf-panel);
+}
+
+.portfolio-cart-drawer-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--pf-text-soft);
+  font: 500 13px/1.2 var(--pf-font-body);
+}
+
+.portfolio-cart-drawer-total strong {
+  color: var(--pf-text);
+  font: 900 22px/1 var(--pf-font-display);
+}
+
+.portfolio-cart-drawer-note {
+  margin: 8px 0 0;
+  color: var(--pf-text-soft);
+  font: 400 10px/1.45 var(--pf-font-body);
+}
+
+.portfolio-cart-drawer-cta {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 14px 22px;
+  border-radius: 999px;
+  background: var(--pf-red);
+  color: var(--pf-on-red);
+  font: 800 11px/1 var(--pf-font-body);
+  letter-spacing: 0.16em;
+  text-decoration: none;
+  text-transform: uppercase;
+  transition: transform 180ms ease, opacity 180ms ease, box-shadow 180ms ease;
+}
+
+.portfolio-cart-drawer-cta:hover {
+  transform: translateY(-1px);
+  opacity: 0.94;
+  box-shadow: 0 14px 30px var(--pf-card-shadow);
+}
+
+.portfolio-cart-drawer-link {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 10px 16px;
+  color: var(--pf-text-soft);
+  font: 600 10px/1.2 var(--pf-font-body);
+  letter-spacing: 0.14em;
+  text-decoration: none;
+  text-transform: uppercase;
+  transition: color 180ms ease;
+}
+
+.portfolio-cart-drawer-link:hover {
+  color: var(--pf-red);
+}
+
+.portfolio-cart-drawer-secure {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 10px 0 0;
+  color: var(--pf-text-soft);
+  font: 400 10px/1.4 var(--pf-font-body);
+  text-align: center;
+}
+
+.portfolio-cart-drawer-empty {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 32px 28px;
+  text-align: center;
+}
+
+.portfolio-cart-drawer-empty-icon {
+  display: inline-flex;
+  width: 64px;
+  height: 64px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 22px;
+  background: var(--pf-accent-soft);
+  color: var(--pf-red);
+  font-size: 22px;
+}
+
+.portfolio-cart-drawer-empty-text {
+  max-width: 260px;
+  margin: 0;
+  color: var(--pf-text-soft);
+  font: 400 13px/1.6 var(--pf-font-body);
+}
+
+.portfolio-cart-drawer-empty .portfolio-cart-drawer-cta {
+  width: auto;
+  margin-top: 4px;
+  padding: 12px 22px;
+}
+
+.portfolio-cart-count {
+  animation: portfolio-cart-count-pop 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes portfolio-cart-count-pop {
+  0% {
+    transform: scale(0.6);
+  }
+
+  60% {
+    transform: scale(1.2);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+@media (max-width: 520px) {
+  .portfolio-cart-drawer {
+    width: 100vw;
+    border-left: 0;
+  }
+
+  .portfolio-cart-drawer-head {
+    padding: 22px 20px 16px;
+  }
+
+  .portfolio-cart-drawer-items {
+    padding: 14px 16px;
+  }
+
+  .portfolio-cart-drawer-foot {
+    padding: 16px 20px 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portfolio-cart-count {
+    animation: none;
+  }
+
+  .portfolio-cart-drawer-close,
+  .portfolio-cart-drawer-cta {
+    transition: none;
+  }
+}

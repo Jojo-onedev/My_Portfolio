@@ -8,6 +8,12 @@ import {
   getEstimatorType,
   getEstimatorUrgency,
 } from './estimator.js';
+import { PRICING_PLANS } from './pricing.js';
+
+function priceFloor(price) {
+  const match = String(price).match(/(\d[\d\s\u00a0,]*)\s*–/);
+  return Number(match[1].replace(/[^\d]/g, ''));
+}
 
 describe('project estimator model', () => {
   it('falls back to the first entry for unknown ids', () => {
@@ -21,7 +27,7 @@ describe('project estimator model', () => {
     const estimate = computeEstimate();
     expect(estimate.currency).toBe('XOF');
     expect(estimate.total).toBe(250000);
-    expect(estimate.rangeMin).toBe(225000);
+    expect(estimate.rangeMin).toBe(250000);
     expect(estimate.rangeMax).toBe(290000);
     expect(estimate.daysMin).toBe(10);
     expect(estimate.daysMax).toBe(20);
@@ -38,8 +44,8 @@ describe('project estimator model', () => {
 
     expect(estimate.options).toHaveLength(2);
     expect(estimate.optionsTotal).toBe(90000);
-    expect(estimate.subtotal).toBe(450000 + 100000 + 90000);
-    expect(estimate.total).toBe(640000);
+    expect(estimate.subtotal).toBe(600000 + 100000 + 90000);
+    expect(estimate.total).toBe(790000);
     expect(estimate.recurringMonthly).toBe(30000);
     expect(estimate.oneTimeOptions.map((option) => option.id)).toEqual(['seo']);
     expect(estimate.daysMin).toBe(24);
@@ -58,6 +64,25 @@ describe('project estimator model', () => {
     expect(estimate.total).toBe(590000);
     expect(estimate.daysMin).toBe(Math.max(3, Math.round((10 + 5) * 0.7)));
     expect(estimate.daysMax).toBe(Math.round((20 + 5) * 0.7));
+  });
+
+  it('keeps public pricing floors aligned with the estimator', () => {
+    const plan = (id) => PRICING_PLANS.find((item) => item.id === id);
+    const pairs = [
+      ['site-essentiel', computeEstimate({ typeId: 'site-vitrine' }).total],
+      ['site-pro', computeEstimate({ typeId: 'refonte' }).total],
+      ['boutique-en-ligne', computeEstimate({ typeId: 'e-commerce' }).total],
+      ['application-metier', computeEstimate({ typeId: 'application-web' }).total],
+    ];
+
+    for (const [planId, floor] of pairs) {
+      expect(priceFloor(plan(planId).fr.price)).toBe(floor);
+      expect(priceFloor(plan(planId).en.price)).toBe(floor);
+    }
+
+    const maintenance = getEstimatorOption('maintenance').add;
+    expect(priceFloor(plan('maintenance').fr.price)).toBe(maintenance);
+    expect(priceFloor(plan('maintenance').en.price)).toBe(maintenance);
   });
 
   it('builds a localized summary and keeps the draft key stable', () => {

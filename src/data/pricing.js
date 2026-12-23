@@ -10,7 +10,7 @@ export const PRICING_PLANS = [
     group: 'sites',
     fr: {
       name: 'Site vitrine essentiel',
-      price: '150 000 – 350 000 FCFA',
+      price: '250 000 – 450 000 FCFA',
       delay: '1 à 3 semaines',
       forWho: 'Indépendant, artisan ou petite structure qui a besoin d’un site clair et crédible.',
       includes: [
@@ -25,7 +25,7 @@ export const PRICING_PLANS = [
     },
     en: {
       name: 'Essential business site',
-      price: 'XOF 150,000 – 350,000',
+      price: 'XOF 250,000 – 450,000',
       delay: '1 to 3 weeks',
       forWho: 'Freelancer, craftsperson or small organisation that needs a clear, credible website.',
       includes: [
@@ -45,7 +45,7 @@ export const PRICING_PLANS = [
     featured: true,
     fr: {
       name: 'Site pro / refonte',
-      price: '350 000 – 800 000 FCFA',
+      price: '350 000 – 900 000 FCFA',
       delay: '3 à 5 semaines',
       forWho: 'PME ou organisation qui veut un site plus complet, plus rapide ou une refonte sérieuse.',
       includes: [
@@ -60,7 +60,7 @@ export const PRICING_PLANS = [
     },
     en: {
       name: 'Professional site / redesign',
-      price: 'XOF 350,000 – 800,000',
+      price: 'XOF 350,000 – 900,000',
       delay: '3 to 5 weeks',
       forWho: 'SME or organisation that needs a richer, faster website or a serious redesign.',
       includes: [
@@ -181,7 +181,7 @@ export const PRICING_PLANS = [
     group: 'growth',
     fr: {
       name: 'Maintenance & suivi',
-      price: '25 000 – 75 000 FCFA / mois',
+      price: '30 000 – 75 000 FCFA / mois',
       delay: 'Engagement mensuel',
       forWho: 'Site ou application en production qui doit rester fiable et à jour.',
       includes: [
@@ -195,7 +195,7 @@ export const PRICING_PLANS = [
     },
     en: {
       name: 'Maintenance & support',
-      price: 'XOF 25,000 – 75,000 / month',
+      price: 'XOF 30,000 – 75,000 / month',
       delay: 'Monthly plan',
       forWho: 'A live website or application that must stay reliable and up to date.',
       includes: [

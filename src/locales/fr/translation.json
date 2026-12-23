@@ -406,6 +406,9 @@
       "add": "Ajouter au panier",
       "inCart": "Dans le panier",
       "viewCart": "Voir le panier",
+      "drawerTitle": "Votre panier",
+      "close": "Fermer le panier",
+      "checkoutCta": "Finaliser la commande",
       "checkoutTitle": "Finaliser la commande",
       "checkoutSubtitle": "Vos informations servent uniquement à vous envoyer les accès après paiement.",
       "serverNote": "Le montant final est recalculé côté serveur avant paiement."

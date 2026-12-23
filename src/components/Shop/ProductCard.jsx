@@ -14,7 +14,7 @@ import { useCart } from '../../context/CartContext';
 import RatingStars from './RatingStars';
 
 const ProductCard = ({ product, lang, t }) => {
-  const { addItem, hasItem } = useCart();
+  const { addItem, hasItem, openCart } = useCart();
   const price = formatPrice(product.price, product.currency, lang);
   const oldPrice = product.oldPrice ? formatPrice(product.oldPrice, product.currency, lang) : '';
   const detailPath = `/${lang}/boutique/${product.slug || product.id}`;
@@ -163,7 +163,10 @@ const ProductCard = ({ product, lang, t }) => {
         <div className="px-6 pb-6">
           <button
             type="button"
-            onClick={() => addItem(product)}
+            onClick={() => {
+              addItem(product);
+              openCart();
+            }}
             aria-label={`${inCart ? t('shop.cart.inCart') : t('shop.cart.add')} — ${product.title}`}
             className="flex w-full items-center justify-center gap-2 rounded-full border px-5 py-3 text-[10px] font-black uppercase tracking-widest transition-colors [font-family:var(--pf-font-body)]"
             style={{

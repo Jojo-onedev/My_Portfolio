@@ -40,7 +40,7 @@ const ProductPage = () => {
   const [searchParams] = useSearchParams();
   const isPreview = searchParams.get('preview') === '1';
   const lang = isSupportedLang(routeLang) ? routeLang : (i18n.language?.startsWith('en') ? 'en' : 'fr');
-  const { addItem, hasItem } = useCart();
+  const { addItem, hasItem, openCart } = useCart();
 
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -709,7 +709,10 @@ const ProductPage = () => {
 
                   <button
                     type="button"
-                    onClick={() => addItem(product)}
+                    onClick={() => {
+                      addItem(product);
+                      openCart();
+                    }}
                     disabled={!buyable}
                     className="mt-3 flex w-full items-center justify-center gap-2 rounded-full border px-6 py-3.5 text-[10px] font-black uppercase tracking-widest transition-colors disabled:cursor-not-allowed disabled:opacity-50 [font-family:var(--pf-font-body)]"
                     style={{
@@ -723,12 +726,13 @@ const ProductPage = () => {
                   </button>
 
                   {inCart && (
-                    <Link
-                      to={`/${lang}/panier`}
-                      className="mt-3 block text-center text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)] underline decoration-[var(--pf-line)] underline-offset-4 transition-colors hover:text-[var(--pf-red)]"
+                    <button
+                      type="button"
+                      onClick={openCart}
+                      className="mt-3 block w-full text-center text-[10px] font-bold uppercase tracking-widest [font-family:var(--pf-font-body)] text-[var(--pf-text-soft)] underline decoration-[var(--pf-line)] underline-offset-4 transition-colors hover:text-[var(--pf-red)]"
                     >
                       {t('shop.cart.viewCart')}
-                    </Link>
+                    </button>
                   )}
 
                   {purchaseError && (
@@ -761,7 +765,10 @@ const ProductPage = () => {
             <span className="text-lg font-black [font-family:var(--pf-font-display)] text-[var(--pf-text)]">{price}</span>
             <button
               type="button"
-              onClick={() => addItem(product)}
+              onClick={() => {
+                addItem(product);
+                openCart();
+              }}
               aria-label={`${inCart ? t('shop.cart.inCart') : t('shop.cart.add')} — ${product.title}`}
               className="flex h-11 w-11 flex-none items-center justify-center rounded-full border"
               style={{

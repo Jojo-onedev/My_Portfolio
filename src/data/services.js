@@ -49,7 +49,7 @@ export const SERVICES = [
         {
           question: 'Combien coûte un site vitrine ?',
           answer:
-            'Un site essentiel démarre autour de 150 000 FCFA. Une refonte ou un site plus complet se situe généralement entre 350 000 et 800 000 FCFA selon le nombre de pages, les contenus et les fonctionnalités. Chaque devis est gratuit et détaillé.',
+            'Un site essentiel démarre autour de 250 000 FCFA. Une refonte ou un site plus complet se situe généralement entre 350 000 et 900 000 FCFA selon le nombre de pages, les contenus et les fonctionnalités. Chaque devis est gratuit et détaillé.',
         },
         {
           question: 'Combien de temps faut-il ?',
@@ -111,7 +111,7 @@ export const SERVICES = [
         {
           question: 'How much does a business website cost?',
           answer:
-            'An essential website starts around XOF 150,000. A redesign or a richer website usually ranges from XOF 350,000 to 800,000 depending on pages, content and features. Every quote is free and detailed.',
+            'An essential website starts around XOF 250,000. A redesign or a richer website usually ranges from XOF 350,000 to 900,000 depending on pages, content and features. Every quote is free and detailed.',
         },
         {
           question: 'How long does it take?',

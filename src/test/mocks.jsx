@@ -1,3 +1,4 @@
+import { forwardRef } from 'react';
 import { vi } from 'vitest';
 
 // Mock EmailJS
@@ -69,6 +70,10 @@ vi.mock('framer-motion', () => ({
     div: ({ children, ...props }) => <div {...props}>{children}</div>,
     span: ({ children, ...props }) => <span {...props}>{children}</span>,
     a: ({ children, ...props }) => <a {...props}>{children}</a>,
+    aside: forwardRef(({ children, ...props }, ref) => (
+      <aside ref={ref} {...props}>{children}</aside>
+    )),
+    li: ({ children, ...props }) => <li {...props}>{children}</li>,
   },
   AnimatePresence: ({ children }) => children,
   useReducedMotion: () => false,
@@ -126,9 +131,28 @@ vi.mock('react-i18next', () => ({
           { value: 'e-commerce', label: 'Site e-commerce' },
           { value: 'autre', label: 'Autre' },
         ],
+        'header.cart': 'Panier',
+        'shop.cart.kicker': 'Panier',
+        'shop.cart.drawerTitle': 'Votre panier',
+        'shop.cart.itemsCount': '{{count}} article(s)',
+        'shop.cart.empty': 'Votre panier est vide pour le moment.',
+        'shop.cart.continue': 'Continuer mes achats',
+        'shop.cart.item': 'Article',
+        'shop.cart.bundle': 'Pack',
+        'shop.cart.remove': 'Retirer',
+        'shop.cart.removeLabel': 'Retirer {{title}} du panier',
+        'shop.cart.close': 'Fermer le panier',
+        'shop.cart.viewCart': 'Voir le panier',
+        'shop.cart.checkoutCta': 'Finaliser la commande',
+        'shop.cart.serverNote': 'Le montant final est recalculé côté serveur avant paiement.',
+        'shop.checkout.securedBy': 'Paiement sécurisé par SebPay (Mobile Money ou carte).',
       };
       if (options?.returnObjects && translations[key] !== undefined) return translations[key];
-      return translations[key] || key;
+      let value = translations[key] || key;
+      if (typeof value === 'string' && options && typeof options === 'object') {
+        value = value.replace(/\{\{(\w+)\}\}/g, (_, name) => options[name] ?? '');
+      }
+      return value;
     },
     i18n: { language: 'fr' },
   }),

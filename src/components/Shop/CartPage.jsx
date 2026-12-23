@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -23,6 +23,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const CartPage = () => {
   const { t, i18n } = useTranslation();
   const { lang: routeLang } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const lang = isSupportedLang(routeLang) ? routeLang : (i18n.language?.startsWith('en') ? 'en' : 'fr');
   const { items, count, subtotal, removeItem, clearCart } = useCart();
 
@@ -31,7 +32,10 @@ const CartPage = () => {
   const [couponStatus, setCouponStatus] = useState('idle');
   const [couponError, setCouponError] = useState('');
 
-  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  // The cart drawer links here with ?checkout=1 to jump straight to payment.
+  const [checkoutOpen, setCheckoutOpen] = useState(
+    () => searchParams.get('checkout') === '1' && items.length > 0
+  );
   const [buyerName, setBuyerName] = useState('');
   const [buyerEmail, setBuyerEmail] = useState('');
   const [emailError, setEmailError] = useState('');
@@ -93,6 +97,16 @@ const CartPage = () => {
       setCoupon(null);
       setCouponStatus('error');
       setCouponError(err.message || t('shop.coupon.invalid'));
+    }
+  };
+
+  const closeCheckout = () => {
+    if (buying) return;
+    setCheckoutOpen(false);
+    if (searchParams.has('checkout')) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('checkout');
+      setSearchParams(next, { replace: true });
     }
   };
 
@@ -410,9 +424,7 @@ const CartPage = () => {
           <div
             className="absolute inset-0"
             style={{ background: 'rgba(10, 10, 10, 0.55)', backdropFilter: 'blur(6px)' }}
-            onClick={() => {
-              if (!buying) setCheckoutOpen(false);
-            }}
+            onClick={closeCheckout}
             aria-hidden="true"
           />
 
@@ -429,7 +441,7 @@ const CartPage = () => {
           >
             <button
               type="button"
-              onClick={() => setCheckoutOpen(false)}
+              onClick={closeCheckout}
               disabled={buying}
               aria-label={t('shop.checkout.close')}
               className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full border transition-colors disabled:opacity-40"

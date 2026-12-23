@@ -406,6 +406,9 @@
       "add": "Add to cart",
       "inCart": "In cart",
       "viewCart": "View cart",
+      "drawerTitle": "Your cart",
+      "close": "Close cart",
+      "checkoutCta": "Complete your order",
       "checkoutTitle": "Complete your order",
       "checkoutSubtitle": "Your details are only used to send you access after payment.",
       "serverNote": "The final amount is recalculated server-side before payment."

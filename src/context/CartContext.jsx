@@ -14,6 +14,7 @@ const CartContext = createContext(null);
 
 export function CartProvider({ children }) {
   const [items, setItems] = useState(() => readStoredCart());
+  const [isOpen, setIsOpen] = useState(false);
 
   useEffect(() => {
     writeStoredCart(null, items);
@@ -46,6 +47,14 @@ export function CartProvider({ children }) {
     setItems([]);
   }, []);
 
+  const openCart = useCallback(() => {
+    setIsOpen(true);
+  }, []);
+
+  const closeCart = useCallback(() => {
+    setIsOpen(false);
+  }, []);
+
   const hasItem = useCallback(
     (id) => items.some((item) => item.id === String(id || '')),
     [items]
@@ -56,12 +65,15 @@ export function CartProvider({ children }) {
       items,
       count: cartCount(items),
       subtotal: cartTotal(items),
+      isOpen,
       addItem,
       removeItem,
       clearCart,
       hasItem,
+      openCart,
+      closeCart,
     }),
-    [items, addItem, removeItem, clearCart, hasItem]
+    [items, isOpen, addItem, removeItem, clearCart, hasItem, openCart, closeCart]
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
@@ -75,10 +87,13 @@ export function useCart() {
       items: [],
       count: 0,
       subtotal: 0,
+      isOpen: false,
       addItem: () => {},
       removeItem: () => {},
       clearCart: () => {},
       hasItem: () => false,
+      openCart: () => {},
+      closeCart: () => {},
     };
   }
   return context;

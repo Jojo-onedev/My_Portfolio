@@ -26,7 +26,7 @@ export const ESTIMATOR_TYPES = [
   {
     id: 'e-commerce',
     contactType: 'e-commerce',
-    base: 450000,
+    base: 600000,
     days: [21, 40],
     fr: {
       label: 'Boutique en ligne',
@@ -40,7 +40,7 @@ export const ESTIMATOR_TYPES = [
   {
     id: 'application-web',
     contactType: 'application-web',
-    base: 600000,
+    base: 900000,
     days: [30, 60],
     fr: {
       label: 'Application web sur mesure',
@@ -54,7 +54,7 @@ export const ESTIMATOR_TYPES = [
   {
     id: 'refonte',
     contactType: 'refonte',
-    base: 300000,
+    base: 350000,
     days: [14, 28],
     fr: {
       label: 'Refonte / Modernisation',
@@ -68,7 +68,7 @@ export const ESTIMATOR_TYPES = [
   {
     id: 'outil-sur-mesure',
     contactType: 'autre',
-    base: 500000,
+    base: 600000,
     days: [25, 50],
     fr: {
       label: 'Outil sur mesure / Autre',
@@ -233,7 +233,9 @@ export function computeEstimate({
     optionsTotal,
     subtotal: baseSubtotal,
     total,
-    rangeMin: roundTo(total * 0.9),
+    // The displayed floor matches the public "from" price; the ceiling leaves
+    // room for the adjustments discussed once the exact scope is known.
+    rangeMin: roundTo(total),
     rangeMax: roundTo(total * 1.15),
     daysMin,
     daysMax,

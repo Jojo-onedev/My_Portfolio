@@ -17,6 +17,7 @@ import { Analytics } from '@vercel/analytics/react';
 import { SpeedInsights } from '@vercel/speed-insights/react';
 import GoogleAnalytics from './components/Analytics/GoogleAnalytics';
 import ConsentBanner from './components/Consent/ConsentBanner';
+import CartDrawer from './components/Shop/CartDrawer';
 import SEO from './components/SEO/SEO';
 import { getPreferredLang, isSupportedLang, localizePath } from './utils/i18nRouting';
 import { getAnalyticsConsent, subscribeConsent } from './utils/consent';
@@ -225,6 +226,7 @@ function App() {
         </>
       )}
       <GoogleAnalytics consent={analyticsConsent} />
+      <CartDrawer />
       <ConsentBanner />
     </div>
   );
