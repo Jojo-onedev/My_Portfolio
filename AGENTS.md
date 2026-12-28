@@ -52,7 +52,9 @@ Ce fichier sert de mémoire persistante entre les sessions. Le tenir à jour qua
 - [ ] Vercel : protection des déploiements preview, séparation des variables dev/preview/prod.
 - [ ] Sauvegardes Supabase documentées + test de restauration ; procédure de rotation des secrets.
 - [ ] (Option) `Cross-Origin-Resource-Policy`, resserrer `img-src` si des domaines externes ne servent plus.
-- [ ] Surveiller les 7 vulnérabilités modérées restantes (`i18next`, `@tailwindcss/typography`/`postcss-selector-parser`, etc.) ; leurs corrections actuelles demandent des mises à jour majeures (`npm audit fix --force`), à planifier avec tests.
+- [x] `es-toolkit` (transitif via `recharts`) mis à jour 1.45.1 → 1.54.0 dans `package-lock.json` (2026-12-28) suite à l'avis high GHSA-mc5p-3gj7-h877 ; `npm audit --omit=dev --audit-level=high` repasse au vert.
+- [ ] Surveiller les 3 vulnérabilités modérées restantes (`i18next`, `@tailwindcss/typography`/`postcss-selector-parser`) ; leurs corrections actuelles demandent des mises à jour majeures (`npm audit fix --force`), à planifier avec tests.
+- [ ] Alerte axios CVE-2026-139876 : concernait `main` uniquement (axios 1.15.0, absent de `version-1.0.3`) ; PR Dependabot `dependabot/npm_and_yarn/axios-1.22.0` (1.15.0 → 1.22.0) à merger sur GitHub par l'utilisateur.
 
 ### Lot 8 — Fonctionnalités publiques & admin (fait le 2026-12-18)
 
