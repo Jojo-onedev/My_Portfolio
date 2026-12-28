@@ -5,6 +5,7 @@ Ce fichier sert de mémoire persistante entre les sessions. Le tenir à jour qua
 ## Règles de collaboration
 
 - Branche de travail : `version-1.0.3` (ne pas changer sans demande).
+- **Masquer le nouveau look jusqu'en 2027** (décision utilisateur du 2026-12-28) : ne pas merger/fusionner `version-1.0.3` dans `main` avant 2027 ; `main` (ancien look) reste la branche de production. Les previews Vercel sont protégées par SSO (ne pas désactiver cette protection).
 - **Ne jamais pousser** (`git push`), merger ou déployer sans demande explicite de l'utilisateur.
 - Interface, messages et réponses en français.
 - Contraintes Vercel Hobby : une seule fonction serverless (`api/index.js` + `api/_routes.js`, table `ROUTES`), URLs `/api/*` inchangées, cron dans `vercel.json`, middleware SEO et sitemap conservés.
@@ -73,7 +74,7 @@ Ce fichier sert de mémoire persistante entre les sessions. Le tenir à jour qua
 - [x] Tiroir panier latéral animé : `CartDrawer.jsx` (framer-motion, glissement ressort, apparition en cascade, backdrop flouté, fermeture Échap/clic extérieur, focus piégé, `prefers-reduced-motion`), ouvert par `CartButton`, l'ajout depuis `ProductCard`/`ProductPage` et « Voir le panier » ; CTA vers `/panier?checkout=1` qui ouvre directement la modale de paiement.
 - [x] Thème clair/sombre : `data-theme` sur `<html>`, `ThemeContext` + persistance `pf-theme`, script anti-flash dans `index.html`, toggle header desktop/mobile, overrides CSS sombres en fin de `src/portfolio.css`.
 - [x] Tests : thème, panier (utils + tiroir), estimateur/cohérence tarifs, études de cas, catalogue panier, checkout panier, commandes, facture panier, routes, SEO/sitemap. Validation : `npm test` (38 fichiers / 230 tests), `npm run lint`, `npm run build`.
-- [ ] **En attente** : push, merge `version-1.0.3` → `main` et redéploiement Vercel sur demande explicite de l'utilisateur.
+- [ ] **En attente (2027)** : merge `version-1.0.3` → `main` et redéploiement Vercel reportés à 2027 pour garder le nouveau look caché (décision utilisateur du 2026-12-28) ; ne pas merger avant demande explicite.
 
 ## Backlog fonctionnalités
 
