@@ -4,7 +4,7 @@
  *
  * DATA COLLECTED:
  * - visitorId: Persistent UUID stored in localStorage (no expiration, survives browser restart)
- * - path: Current page path (e.g., "/", "/news", "/projects")
+ * - path: Current page path (e.g., "/", "/projects", "/boutique")
  * - userAgent: Full navigator.userAgent string (browser, OS, device info), truncated server-side
  * - referrer: document.referrer (previous page URL, may be empty)
  *

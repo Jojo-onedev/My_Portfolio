@@ -20,7 +20,6 @@ const SITEMAP_PAGES = [
   { rest: '/tarifs', changefreq: 'monthly', priority: '0.8' },
   { rest: '/estimation', changefreq: 'monthly', priority: '0.8' },
   { rest: '/projects', changefreq: 'weekly', priority: '0.8' },
-  { rest: '/news', changefreq: 'weekly', priority: '0.7' },
   { rest: '/boutique', changefreq: 'weekly', priority: '0.9' },
   { rest: '/cgv', changefreq: 'yearly', priority: '0.3' },
   { rest: '/mentions-legales', changefreq: 'yearly', priority: '0.3' },
@@ -77,7 +76,6 @@ export function resolvePage(pathname = '/') {
 
   const map = {
     about: 'about',
-    news: 'news',
     recherche: 'search',
     tarifs: 'pricing',
     estimation: 'estimation',
@@ -199,7 +197,7 @@ export function buildMeta(
     imageWidth: product?.image ? null : 1200,
     imageHeight: product?.image ? null : 630,
     imageAlt: product?.title || `${SITE.name} — ${SITE.jobTitle[lang]}`,
-    ogType: kind === 'product' ? 'product' : kind === 'news' ? 'article' : 'website',
+    ogType: kind === 'product' ? 'product' : 'website',
     robots: noindex ? NOINDEX_ROBOTS : INDEXABLE_ROBOTS,
     noindex,
     alternateFr: absoluteUrl(localizePath(page.rest, 'fr')),
@@ -509,7 +507,7 @@ export function buildJsonLdGraph(page, { product = null, description = '', title
     }
   }
 
-  if (kind === 'projects' || kind === 'news' || kind === 'shop') {
+  if (kind === 'projects' || kind === 'shop') {
     graph.push({
       '@type': 'CollectionPage',
       '@id': `${canonical}#collection`,
@@ -549,7 +547,6 @@ function renderMetaTags(meta) {
     `<link rel="alternate" hrefLang="fr" href="${escapeAttr(meta.alternateFr)}" />`,
     `<link rel="alternate" hrefLang="en" href="${escapeAttr(meta.alternateEn)}" />`,
     `<link rel="alternate" hrefLang="x-default" href="${escapeAttr(meta.alternateDefault)}" />`,
-    `<link rel="alternate" type="application/rss+xml" title="${escapeAttr(`${SITE.name} — Actualités`)}" href="${escapeAttr(absoluteUrl('/rss.xml'))}" />`,
     `<meta property="og:type" content="${escapeAttr(meta.ogType)}" />`,
     `<meta property="og:site_name" content="${escapeAttr(SITE.name)}" />`,
     `<meta property="og:locale" content="${meta.lang === 'en' ? 'en_US' : 'fr_FR'}" />`,

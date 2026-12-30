@@ -1,99 +1,161 @@
-import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { MenuIcon, XIcon } from '@heroicons/react/solid';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { SearchIcon } from '@heroicons/react/outline';
 import LanguageSwitcher from '../LanguageSwitcher/LanguageSwitcher';
 import ThemeToggle from '../ThemeToggle/ThemeToggle';
 import CartButton from '../Shop/CartButton';
-import { isSupportedLang, localizePath } from '../../utils/i18nRouting';
-import { SearchIcon } from '@heroicons/react/outline';
+import { isSupportedLang, localizePath, stripLangPrefix } from '../../utils/i18nRouting';
+import useNovuUnits from '../../hooks/useNovuUnits';
+
+const ArrowGlyph = () => (
+  <svg viewBox="0 0 10 10" aria-hidden="true" focusable="false">
+    <path d="M2.2 8.4 8 2.6M3.6 2.6H8V7" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+const WorkGlyph = () => (
+  <svg viewBox="0 0 10 10" aria-hidden="true" focusable="false">
+    <path d="M2 3.2h6M2 6.8h6" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+  </svg>
+);
 
 const Header = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const reduceMotion = useReducedMotion();
+  const [scrolled, setScrolled] = useState(false);
   const { t, i18n } = useTranslation();
+  const { pathname, search, hash } = useLocation();
   const { lang: routeLang } = useParams();
   const lang = isSupportedLang(routeLang) ? routeLang : (i18n.language?.startsWith('en') ? 'en' : 'fr');
+  const isHome = stripLangPrefix(pathname) === '/';
+  useNovuUnits();
+
+  const closeMenu = useCallback(() => setIsMenuOpen(false), []);
+
+  useEffect(() => {
+    let rafId = 0;
+    const update = () => {
+      rafId = 0;
+      const threshold = (window.innerHeight || 1) * 0.35;
+      setScrolled((window.scrollY || 0) > threshold);
+    };
+    const onScroll = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, []);
+
+  useEffect(() => {
+    setIsMenuOpen(false);
+  }, [pathname, search, hash]);
+
+  useEffect(() => {
+    document.body.classList.toggle('nv-menu-open', isMenuOpen);
+    window.dispatchEvent(new CustomEvent('nv:menu', { detail: { open: isMenuOpen } }));
+    if (!isMenuOpen) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') setIsMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isMenuOpen]);
+
+  useEffect(() => () => {
+    document.body.classList.remove('nv-menu-open');
+    window.dispatchEvent(new CustomEvent('nv:menu', { detail: { open: false } }));
+  }, []);
 
   const menuItems = [
-    { to: localizePath('/#hero', lang), text: t('header.home') },
-    { to: localizePath('/about', lang), text: t('header.about') },
-    { to: localizePath('/services', lang), text: t('header.services') },
-    { to: localizePath('/#projects', lang), text: t('header.projects') },
-    { to: localizePath('/boutique', lang), text: t('header.shop') },
-    { to: localizePath('/tarifs', lang), text: t('header.pricing') },
-    { to: localizePath('/#contact', lang), text: t('header.contact') }
+    { key: 'home', to: localizePath('/', lang), label: t('header.home') },
+    { key: 'projects', to: localizePath('/projects', lang), label: t('header.projects') },
+    { key: 'services', to: localizePath('/services', lang), label: t('header.services') },
+    { key: 'about', to: localizePath('/about', lang), label: t('header.about') },
+    { key: 'shop', to: localizePath('/boutique', lang), label: t('header.shop') },
+    { key: 'pricing', to: localizePath('/tarifs', lang), label: t('header.pricing') },
+    { key: 'estimation', to: localizePath('/estimation', lang), label: t('header.estimation') },
+    { key: 'contact', to: localizePath('/#contact', lang), label: t('header.contact') },
   ];
 
-  const closeMenu = () => setIsMenuOpen(false);
+  const startTarget = localizePath('/#contact', lang);
+  const workTarget = localizePath(isHome ? '/#projects' : '/projects', lang);
 
   return (
-    <header className="portfolio-header">
-      <nav className="portfolio-nav" aria-label={t('header.navigation')}>
-        <Link to={localizePath('/', lang)} className="portfolio-wordmark" onClick={closeMenu}>
+    <>
+      <header className={`nv-nav${scrolled ? ' is-scrolled' : ''}${isMenuOpen ? ' is-menu-open' : ''}`}>
+        <Link className="nv-nav-mini" to={localizePath('/', lang)} onClick={closeMenu}>
           jonathan<span>.</span>
         </Link>
 
-        <div className="portfolio-nav-links">
-          {menuItems.map((item) => (
-            <Link key={item.to} to={item.to}>{item.text}</Link>
-          ))}
-        </div>
+        <Link className="nv-nav-pill nv-nav-pill--left" to={startTarget} onClick={closeMenu}>
+          <span>{t('header.startProject')}</span>
+          <span className="nv-pill-circle" aria-hidden="true"><ArrowGlyph /></span>
+        </Link>
 
-        <div className="portfolio-nav-actions">
-          <Link
-            to={localizePath('/recherche', lang)}
-            className="portfolio-nav-search"
-            aria-label={t('header.search')}
-            title={t('header.search')}
-            onClick={closeMenu}
-          >
-            <SearchIcon aria-hidden="true" />
-          </Link>
-          <CartButton />
-          <ThemeToggle />
-          <LanguageSwitcher />
-          <Link className="portfolio-nav-cta" to={localizePath('/#contact', lang)}>{t('header.cta')}</Link>
-          <button
-            type="button"
-            className="portfolio-menu-toggle"
-            aria-label={isMenuOpen ? t('header.closeMenu') : t('header.openMenu')}
-            aria-expanded={isMenuOpen}
-            aria-controls="portfolio-mobile-menu"
-            onClick={() => setIsMenuOpen((open) => !open)}
-          >
-            {isMenuOpen
-              ? <XIcon aria-hidden="true" />
-              : <MenuIcon aria-hidden="true" />}
-          </button>
-        </div>
-      </nav>
+        <p className="nv-nav-label">{t('header.menuRole')}</p>
 
-      <AnimatePresence>
-        {isMenuOpen && (
-          <motion.div
-            id="portfolio-mobile-menu"
-            className="portfolio-mobile-menu"
-            initial={reduceMotion ? false : { opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={reduceMotion ? undefined : { opacity: 0, y: -8 }}
-          >
-            {menuItems.map((item) => (
-              <Link key={item.to} to={item.to} onClick={closeMenu}>{item.text}</Link>
+        <Link className="nv-nav-pill nv-nav-pill--right" to={workTarget} onClick={closeMenu}>
+          <span>{t('header.viewWork')}</span>
+          <span className="nv-pill-circle" aria-hidden="true"><WorkGlyph /></span>
+        </Link>
+
+        <button
+          type="button"
+          className="nv-nav-menu-btn"
+          aria-label={isMenuOpen ? t('header.closeMenu') : t('header.openMenu')}
+          aria-expanded={isMenuOpen}
+          aria-controls="nv-menu"
+          onClick={() => setIsMenuOpen((open) => !open)}
+        >
+          <span className="nv-nav-bars" aria-hidden="true"><i /><i /><i /></span>
+        </button>
+      </header>
+
+      <div id="nv-menu" className={`nv-menu${isMenuOpen ? ' is-open' : ''}`} aria-hidden={!isMenuOpen}>
+        <div className="nv-menu-inner">
+          <p className="nv-menu-role">{t('novu.role')}</p>
+          <nav className="nv-menu-nav" aria-label={t('header.navigation')}>
+            {menuItems.map((item, index) => (
+              <Link
+                key={item.key}
+                to={item.to}
+                className="nv-menu-link"
+                style={{ '--i': index }}
+                onClick={closeMenu}
+                tabIndex={isMenuOpen ? 0 : -1}
+              >
+                <span className="nv-menu-num">{String(index + 1).padStart(2, '0')}</span>
+                <span className="nv-menu-text">{item.label}</span>
+              </Link>
             ))}
-            <Link to={localizePath('/recherche', lang)} onClick={closeMenu}>{t('header.search')}</Link>
-            <Link to={localizePath('/estimation', lang)} onClick={closeMenu}>{t('header.estimation')}</Link>
-            <Link to={localizePath('/panier', lang)} onClick={closeMenu}>{t('header.cart')}</Link>
-            <Link to={localizePath('/news', lang)} onClick={closeMenu}>{t('header.news')}</Link>
-            <div className="portfolio-mobile-actions">
-              <LanguageSwitcher />
-              <ThemeToggle />
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </header>
+          </nav>
+          <div className="nv-menu-tools">
+            <Link
+              to={localizePath('/recherche', lang)}
+              className="nv-menu-search"
+              aria-label={t('header.search')}
+              title={t('header.search')}
+              onClick={closeMenu}
+              tabIndex={isMenuOpen ? 0 : -1}
+            >
+              <SearchIcon aria-hidden="true" />
+              <span>{t('header.search')}</span>
+            </Link>
+            <span className="nv-menu-cart" onClick={closeMenu}>
+              <CartButton />
+            </span>
+            <ThemeToggle />
+            <LanguageSwitcher />
+          </div>
+        </div>
+      </div>
+    </>
   );
 };
 

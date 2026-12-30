@@ -67,7 +67,6 @@ export const ROUTES = {
   '/newsletter': () => import('./newsletter/_index.js'),
   '/newsletter/confirm': () => import('./newsletter/confirm/_index.js'),
   '/newsletter/unsubscribe': () => import('./newsletter/unsubscribe/_index.js'),
-  '/rss': () => import('./_rss.js'),
   '/sitemap': () => import('./_sitemap.js'),
   '/skills': () => import('./skills/_index.js'),
   '/testimonials': () => import('./testimonials/_index.js'),

@@ -38,8 +38,8 @@ describe('api router routes', () => {
     expect(resolveRoute('/api/admin/uploads/image').key).toBe('/admin/uploads/image');
   });
 
-  it('registers the contact, search, RSS and OG routes', () => {
-    for (const route of ['/contact', '/search', '/rss', '/og']) {
+  it('registers the contact, search and OG routes', () => {
+    for (const route of ['/contact', '/search', '/og']) {
       expect(ROUTES[route], route).toBeTypeOf('function');
       expect(resolveRoute(`/api${route}`).key).toBe(route);
     }

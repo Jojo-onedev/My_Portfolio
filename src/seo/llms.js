@@ -51,7 +51,6 @@ ${serviceLines('fr')}
 - [Services](${frUrl('/services')}) : création de site web, application métier, boutique en ligne, SEO technique
 - [Tarifs](${frUrl('/tarifs')}) : fourchettes indicatives par type de projet et FAQ
 - [Projets](${frUrl('/projects')}) : sélection de réalisations web et applications
-- [Actualités](${frUrl('/news')}) : veille et articles sur le développement web et le design
 - [Boutique](${frUrl('/boutique')}) : formations et ressources numériques
 - [Version anglaise](${enUrl('/')}) : English version of the site
 
@@ -74,7 +73,6 @@ ${serviceLines('en')}
 - [Services](${enUrl('/services')})
 - [Pricing](${enUrl('/tarifs')})
 - [Projects](${enUrl('/projects')})
-- [News](${enUrl('/news')})
 - [Shop](${enUrl('/boutique')})
 
 ## Informations légales
@@ -177,8 +175,6 @@ ${faqLines('en')}
 - Pricing EN : ${enUrl('/tarifs')}
 - Projets FR : ${frUrl('/projects')}
 - Projets EN : ${enUrl('/projects')}
-- Actualités FR : ${frUrl('/news')}
-- Actualités EN : ${enUrl('/news')}
 - Boutique FR : ${frUrl('/boutique')}
 - Boutique EN : ${enUrl('/boutique')}
 

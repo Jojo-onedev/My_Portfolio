@@ -3,7 +3,7 @@
 > Jonathan Bationo est développeur web et designer indépendant basé à Réo, Burkina Faso. Il conçoit des sites web, applications et outils numériques sur mesure pour les PME, entreprises et particuliers. Cette page rassemble les informations factuelles utiles aux moteurs de réponse et aux modèles de langage.
 
 - Nom : Jonathan Bationo
-- Métier : Développeur web & designer / Web developer & designer
+- Métier : Digital Problem Solver / Digital Problem Solver
 - Site : https://bationojonathan.me
 - E-mail : bationojonathan5@gmail.com
 - Téléphone / WhatsApp : +226 64 74 02 66 (https://wa.me/22664740266)
@@ -11,7 +11,7 @@
 - Langues de travail : français, anglais
 - Zone d'intervention : Burkina Faso, Afrique de l'Ouest, Afrique francophone, Europe
 - Tarifs : Sur devis (devis gratuit)
-- Dernière mise à jour : 2026-12-10
+- Dernière mise à jour : 2026-12-29
 
 ## Services
 
@@ -116,14 +116,12 @@ Courses and resources are purchased online through SebPay (Mobile Money or bank 
 - Pricing EN : https://bationojonathan.me/en/tarifs
 - Projets FR : https://bationojonathan.me/fr/projects
 - Projets EN : https://bationojonathan.me/en/projects
-- Actualités FR : https://bationojonathan.me/fr/news
-- Actualités EN : https://bationojonathan.me/en/news
 - Boutique FR : https://bationojonathan.me/fr/boutique
 - Boutique EN : https://bationojonathan.me/en/boutique
 
 ## Informations légales
 
-- Éditeur : Jonathan Bationo, Développeur web & designer, Burkina Faso.
+- Éditeur : Jonathan Bationo, Digital Problem Solver, Burkina Faso.
 - Hébergeur : Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, États-Unis.
 - Mentions légales : https://bationojonathan.me/fr/mentions-legales
 - CGV : https://bationojonathan.me/fr/cgv

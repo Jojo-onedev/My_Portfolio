@@ -20,7 +20,6 @@
     { "source": "/tarifs", "destination": "/fr/tarifs", "permanent": true },
     { "source": "/estimation", "destination": "/fr/estimation", "permanent": true },
     { "source": "/panier", "destination": "/fr/panier", "permanent": true },
-    { "source": "/news", "destination": "/fr/news", "permanent": true },
     { "source": "/recherche", "destination": "/fr/recherche", "permanent": true },
     { "source": "/boutique", "destination": "/fr/boutique", "permanent": true },
     { "source": "/boutique/:slug", "destination": "/fr/boutique/:slug", "permanent": true },
@@ -32,10 +31,6 @@
     {
       "source": "/sitemap.xml",
       "destination": "/api/index?__path=/api/sitemap"
-    },
-    {
-      "source": "/rss.xml",
-      "destination": "/api/index?__path=/api/rss"
     },
     {
       "source": "/api/:path*",
@@ -89,13 +84,6 @@
       "headers": [
         { "key": "Content-Type", "value": "application/xml; charset=utf-8" },
         { "key": "Cache-Control", "value": "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400" }
-      ]
-    },
-    {
-      "source": "/rss.xml",
-      "headers": [
-        { "key": "Content-Type", "value": "application/rss+xml; charset=utf-8" },
-        { "key": "Cache-Control", "value": "public, max-age=0, s-maxage=1800, stale-while-revalidate=86400" }
       ]
     },
     {

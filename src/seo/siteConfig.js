@@ -7,23 +7,23 @@
  * everywhere (client, edge runtime, Node scripts).
  */
 
-export const LAST_UPDATED = '2026-12-10';
+export const LAST_UPDATED = '2026-12-29';
 
 export const SITE = {
   url: 'https://bationojonathan.me',
   name: 'Jonathan Bationo',
   alternateName: 'Jonathan BATIONO',
   jobTitle: {
-    fr: 'Développeur web & designer',
-    en: 'Web developer & designer',
+    fr: 'Digital Problem Solver',
+    en: 'Digital Problem Solver',
   },
   title: {
-    fr: 'Jonathan Bationo | Développeur web & designer',
-    en: 'Jonathan Bationo | Web developer & designer',
+    fr: 'Jonathan Bationo | Digital Problem Solver',
+    en: 'Jonathan Bationo | Digital Problem Solver',
   },
   description: {
-    fr: 'Sites web, applications et outils numériques sur mesure pour les PME, entreprises et particuliers. Basé au Burkina Faso, disponible à distance.',
-    en: 'Custom websites, applications and digital tools for SMEs, businesses and individuals. Based in Burkina Faso, available remotely.',
+    fr: 'Je transforme vos problèmes métier en solutions digitales : sites web, applications, boutiques et automatisations sur mesure. Basé au Burkina Faso, disponible à distance.',
+    en: 'I turn business problems into digital solutions: custom websites, applications, online stores and automations. Based in Burkina Faso, available remotely.',
   },
   email: 'bationojonathan5@gmail.com',
   phone: '+22664740266',
@@ -247,18 +247,6 @@ export const PAGE_COPY = {
       title: 'My cart',
       description: 'Your cart of online courses and digital resources.',
       noindex: true,
-    },
-  },
-  news: {
-    fr: {
-      title: 'Actualités & veille tech',
-      description:
-        "Articles, veille et retours d'expérience sur le développement web, React, le design et les outils numériques.",
-    },
-    en: {
-      title: 'News & tech watch',
-      description:
-        'Articles, watchlist and field notes about web development, React, design and digital tools.',
     },
   },
   shop: {
