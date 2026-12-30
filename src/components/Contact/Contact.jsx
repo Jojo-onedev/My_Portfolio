@@ -6,7 +6,7 @@ import { ESTIMATE_DRAFT_KEY } from '../../data/estimator';
 const WHATSAPP_NUMBER = '22664740266';
 const DEFAULT_EMAIL = 'bationojonathan5@gmail.com';
 
-const Contact = () => {
+const Contact = ({ sectionId = 'contact' }) => {
   const { t, i18n } = useTranslation();
   const [formData, setFormData] = useState({
     name: '',
@@ -226,7 +226,7 @@ const Contact = () => {
   };
 
   return (
-    <section id="contact" className="portfolio-contact">
+    <section id={sectionId} className="portfolio-contact">
       <div className="portfolio-container">
         <ParticleWord word="CONTACT" className="portfolio-section-word" />
         <div className="portfolio-contact-layout">

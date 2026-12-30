@@ -97,13 +97,6 @@ function pageEntries(lang) {
     },
     {
       type: 'page',
-      title: copy('news').title || (english ? 'News' : 'Actualités'),
-      description: copy('news').description || '',
-      url: localizePath('/news', lang),
-      keywords: 'blog articles veille tech',
-    },
-    {
-      type: 'page',
       title: copy('shop').title || (english ? 'Shop' : 'Boutique'),
       description: copy('shop').description || '',
       url: localizePath('/boutique', lang),

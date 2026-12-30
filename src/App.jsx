@@ -2,15 +2,11 @@ import React, { Suspense, useEffect, useState } from 'react';
 import { Routes, Route, Navigate, Outlet, useLocation, useParams } from 'react-router-dom';
 import { I18nextProvider } from 'react-i18next';
 import Header from './components/Header/Header';
-import Hero from './components/Hero/Hero';
-import About from './components/About/About';
 import AboutPage from './components/About/AboutPage';
 import Projects from './components/Projects/Projects';
-import Skills from './components/Skills/Skills';
-import Contact from './components/Contact/Contact';
 import Footer from './components/Footer/Footer';
 import Loader from './components/Loader/Loader';
-import Testimonials from './components/Testimonials/Testimonials';
+import NovuHome from './components/HomeNovu/NovuHome';
 import { AdminAuthProvider } from './context/AdminAuthContext';
 import { useTranslation } from 'react-i18next';
 import { Analytics } from '@vercel/analytics/react';
@@ -18,11 +14,9 @@ import { SpeedInsights } from '@vercel/speed-insights/react';
 import GoogleAnalytics from './components/Analytics/GoogleAnalytics';
 import ConsentBanner from './components/Consent/ConsentBanner';
 import CartDrawer from './components/Shop/CartDrawer';
-import SEO from './components/SEO/SEO';
-import { getPreferredLang, isSupportedLang, localizePath } from './utils/i18nRouting';
+import { getPreferredLang, isSupportedLang, localizePath, stripLangPrefix } from './utils/i18nRouting';
 import { getAnalyticsConsent, subscribeConsent } from './utils/consent';
 
-const News = React.lazy(() => import('./components/News/News'));
 const NotFound = React.lazy(() => import('./components/NotFound/NotFound'));
 const AdminLogin = React.lazy(() => import('./components/Admin/Login/AdminLogin'));
 const AdminLayout = React.lazy(() => import('./components/Admin/Layout/AdminLayout'));
@@ -67,6 +61,20 @@ const ScrollToTop = () => {
     window.scrollTo(0, 0);
   }, [pathname, hash]);
   return null;
+};
+
+const PublicLayout = () => {
+  const { pathname } = useLocation();
+  const isHome = stripLangPrefix(pathname) === '/';
+  return (
+    <>
+      <Header />
+      <div className={`pf-public-main${isHome ? ' pf-public-main--home' : ''}`}>
+        <Outlet />
+      </div>
+      <Footer />
+    </>
+  );
 };
 
 const LanguageLayout = () => {
@@ -154,7 +162,6 @@ function App() {
           <Route path="/about" element={<Navigate to={localizePath('/about', getPreferredLang())} replace />} />
           <Route path="/projects" element={<Navigate to={localizePath('/projects', getPreferredLang())} replace />} />
           <Route path="/projects/:slug" element={<LegacyPathRedirect base="/projects" />} />
-          <Route path="/news" element={<Navigate to={localizePath('/news', getPreferredLang())} replace />} />
           <Route path="/recherche" element={<Navigate to={localizePath('/recherche', getPreferredLang())} replace />} />
           <Route path="/search" element={<Navigate to={localizePath('/recherche', getPreferredLang())} replace />} />
           <Route path="/boutique" element={<Navigate to={localizePath('/boutique', getPreferredLang())} replace />} />
@@ -168,36 +175,28 @@ function App() {
           <Route path="/confidentialite" element={<Navigate to={localizePath('/confidentialite', getPreferredLang())} replace />} />
 
           <Route path="/:lang" element={<LanguageLayout />}>
-            <Route index element={
-              <>
-                <SEO keywords="Jonathan BATIONO, développeur web, designer, portfolio, react, developpement web" />
-                <Header />
-                {settingsLoading || settings.show_hero !== false ? <Hero /> : null}
-                {settingsLoading || settings.show_about !== false ? <About /> : null}
-                {settingsLoading || settings.show_skills !== false ? <Skills /> : null}
-                {settingsLoading || settings.show_projects !== false ? <Projects /> : null}
-                {settingsLoading || settings.show_testimonials !== false ? <Testimonials /> : null}
-                {settingsLoading || settings.show_contact !== false ? <Contact /> : null}
-                <Footer />
-              </>
-            } />
-            <Route path="news" element={<><Header /><News /><Footer /></>} />
-            <Route path="recherche" element={<><Header /><SearchPage /><Footer /></>} />
-            <Route path="projects" element={<><Header /><Projects archive /><Footer /></>} />
-            <Route path="projects/:slug" element={<><Header /><ProjectCaseStudy /><Footer /></>} />
-            <Route path="estimation" element={<><Header /><EstimatorPage /><Footer /></>} />
-            <Route path="panier" element={<><Header /><CartPage /><Footer /></>} />
-            <Route path="about" element={<><Header /><AboutPage /><Footer /></>} />
-            <Route path="services" element={<><Header /><ServicesPage /><Footer /></>} />
-            <Route path="services/:slug" element={<><Header /><ServicePage /><Footer /></>} />
-            <Route path="tarifs" element={<><Header /><PricingPage /><Footer /></>} />
-            <Route path="boutique" element={<><Header /><ShopPage /><Footer /></>} />
-            <Route path="boutique/succes" element={<><Header /><CheckoutSuccess /><Footer /></>} />
-            <Route path="boutique/:slug" element={<><Header /><ProductPage /><Footer /></>} />
-            <Route path="cgv" element={<><Header /><LegalPage doc="cgv" /><Footer /></>} />
-            <Route path="mentions-legales" element={<><Header /><LegalPage doc="mentions" /><Footer /></>} />
-            <Route path="confidentialite" element={<><Header /><LegalPage doc="privacy" /><Footer /></>} />
-            <Route path="*" element={<NotFound />} />
+            <Route element={<PublicLayout />}>
+              <Route
+                index
+                element={<NovuHome settings={settings} settingsLoading={settingsLoading} />}
+              />
+              <Route path="recherche" element={<SearchPage />} />
+              <Route path="projects" element={<Projects archive />} />
+              <Route path="projects/:slug" element={<ProjectCaseStudy />} />
+              <Route path="estimation" element={<EstimatorPage />} />
+              <Route path="panier" element={<CartPage />} />
+              <Route path="about" element={<AboutPage />} />
+              <Route path="services" element={<ServicesPage />} />
+              <Route path="services/:slug" element={<ServicePage />} />
+              <Route path="tarifs" element={<PricingPage />} />
+              <Route path="boutique" element={<ShopPage />} />
+              <Route path="boutique/succes" element={<CheckoutSuccess />} />
+              <Route path="boutique/:slug" element={<ProductPage />} />
+              <Route path="cgv" element={<LegalPage doc="cgv" />} />
+              <Route path="mentions-legales" element={<LegalPage doc="mentions" />} />
+              <Route path="confidentialite" element={<LegalPage doc="privacy" />} />
+              <Route path="*" element={<NotFound />} />
+            </Route>
           </Route>
 
           <Route path="/admin/login" element={<AdminLogin />} />

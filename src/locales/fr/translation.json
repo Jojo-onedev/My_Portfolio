@@ -7,7 +7,6 @@
     "shop": "Boutique",
     "pricing": "Tarifs",
     "skills": "Compétences",
-    "news": "Actualités",
     "contact": "Contact",
     "search": "Recherche",
     "cta": "Devis gratuit",
@@ -19,7 +18,10 @@
     "themeToLight": "Activer le thème clair",
     "estimation": "Estimation",
     "cart": "Panier",
-    "openCart": "Ouvrir le panier"
+    "openCart": "Ouvrir le panier",
+    "startProject": "Démarrer un projet",
+    "viewWork": "Voir mes projets",
+    "menuRole": "Digital Problem Solver"
   },
   "hero": {
     "role": "Developpeur web & Designer",
@@ -138,6 +140,142 @@
     "terms": "CGV",
     "privacy": "Confidentialité",
     "cookies": "Cookies"
+  },
+  "novu": {
+    "role": "Digital Problem Solver",
+    "hero": {
+      "wordmarkFirst": "Jonathan",
+      "wordmarkLast": "BATIONO",
+      "wordmarkAria": "Jonathan Bationo",
+      "tag": "DPS—2026.",
+      "block1": ["**JE TRANSFORME VOS**", "PROBLÈMES MÉTIER", "EN SOLUTIONS DIGITALES."],
+      "block2": ["**DIGITAL PROBLEM SOLVER**", "SITE · APPLICATION", "BOUTIQUE · AUTOMATISATION"],
+      "subtitle": "J’écoute, je comprends le quotidien de votre entreprise, puis je conçois l’outil digital qui le simplifie : site, application, boutique ou automatisation.",
+      "ctaPrimary": "Parlons de votre problème",
+      "ctaSecondary": "Voir mes projets"
+    },
+    "story": {
+      "aria": "Notre méthode",
+      "panels": [
+        {
+          "label": "01 /",
+          "lines": ["COMPRENDRE", "LE PROBLÈME"],
+          "paragraph": "Vous vivez un problème qui freine votre activité. Je l’écoute et je le cadre pour comprendre votre quotidien.",
+          "highlight": "Je l’écoute"
+        },
+        {
+          "label": "02 /",
+          "lines": ["CONCEVOIR", "LA SOLUTION"],
+          "paragraph": "Je transforme ce problème en outil digital utile : site, application, boutique ou automatisation sur mesure.",
+          "highlight": "outil digital utile"
+        },
+        {
+          "label": "03 /",
+          "lines": ["LIVRER", "ET FAIRE ÉVOLUER"],
+          "paragraph": "Une solution fiable, mesurable et prête à évoluer avec votre activité, livrée avec une prise en main claire.",
+          "highlight": "fiable, mesurable"
+        }
+      ]
+    },
+    "mockup": {
+      "appName": "Espace pro",
+      "search": "Rechercher…",
+      "draftTag": "Diagnostic en cours",
+      "nav": {
+        "overview": "Vue d’ensemble",
+        "orders": "Commandes",
+        "clients": "Clients",
+        "catalog": "Catalogue",
+        "settings": "Réglages"
+      },
+      "overview": "Vue d’ensemble",
+      "period": "7 derniers jours",
+      "newAction": "Nouveau",
+      "kpis": [
+        { "label": "Chiffre d’affaires", "value": "4,8 M", "unit": "FCFA", "delta": "+12 %" },
+        { "label": "Commandes", "value": "128", "unit": "ce mois", "delta": "+8 %" },
+        { "label": "Clients actifs", "value": "342", "unit": "suivis", "delta": "+24 %" }
+      ],
+      "chart": { "title": "Ventes hebdomadaires", "legend": "Encaissé", "legendAlt": "Objectif" },
+      "breakdown": {
+        "title": "Répartition",
+        "items": [
+          { "label": "Site vitrine", "value": "42 %" },
+          { "label": "Application", "value": "34 %" },
+          { "label": "Boutique", "value": "24 %" }
+        ]
+      },
+      "activity": {
+        "title": "Dernières commandes",
+        "all": "Tout voir",
+        "statuses": { "paid": "Payé", "progress": "En cours", "done": "Livré" },
+        "rows": [
+          { "name": "Awa T.", "detail": "Site vitrine · 150 000 FCFA", "status": "paid" },
+          { "name": "Kader O.", "detail": "Boutique · 240 000 FCFA", "status": "progress" },
+          { "name": "Mariam S.", "detail": "Application · 450 000 FCFA", "status": "done" }
+        ]
+      },
+      "notify": { "label": "Nouvelle commande", "value": "+25 000 FCFA" },
+      "live": "Solution en ligne",
+      "chip": { "label": "Temps gagné", "value": "6 h / semaine" }
+    },
+    "bar": {
+      "method": "NOTRE MÉTHODE",
+      "nextStep": "Étape suivante",
+      "press": "APPUYEZ",
+      "switch": "POUR DÉFILER",
+      "key": "ESPACE",
+      "index": "VOIR LES PROJETS",
+      "dotsLabel": "Progression"
+    },
+    "sections": {
+      "projectsLabel": "04 /",
+      "projectsTitle": ["MES", "RÉALISATIONS"],
+      "projectsCta": "Voir tous les projets",
+      "aboutLabel": "05 /",
+      "aboutTitle": ["À PROPOS", "DE MOI"],
+      "expertiseLabel": "06 /",
+      "expertiseTitle": ["CE QUE JE", "CONSTRUIS"],
+      "voicesLabel": "07 /",
+      "voicesTitle": ["ILS EN", "PARLENT"],
+      "frictionLabel": "FREINS",
+      "expertiseCta": "Découvrir mes services",
+      "contactLabel": "08 /"
+    },
+    "services": [
+      {
+        "number": "01",
+        "title": "Site vitrine",
+        "description": "Un site clair, rapide et pensé pour présenter votre activité et donner envie de vous contacter."
+      },
+      {
+        "number": "02",
+        "title": "Application métier",
+        "description": "Un outil sur mesure qui remplace vos fichiers dispersés et simplifie vos tâches quotidiennes."
+      },
+      {
+        "number": "03",
+        "title": "Boutique en ligne",
+        "description": "Une boutique fiable et fluide pour vendre vos produits et suivre vos commandes sereinement."
+      },
+      {
+        "number": "04",
+        "title": "Automatisation",
+        "description": "Des parcours et intégrations qui réduisent les saisies manuelles et libèrent votre temps."
+      }
+    ],
+    "contact": {
+      "title": "PARLONS DE",
+      "titleAccent": "VOTRE PROBLÈME."
+    },
+    "footer": {
+      "quote": ["JE CONÇOIS, JE DÉVELOPPE,", "JE LIVRE.", "VOUS AVANCEZ."],
+      "manifest": "Jonathan Bationo - Digital Problem Solver",
+      "connect": ["TRAVAILLONS", "ENSEMBLE."],
+      "explore": "Explorer",
+      "offers": "Solutions",
+      "stay": "Rester en contact"
+    }
   },
   "home": {
     "hero": {

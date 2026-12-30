@@ -69,10 +69,9 @@ describe('resolvePage', () => {
     expect(meta.imageHeight).toBe(630);
   });
 
-  it('adds the RSS alternate link to injected metadata', () => {
-    const html = injectMeta('<head><!--seo:start--><!--seo:end--></head>', buildMeta('/fr/news'));
-    expect(html).toContain('type="application/rss+xml"');
-    expect(html).toContain(`${SITE.url}/rss.xml`);
+  it('marks the removed news page as not found', () => {
+    expect(resolvePage('/fr/news')).toMatchObject({ kind: 'notfound' });
+    expect(resolvePage('/news')).toMatchObject({ kind: 'notfound' });
   });
 
   it('defaults to French for unprefixed paths', () => {

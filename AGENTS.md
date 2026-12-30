@@ -4,8 +4,8 @@ Ce fichier sert de mémoire persistante entre les sessions. Le tenir à jour qua
 
 ## Règles de collaboration
 
-- Branche de travail : `version-1.0.3` (ne pas changer sans demande).
-- **Masquer le nouveau look jusqu'en 2027** (décision utilisateur du 2026-12-28) : ne pas merger/fusionner `version-1.0.3` dans `main` avant 2027 ; `main` (ancien look) reste la branche de production. Les previews Vercel sont protégées par SSO (ne pas désactiver cette protection).
+- Branche de travail : `feature/accueil-novu` (ne pas changer sans demande).
+- **Masquer le nouveau look jusqu'en 2027** (décision utilisateur du 2026-12-28) : ne pas merger/fusionner `feature/accueil-novu` ni `version-1.0.3` dans `main` avant 2027 ; `main` (ancien look) reste la branche de production. Les previews Vercel sont protégées par SSO (ne pas désactiver cette protection).
 - **Ne jamais pousser** (`git push`), merger ou déployer sans demande explicite de l'utilisateur.
 - Interface, messages et réponses en français.
 - Contraintes Vercel Hobby : une seule fonction serverless (`api/index.js` + `api/_routes.js`, table `ROUTES`), URLs `/api/*` inchangées, cron dans `vercel.json`, middleware SEO et sitemap conservés.
@@ -20,6 +20,15 @@ Ce fichier sert de mémoire persistante entre les sessions. Le tenir à jour qua
 - Dashboard admin : analytics (visites, uniques, pages, pays, villes, référents, appareils, navigateurs, systèmes), boutique, actions, filtres 7/30/90 j, RPC optionnelle `supabase/dashboard_analytics.sql` + fallback JS jusqu'à 50 000 visites.
 - Uploads d'images admin (bucket public `portfolio-images`), sécurité (passkeys, sessions, RGPD, consentement, Telegram, versionnage CGV).
 - Plusieurs commits locaux peuvent être en attente de push : vérifier `git status` / `git log origin/version-1.0.3..HEAD`.
+
+## Refonte Novu — accueil (fusionnée dans `version-1.0.3` le 2026-12-30, non poussée)
+
+- Accueil Novu : DA ivoire `#f4f4f6` / encre `#19050a` / bordeaux `#871a1a`, polices Archivo + Outfit locales (`public/fonts/`), Lenis bundlé, header/footer flottants, thème clair/sombre via variables CSS, traductions `novu.*` (FR/EN).
+- Scène hero : maquette de tableau de bord en HTML/CSS/SVG (`src/components/HomeNovu/NovuMockup.jsx`, styles `.nv-mockup*` dans `src/styles/novu.css`) qui s'assemble au scroll (pièces dispersées → cadre pointillé « diagnostic » → assemblage → état « en ligne »). transforms/variables (`--dx/--dy`, `--r`, `--s`, `--draft`, `--solid`, `--grow`, `--draw`) pilotés dans la rAF de `NovuStage.jsx` ; **l'ancien canvas `novuScene.js` a été supprimé**. Repli statique sur mobile et `prefers-reduced-motion`.
+- `/news` et flux RSS supprimés le 2026-12-30 (route, composant, liens header/footer, SEO/sitemap/llms, recherche, OG, API `/api/rss`, rewrite et headers `vercel.json`) ; Newsletter (`/admin/newsletter`, `/api/newsletter`) conservée.
+- Typographie et rythme (2026-12-30) : hero aéré (blocs 19,5 px, sous-texte 17,5 px, boutons 52 px), section À propos rééquilibrée (portrait aligné sur la colonne texte, marges rétablies), sous-textes de toutes les sections remontés (~15 → 17,5 px), bouton CTA du footer resserré.
+- Attention aux sélecteurs de titres/textes : `.portfolio-app h1/h2/h3` impose `Alata`/poids 400 et `.nv-home p/ul` remet `margin: 0` ; cibler `.nv-home .nv-...` (spécificité supérieure) pour les marges de paragraphes/listes et garder Archivo.
+- Validation : `npm test` (41 fichiers / 231 tests), `npm run lint`, `npm run build` OK.
 
 ## Backlog sécurité (priorisé)
 
@@ -62,7 +71,7 @@ Ce fichier sert de mémoire persistante entre les sessions. Le tenir à jour qua
 - [x] Formulaire de contact serveur : `POST /api/contact` (rate limit 5/10 min/IP, validation, honeypot, Turnstile optionnel via `TURNSTILE_SITE_KEY`/`TURNSTILE_SECRET_KEY`, notification e-mail Maileroo avec `replyTo` visiteur + Telegram, journalisation sans alerte) ; `Contact.jsx` envoie vers l'API et garde WhatsApp en secours ; CSP mise à jour pour `challenges.cloudflare.com`.
 - [x] Admin Newsletter : page `/admin/newsletter` (liste, recherche, filtres statut/langue, export CSV, suppression) branchée sur `api/admin/newsletter/_index.js`.
 - [x] Recherche globale : `GET /api/search` (services, pages, boutique, projets ; rate limit 60/min/IP) + page `/:lang/recherche` (noindex) + icône dans le header ; route `/search` redirigée.
-- [x] Flux RSS : `/rss.xml` (rewrite Vercel vers `/api/rss`) agrégeant les articles dev.to (tags `javascript`, `react`, `webdev`), lien alternate dans le head et bouton RSS sur la page Actualités.
+- [x] Flux RSS : `/rss.xml` (rewrite Vercel vers `/api/rss`) agrégeant les articles dev.to (tags `javascript`, `react`, `webdev`), lien alternate dans le head et bouton RSS sur la page Actualités. **Supprimé le 2026-12-30 avec la page `/news`** (route, composant, liens header/footer, SEO/sitemap/llms, recherche, OG, API `/api/rss`, rewrite et headers `vercel.json`).
 - [x] Images Open Graph dynamiques : `GET /api/og` (PNG 1200×630, `satori` + `@resvg/resvg-js`, polices Inter embarquées dans `api/_ogAssets/` via `includeFiles`) utilisée par `buildMeta`/`SEO.jsx`/middleware ; `index.html` régénéré par `npm run seo`.
 
 ### Lot 9 — Fonctionnalités publiques (fait le 2026-12-22)
@@ -74,7 +83,7 @@ Ce fichier sert de mémoire persistante entre les sessions. Le tenir à jour qua
 - [x] Tiroir panier latéral animé : `CartDrawer.jsx` (framer-motion, glissement ressort, apparition en cascade, backdrop flouté, fermeture Échap/clic extérieur, focus piégé, `prefers-reduced-motion`), ouvert par `CartButton`, l'ajout depuis `ProductCard`/`ProductPage` et « Voir le panier » ; CTA vers `/panier?checkout=1` qui ouvre directement la modale de paiement.
 - [x] Thème clair/sombre : `data-theme` sur `<html>`, `ThemeContext` + persistance `pf-theme`, script anti-flash dans `index.html`, toggle header desktop/mobile, overrides CSS sombres en fin de `src/portfolio.css`.
 - [x] Tests : thème, panier (utils + tiroir), estimateur/cohérence tarifs, études de cas, catalogue panier, checkout panier, commandes, facture panier, routes, SEO/sitemap. Validation : `npm test` (38 fichiers / 230 tests), `npm run lint`, `npm run build`.
-- [ ] **En attente (2027)** : merge `version-1.0.3` → `main` et redéploiement Vercel reportés à 2027 pour garder le nouveau look caché (décision utilisateur du 2026-12-28) ; ne pas merger avant demande explicite.
+- [ ] **En attente (2027)** : merge `feature/accueil-novu` / `version-1.0.3` → `main` et redéploiement Vercel reportés à 2027 pour garder le nouveau look caché (décision utilisateur du 2026-12-28) ; ne pas merger avant demande explicite.
 
 ## Backlog fonctionnalités
 
@@ -96,6 +105,6 @@ Ce fichier sert de mémoire persistante entre les sessions. Le tenir à jour qua
 - 2FA : `adminTwoFactorRequired()` (`api/_adminAuth.js`) active le mode strict par défaut en production ; surcharge `ADMIN_REQUIRE_2FA=false`.
 - Newsletter : tokens `<ms>.<nonce>.<sig>`, confirmation 7 j, désinscription 365 j (`api/_newsletter.js`) ; UI admin `/admin/newsletter`.
 - Contact : `api/contact/_index.js` + `api/_contact.js` ; notification e-mail (`buildContactNotificationEmail`) + Telegram (`sendTelegramMessage`) ; variables optionnelles `TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY`.
-- Recherche / RSS / OG : `api/_search.js`, `api/_rss.js`, `api/og/_index.js` ; assets OG dans `api/_ogAssets/` inclus via `vercel.json` (`includeFiles`) ; `/rss.xml` réécrit vers `/api/rss`.
+- Recherche / OG : `api/_search.js`, `api/og/_index.js` ; assets OG dans `api/_ogAssets/` inclus via `vercel.json` (`includeFiles`) ; page `/news` et flux `/rss.xml` supprimés le 2026-12-30.
 - CI : `.github/workflows/ci.yml` (lint/test/build + `npm audit --omit=dev --audit-level=high`), `.github/workflows/codeql.yml`, `.github/dependabot.yml`.
 - Variables d'environnement attendues en production : Supabase, SebPay + webhook secret, Maileroo, Telegram, WebAuthn, `PRIVACY_HASH_SECRET`, `ACCESS_LINK_SECRET`, `CRON_SECRET`, `ADMIN_REQUIRE_2FA`, Upstash (rate limiting distribué), `SITE_URL` ; optionnelles `TURNSTILE_SITE_KEY` / `TURNSTILE_SECRET_KEY`.

@@ -7,7 +7,6 @@
     "shop": "Shop",
     "pricing": "Pricing",
     "skills": "Skills",
-    "news": "News",
     "contact": "Contact",
     "search": "Search",
     "cta": "Free quote",
@@ -19,7 +18,10 @@
     "themeToLight": "Switch to light theme",
     "estimation": "Estimator",
     "cart": "Cart",
-    "openCart": "Open cart"
+    "openCart": "Open cart",
+    "startProject": "Start a project",
+    "viewWork": "View work",
+    "menuRole": "Digital Problem Solver"
   },
   "hero": {
     "role": "Full-Stack Web Developer & Designer",
@@ -138,6 +140,142 @@
     "terms": "Terms of sale",
     "privacy": "Privacy",
     "cookies": "Cookies"
+  },
+  "novu": {
+    "role": "Digital Problem Solver",
+    "hero": {
+      "wordmarkFirst": "Jonathan",
+      "wordmarkLast": "BATIONO",
+      "wordmarkAria": "Jonathan Bationo",
+      "tag": "DPS—2026.",
+      "block1": ["**I TURN BUSINESS**", "PROBLEMS INTO", "DIGITAL SOLUTIONS."],
+      "block2": ["**DIGITAL PROBLEM SOLVER**", "WEBSITE · APPLICATION", "STORE · AUTOMATION"],
+      "subtitle": "I listen, I understand your company’s day-to-day reality, then I design the digital tool that simplifies it: a website, application, online store or automation.",
+      "ctaPrimary": "Let’s talk about your problem",
+      "ctaSecondary": "View my work"
+    },
+    "story": {
+      "aria": "Our approach",
+      "panels": [
+        {
+          "label": "01 /",
+          "lines": ["UNDERSTAND", "THE PROBLEM"],
+          "paragraph": "You are facing a problem that slows your business down. I listen and frame it to understand your daily reality.",
+          "highlight": "I listen"
+        },
+        {
+          "label": "02 /",
+          "lines": ["DESIGN", "THE SOLUTION"],
+          "paragraph": "I turn that problem into a useful digital tool: a website, application, store or custom automation.",
+          "highlight": "useful digital tool"
+        },
+        {
+          "label": "03 /",
+          "lines": ["SHIP", "AND IMPROVE"],
+          "paragraph": "A reliable, measurable solution ready to grow with your business, delivered with clear onboarding.",
+          "highlight": "reliable, measurable"
+        }
+      ]
+    },
+    "mockup": {
+      "appName": "Workspace",
+      "search": "Search…",
+      "draftTag": "Diagnostic in progress",
+      "nav": {
+        "overview": "Overview",
+        "orders": "Orders",
+        "clients": "Clients",
+        "catalog": "Catalog",
+        "settings": "Settings"
+      },
+      "overview": "Overview",
+      "period": "Last 7 days",
+      "newAction": "New",
+      "kpis": [
+        { "label": "Revenue", "value": "4.8M", "unit": "XOF", "delta": "+12%" },
+        { "label": "Orders", "value": "128", "unit": "this month", "delta": "+8%" },
+        { "label": "Active clients", "value": "342", "unit": "tracked", "delta": "+24%" }
+      ],
+      "chart": { "title": "Weekly sales", "legend": "Collected", "legendAlt": "Target" },
+      "breakdown": {
+        "title": "Breakdown",
+        "items": [
+          { "label": "Website", "value": "42%" },
+          { "label": "Application", "value": "34%" },
+          { "label": "Store", "value": "24%" }
+        ]
+      },
+      "activity": {
+        "title": "Recent orders",
+        "all": "View all",
+        "statuses": { "paid": "Paid", "progress": "Pending", "done": "Delivered" },
+        "rows": [
+          { "name": "Awa T.", "detail": "Website · 150,000 XOF", "status": "paid" },
+          { "name": "Kader O.", "detail": "Store · 240,000 XOF", "status": "progress" },
+          { "name": "Mariam S.", "detail": "Application · 450,000 XOF", "status": "done" }
+        ]
+      },
+      "notify": { "label": "New order", "value": "+25,000 XOF" },
+      "live": "Solution live",
+      "chip": { "label": "Time saved", "value": "6 h / week" }
+    },
+    "bar": {
+      "method": "OUR APPROACH",
+      "nextStep": "Next step",
+      "press": "PRESS",
+      "switch": "TO SWITCH",
+      "key": "SPACE",
+      "index": "VIEW PROJECTS",
+      "dotsLabel": "Progress"
+    },
+    "sections": {
+      "projectsLabel": "04 /",
+      "projectsTitle": ["SELECTED", "WORK"],
+      "projectsCta": "View all projects",
+      "aboutLabel": "05 /",
+      "aboutTitle": ["ABOUT", "ME"],
+      "expertiseLabel": "06 /",
+      "expertiseTitle": ["WHAT I", "BUILD"],
+      "voicesLabel": "07 /",
+      "voicesTitle": ["WHAT CLIENTS", "SAY"],
+      "frictionLabel": "FRICTION",
+      "expertiseCta": "Explore my services",
+      "contactLabel": "08 /"
+    },
+    "services": [
+      {
+        "number": "01",
+        "title": "Business website",
+        "description": "A clear, fast website designed to present your business and turn visitors into enquiries."
+      },
+      {
+        "number": "02",
+        "title": "Business application",
+        "description": "A custom tool that replaces scattered files and simplifies your daily operations."
+      },
+      {
+        "number": "03",
+        "title": "Online store",
+        "description": "A reliable, smooth store to sell your products and manage orders with confidence."
+      },
+      {
+        "number": "04",
+        "title": "Automation",
+        "description": "Workflows and integrations that cut manual data entry and give you time back."
+      }
+    ],
+    "contact": {
+      "title": "LET’S TALK ABOUT",
+      "titleAccent": "YOUR PROBLEM."
+    },
+    "footer": {
+      "quote": ["I DESIGN, I BUILD,", "I SHIP.", "YOU MOVE FORWARD."],
+      "manifest": "Jonathan Bationo - Digital Problem Solver",
+      "connect": ["LET’S WORK", "TOGETHER."],
+      "explore": "Explore",
+      "offers": "Solutions",
+      "stay": "Stay in touch"
+    }
   },
   "home": {
     "hero": {

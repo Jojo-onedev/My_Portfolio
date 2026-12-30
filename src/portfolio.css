@@ -84,75 +84,25 @@
 
 /* ------------------------------------------------------------------ */
 /* Neutralisation des couleurs Tailwind figées sur les pages héritées  */
-/* (News / NotFound / Loader). On les ramène toutes vers les tokens.    */
+/* (NotFound / Loader). On les ramène toutes vers les tokens.          */
 /* ------------------------------------------------------------------ */
-.news-page,
-.notfound-page,
-.news-card,
-.news-filter,
-.news-control,
-.news-error,
-.news-empty {
-  background: var(--pf-ink);
-  color: var(--pf-text);
-}
-
-.news-page,
-.notfound-page,
-.news-card,
-.news-empty {
+.notfound-page {
   background: var(--pf-paper);
   color: var(--pf-text);
 }
 
-.news-page .text-primary,
-.news-page .text-gray-900,
-.news-page .text-gray-500,
-.news-page .text-gray-400,
-.news-page .text-white,
 .notfound-page .text-gray-900,
 .notfound-page .text-white {
   color: var(--pf-text-soft);
 }
 
-.news-page h1,
-.news-page h3,
 .notfound-page p {
   color: var(--pf-text);
 }
 
-.news-page .bg-primary,
 .notfound-page .bg-primary {
   background: var(--pf-red);
   color: var(--pf-on-red);
-}
-
-.news-page .border-gray-100,
-.news-page .border-white\/5,
-.news-page .border-red-500\/20 {
-  border-color: var(--pf-line);
-}
-
-.news-page .bg-gray-50,
-.news-page .bg-gray-50\/50,
-.news-page .bg-\[\#1a1a1a\] {
-  background: var(--pf-panel);
-}
-
-.news-page .text-red-600,
-.news-page .text-red-500,
-.news-page .text-red-400 {
-  color: var(--pf-red);
-}
-
-.news-page .bg-red-500\/10,
-.news-page .bg-red-500\/20 {
-  background: rgba(135, 26, 26, 0.12);
-}
-
-.news-page .bg-red-500\/10,
-.news-page .bg-red-500\/20 {
-  background: rgba(135, 26, 26, 0.08);
 }
 
 html,

@@ -8,7 +8,7 @@
 - Localisation : Secteur 2, Réo, Burkina Faso
 - Langues : français, anglais
 - Zone d'intervention : Burkina Faso, Afrique de l'Ouest, Afrique francophone, Europe
-- Dernière mise à jour : 2026-12-10
+- Dernière mise à jour : 2026-12-29
 
 ## Services
 
@@ -25,7 +25,6 @@
 - [Services](https://bationojonathan.me/fr/services) : création de site web, application métier, boutique en ligne, SEO technique
 - [Tarifs](https://bationojonathan.me/fr/tarifs) : fourchettes indicatives par type de projet et FAQ
 - [Projets](https://bationojonathan.me/fr/projects) : sélection de réalisations web et applications
-- [Actualités](https://bationojonathan.me/fr/news) : veille et articles sur le développement web et le design
 - [Boutique](https://bationojonathan.me/fr/boutique) : formations et ressources numériques
 - [Version anglaise](https://bationojonathan.me/en) : English version of the site
 
@@ -68,7 +67,6 @@ Jonathan Bationo is an independent web developer and designer based in Réo, Bur
 - [Services](https://bationojonathan.me/en/services)
 - [Pricing](https://bationojonathan.me/en/tarifs)
 - [Projects](https://bationojonathan.me/en/projects)
-- [News](https://bationojonathan.me/en/news)
 - [Shop](https://bationojonathan.me/en/boutique)
 
 ## Informations légales
